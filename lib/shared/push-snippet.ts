@@ -1,5 +1,5 @@
 import { cliConfig, getSessionToken } from "lib/cli-config"
-import { fetchAccount } from "lib/registry-api/fetch-account"
+import { type Account, fetchAccount } from "lib/registry-api/fetch-account"
 import { getRegistryApiKy } from "lib/registry-api/get-ky"
 import * as fs from "node:fs"
 import * as path from "node:path"
@@ -181,9 +181,30 @@ export const pushSnippet = async ({
   }
 
   const ky = getRegistryApiKy({ sessionToken })
-  const currentUsername = process.env.TSCIRCUIT_TOKEN
-    ? (await fetchAccount())?.tscircuit_handle
-    : cliConfig.get("tscircuitHandle")
+  let currentUsername: string | null | undefined
+  if (process.env.TSCIRCUIT_TOKEN) {
+    let account: Account | null
+    try {
+      account = await fetchAccount({
+        sessionToken,
+        throwOnError: true,
+      })
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error)
+      onError(`Could not verify your account for publishing: ${errorMessage}`)
+      return onExit(1)
+    }
+    if (!account) {
+      onError(
+        "Could not verify your account for publishing: account lookup was skipped",
+      )
+      return onExit(1)
+    }
+    currentUsername = account.tscircuit_handle?.trim()
+  } else {
+    currentUsername = cliConfig.get("tscircuitHandle")?.trim()
+  }
   if (!currentUsername) {
     onError("You need to set your tscircuit handle to publish packages")
     return onExit(1)
