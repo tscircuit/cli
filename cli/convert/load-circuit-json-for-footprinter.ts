@@ -10,7 +10,7 @@ const componentExtensions = new Set([".js", ".jsx", ".ts", ".tsx"])
 
 export const loadCircuitJsonForFootprinter = async (inputPath: string) => {
   const extension = path.extname(inputPath).toLowerCase()
-  if (inputPath.toLowerCase().endsWith(".circuit.json")) {
+  if (extension === ".json") {
     const parsed = JSON.parse(await fs.readFile(inputPath, "utf-8"))
     if (!Array.isArray(parsed)) {
       throw new Error("Circuit JSON input must contain an array of elements")

@@ -96,34 +96,52 @@ export const loadFootprintForInspection = async (
   if (!input) throw new Error("No footprint path or string was given")
 
   const inputPath = path.resolve(input)
-  if (fs.existsSync(inputPath) && fs.statSync(inputPath).isFile()) {
-    return {
-      input,
-      kind: "file",
-      sourceDescription: `file ${path.relative(process.cwd(), inputPath) || inputPath}`,
-      circuitJson: await loadCircuitJsonForFootprinter(inputPath),
+  if (fs.existsSync(inputPath)) {
+    if (fs.statSync(inputPath).isFile()) {
+      return {
+        input,
+        kind: "file",
+        sourceDescription: `file ${path.relative(process.cwd(), inputPath) || inputPath}`,
+        circuitJson: await loadCircuitJsonForFootprinter(inputPath),
+      }
+    }
+    if (
+      input.includes("/") ||
+      input.includes("\\") ||
+      /^[a-z]:[\\/]/i.test(input)
+    ) {
+      throw new Error(`Expected a file but found a directory: ${inputPath}`)
     }
   }
+
+  const looksLikeFilePath =
+    /^[a-z]:[\\/]/i.test(input) ||
+    input.includes("\\") ||
+    input.startsWith("./") ||
+    input.startsWith("../") ||
+    input.startsWith("/") ||
+    FILE_EXTENSIONS.some((extension) => input.toLowerCase().endsWith(extension))
 
   const projectDir = findCircuitProjectDir(
     path.join(process.cwd(), "index.tsx"),
   )
 
-  const libraryMatch = input.match(LIBRARY_FOOTPRINT_PATTERN)
+  const libraryMatch = !looksLikeFilePath
+    ? input.match(LIBRARY_FOOTPRINT_PATTERN)
+    : null
   if (libraryMatch) {
-    return loadLibraryFootprint({
-      input,
-      library: libraryMatch[1]!.toLowerCase(),
-      footprintName: libraryMatch[2]!,
-      projectDir,
-    })
+    const [, rawLibrary, footprintName] = libraryMatch
+    if (rawLibrary && footprintName) {
+      return loadLibraryFootprint({
+        input,
+        library: rawLibrary.toLowerCase(),
+        footprintName,
+        projectDir,
+      })
+    }
   }
 
-  const looksLikeFilePath =
-    input.includes("/") ||
-    input.includes("\\") ||
-    FILE_EXTENSIONS.some((extension) => input.toLowerCase().endsWith(extension))
-  if (looksLikeFilePath) {
+  if (looksLikeFilePath || input.includes("/")) {
     throw new Error(`File not found: ${inputPath}`)
   }
 
