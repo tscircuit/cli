@@ -52,6 +52,10 @@
           "type": "boolean",
           "description": "Whether to show courtyard outlines in PCB snapshots."
         },
+        "showDifferentialPairPhaseSkew": {
+          "type": "boolean",
+          "description": "Whether to show differential pair phase skew in PCB snapshots."
+        },
         "showPcbNotes": {
           "type": "boolean",
           "description": "Whether to show PCB notes in PCB snapshots."

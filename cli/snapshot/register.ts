@@ -30,6 +30,10 @@ export const registerSnapshot = (program: Command) => {
     .option("--disable-parts-engine", "Disable the parts engine")
     .option("--show-courtyards", "Show courtyard outlines in PCB snapshots")
     .option(
+      "--show-phase-skew",
+      "Show differential pair phase skew in PCB snapshots",
+    )
+    .option(
       "--camera-preset <preset>",
       `Camera angle preset for 3D snapshots (implies --3d). Valid presets: ${CAMERA_PRESET_NAMES.join(", ")}`,
     )
@@ -52,6 +56,7 @@ export const registerSnapshot = (program: Command) => {
           forceUpdate?: boolean
           disablePartsEngine?: boolean
           showCourtyards?: boolean
+          showPhaseSkew?: boolean
           layer?: string
           cameraPreset?: string
           ci?: boolean
@@ -135,6 +140,9 @@ export const registerSnapshot = (program: Command) => {
             : undefined,
           pcbSnapshotSettingsOverride: {
             ...(options.showCourtyards ? { showCourtyards: true } : {}),
+            ...(options.showPhaseSkew && {
+              showDifferentialPairPhaseSkew: true,
+            }),
             ...getPcbXRaySettings(options),
           },
           cameraPreset: options.cameraPreset as CameraPreset | undefined,

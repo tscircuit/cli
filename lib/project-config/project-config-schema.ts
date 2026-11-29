@@ -5,6 +5,8 @@ export const pcbSnapshotSettingsSchema = z.object({
   xRayNets: z.array(z.string().min(1)).optional(),
   hiddenLayerOpacity: z.number().min(0).max(1).optional(),
   showCourtyards: z.boolean().optional(),
+  /** Color differential pair copper by phase skew in PCB snapshots. Defaults to false. */
+  showDifferentialPairPhaseSkew: z.boolean().optional(),
   showPcbNotes: z.boolean().optional(),
   showFabricationNotes: z.boolean().optional(),
 })
