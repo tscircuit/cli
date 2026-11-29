@@ -2,12 +2,9 @@ import * as ts from "typescript"
 import * as path from "path"
 import * as fs from "fs"
 
-function getLocalFileDependencies(pathToTsxFile: string): string[] {
-  // Ensure absolute path
+export function getLocalFileDependencies(pathToTsxFile: string): string[] {
   const absolutePath = path.resolve(pathToTsxFile)
   const baseDir = path.dirname(absolutePath)
-
-  // Read and parse the file
   const content = fs.readFileSync(absolutePath, "utf-8")
   const sourceFile = ts.createSourceFile(
     absolutePath,
@@ -15,87 +12,85 @@ function getLocalFileDependencies(pathToTsxFile: string): string[] {
     ts.ScriptTarget.Latest,
     true,
   )
+  const extensions = [
+    ".tsx",
+    ".ts",
+    ".jsx",
+    ".js",
+    ".css",
+    ".scss",
+    ".sass",
+    ".less",
+  ]
+  const specifiers: string[] = []
+  const stack: ts.Node[] = [sourceFile]
 
-  const dependencies = new Set<string>()
-
-  // Recursively visit nodes to find imports
-  function visit(node: ts.Node) {
+  while (stack.length > 0) {
+    const node = stack.pop()
+    if (!node) continue
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       const moduleSpecifier = node.moduleSpecifier
-      if (moduleSpecifier && ts.isStringLiteral(moduleSpecifier)) {
-        const importPath = moduleSpecifier.text
-        // Only process local imports (starting with . or ..)
-        if (importPath.startsWith(".")) {
-          resolveAndAddDependency(importPath)
-        }
+      if (
+        moduleSpecifier &&
+        ts.isStringLiteral(moduleSpecifier) &&
+        moduleSpecifier.text.startsWith(".")
+      ) {
+        specifiers.push(moduleSpecifier.text)
       }
     }
-
-    // Handle dynamic imports
     if (
       ts.isCallExpression(node) &&
       node.expression.kind === ts.SyntaxKind.ImportKeyword
     ) {
       const argument = node.arguments[0]
-      if (argument && ts.isStringLiteral(argument)) {
-        const importPath = argument.text
-        if (importPath.startsWith(".")) {
-          resolveAndAddDependency(importPath)
-        }
+      if (
+        argument &&
+        ts.isStringLiteral(argument) &&
+        argument.text.startsWith(".")
+      ) {
+        specifiers.push(argument.text)
       }
     }
-
-    ts.forEachChild(node, visit)
+    const children: ts.Node[] = []
+    ts.forEachChild(node, (child) => {
+      children.push(child)
+    })
+    for (let index = children.length - 1; index >= 0; index--) {
+      const child = children[index]
+      if (child) stack.push(child)
+    }
   }
 
-  // Helper to resolve and add dependency paths
-  function resolveAndAddDependency(importPath: string) {
-    const extensions = [
-      ".tsx",
-      ".ts",
-      ".jsx",
-      ".js",
-      ".css",
-      ".scss",
-      ".sass",
-      ".less",
-    ]
-    let resolvedPath = path.resolve(baseDir, importPath)
-
-    // Check if path exists as-is
-    if (fs.existsSync(resolvedPath)) {
+  const dependencies = new Set<string>()
+  for (const importPath of specifiers) {
+    const resolvedPath = path.resolve(baseDir, importPath)
+    if (fs.existsSync(resolvedPath) && fs.statSync(resolvedPath).isFile()) {
       dependencies.add(resolvedPath)
-      return
+      continue
     }
-
-    // Try with extensions
+    let matchedWithExtension = false
     for (const ext of extensions) {
       const pathWithExt = resolvedPath + ext
-      if (fs.existsSync(pathWithExt)) {
+      if (fs.existsSync(pathWithExt) && fs.statSync(pathWithExt).isFile()) {
         dependencies.add(pathWithExt)
-        return
+        matchedWithExtension = true
+        break
       }
     }
-
-    // Check for index files in directories
+    if (matchedWithExtension) continue
     if (
       fs.existsSync(resolvedPath) &&
       fs.statSync(resolvedPath).isDirectory()
     ) {
       for (const ext of extensions) {
         const indexPath = path.join(resolvedPath, `index${ext}`)
-        if (fs.existsSync(indexPath)) {
+        if (fs.existsSync(indexPath) && fs.statSync(indexPath).isFile()) {
           dependencies.add(indexPath)
-          return
+          break
         }
       }
     }
   }
 
-  // Start the traversal
-  visit(sourceFile)
-
   return Array.from(dependencies)
 }
-
-export { getLocalFileDependencies }
