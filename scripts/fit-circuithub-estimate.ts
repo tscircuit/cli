@@ -37,11 +37,24 @@ const allQuotes = loadCircuithubReferenceQuotes()
 const fitNonNegative = (
   unscaledRows: number[][],
   unscaledTargets: number[],
+  /** Per coefficient: how strongly to pull it toward 0 (ridge), if at all. */
+  penalties: number[] = [],
 ) => {
-  const rows = unscaledRows.map((row, k) =>
-    row.map((value) => value / unscaledTargets[k]!),
-  )
-  const targets = unscaledTargets.map(() => 1)
+  const width = unscaledRows[0]!.length
+  const rows = [
+    ...unscaledRows.map((row, k) =>
+      row.map((value) => value / unscaledTargets[k]!),
+    ),
+    ...penalties.flatMap((weight, j) =>
+      weight > 0
+        ? [Array.from({ length: width }, (_, i) => (i === j ? weight : 0))]
+        : [],
+    ),
+  ]
+  const targets = [
+    ...unscaledTargets.map(() => 1),
+    ...penalties.filter((weight) => weight > 0).map(() => 0),
+  ]
   let active = rows[0]!.map((_, index) => index)
   for (;;) {
     const n = active.length
@@ -93,6 +106,8 @@ const fitCalibration = (
     Object.fromEntries(layers.map((count, i) => [count, round(values[i]!, 2)]))
 
   const US_LOT_QUANTITY = 10
+  /** Below this, a board's area is treated as this (keeps the log finite). */
+  const MIN_AREA_CM2 = 1
   const SERVICES: CircuithubEstimateService[] = [
     "priority_express",
     "priority",
@@ -109,36 +124,42 @@ const fitCalibration = (
     })
   type Rows = ReturnType<typeof offersOf>
 
-  // Bare boards made in the US, up to the lot: one base for all, plus the
-  // board's area at a price per service and layer count. (Sharing the base
-  // lets a layer count with one board still get its price per cm² right.)
+  // Bare boards made in the US, up to the lot: their price follows the log of
+  // the board's area (about $350 at 2 cm², $550 at 18 cm²), the same for 1 and
+  // 4 layers; some layer counts (2 layers) cost more per service on top. The
+  // extras are pulled toward 0, so a layer count only gets one if its boards
+  // need it.
   const lotRows = SERVICES.flatMap((service) =>
     offersOf("us", service)
       .filter(({ quote }) => quote.quantity <= US_LOT_QUANTITY)
       .map((row) => ({ ...row, service })),
   )
   const lotLayers = layersOf(lotRows)
+  const LOT_EXTRA_PENALTY = 0.002
   const lotFit = fitNonNegative(
     lotRows.map(({ quote, service }) => [
       1,
+      Math.log(Math.max(areaCm2(quote), MIN_AREA_CM2)),
       ...SERVICES.flatMap((s) =>
         lotLayers.map((l) =>
-          s === service && quote.input.board.layers === l ? areaCm2(quote) : 0,
+          s === service && quote.input.board.layers === l ? 1 : 0,
         ),
       ),
     ]),
     lotRows.map(({ offer }) => offer.boards),
+    [0, 0, ...SERVICES.flatMap(() => lotLayers.map(() => LOT_EXTRA_PENALTY))],
   )
   const lot = {
     base: round(lotFit[0]!, 2),
-    perCm2ByLayers: Object.fromEntries(
+    perLnCm2: round(lotFit[1]!, 2),
+    extraByLayers: Object.fromEntries(
       SERVICES.map((s, i) => [
         s,
         byLayers(
           lotLayers,
           lotFit.slice(
-            1 + i * lotLayers.length,
-            1 + (i + 1) * lotLayers.length,
+            2 + i * lotLayers.length,
+            2 + (i + 1) * lotLayers.length,
           ),
         ),
       ]),
@@ -160,6 +181,13 @@ const fitCalibration = (
       perCm2: round(fit[layers.length]!, 4),
     }
   }
+  const usVolumeLayers = layersOf(
+    SERVICES.flatMap((service) =>
+      offersOf("us", service).filter(
+        ({ quote }) => quote.quantity > US_LOT_QUANTITY,
+      ),
+    ),
+  )
   const usVolume = Object.fromEntries(
     SERVICES.map((service) => [
       service,
@@ -269,7 +297,10 @@ const fitCalibration = (
     boards: {
       us: {
         lotQuantity: US_LOT_QUANTITY,
+        minAreaCm2: MIN_AREA_CM2,
         lot,
+        // CircuitHub lists no US-made boards above the lot for fewer layers.
+        minLayersAboveLot: usVolumeLayers[0]!,
         volume: usVolume,
       },
       overseas,
@@ -307,9 +338,10 @@ fs.writeFileSync(
  * CircuitHub quotes (tests/fixtures/circuithub-reference-quotes.json) by
  * \`bun scripts/fit-circuithub-estimate.ts\`, which writes this file.
  *
- * - boards.us: boards made in the US. Up to lotQuantity boards: one base +
- *   the board's area at a price per service and layer count. More boards: a
- *   base + perCm2 of all the boards ordered, per service.
+ * - boards.us: boards made in the US. Up to lotQuantity boards: base +
+ *   perLnCm2 x ln(board area), plus an extra per service and layer count.
+ *   More boards: a base + perCm2 of all the boards ordered, per service;
+ *   not offered for fewer than minLayersAboveLot layers.
  * - boards.overseas: boards made overseas (Flexible, and Priority and
  *   Standard, which cost the same): base + perCm2 of all the boards ordered.
  * - assembly: on CircuitHub's US Grid line, per order and per placement per

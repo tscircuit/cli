@@ -16,10 +16,13 @@ export interface CircuithubEstimateCalibration {
   boards: {
     us: {
       lotQuantity: number
+      minAreaCm2: number
       lot: {
         base: number
-        perCm2ByLayers: Readonly<Record<CircuithubEstimateService, ByLayers>>
+        perLnCm2: number
+        extraByLayers: Readonly<Record<CircuithubEstimateService, ByLayers>>
       }
+      minLayersAboveLot: number
       volume: Readonly<
         Record<
           CircuithubEstimateService,
@@ -217,12 +220,13 @@ export const estimateCircuithubQuote = (
   ) => {
     if (fab === "us") {
       const us = calibration.boards.us
-      // A small lot: a base, plus the board's area at a price per service
-      // and layer count.
+      // A small lot: by the log of the board's area, plus an extra for some
+      // layer counts.
       if (quantity <= us.lotQuantity) {
         return (
           us.lot.base +
-          byLayers(us.lot.perCm2ByLayers[service], layers) * areaCm2
+          us.lot.perLnCm2 * Math.log(Math.max(areaCm2, us.minAreaCm2)) +
+          byLayers(us.lot.extraByLayers[service], layers)
         )
       }
       const volume = us.volume[service]
@@ -255,7 +259,13 @@ export const estimateCircuithubQuote = (
     )
   }
 
-  const offers = OFFERS.map(({ fab, service, assemblyTier }) => {
+  // CircuitHub doesn't make boards with few layers in the US beyond a small lot.
+  const usOffered =
+    quantity <= calibration.boards.us.lotQuantity ||
+    layers >= calibration.boards.us.minLayersAboveLot
+  const offers = OFFERS.filter(
+    ({ fab }) => fab === "overseas" || usOffered,
+  ).map(({ fab, service, assemblyTier }) => {
     const boards = boardsPrice(fab, service)
     const assembly = assemblyPrice(assemblyTier)
     const total = boards + parts + assembly
@@ -292,22 +302,31 @@ export const estimateCircuithubQuote = (
     )
   }
   if (layers > 4) reasons.push("more than 4 layers")
-  const express = offers.find(
-    (offer) => offer.fab === "us" && offer.service === "priority_express",
-  )!
-  const kept = 1 - calibration.gridProto.discount
-  const gridProto = {
-    boards: round(express.boards * kept),
-    parts: round(parts),
-    assembly: round(express.assembly * kept),
-  }
-  const gridProtoTotal = gridProto.boards + gridProto.parts + gridProto.assembly
-
   const notes: string[] = []
+  if (!usOffered) {
+    notes.push(
+      `CircuitHub makes ${layers}-layer boards only overseas above ${calibration.boards.us.lotQuantity} boards`,
+    )
+  }
   if (!calibration.calibratedLayers.includes(layers)) {
     notes.push(
       `Calibrated on ${calibration.calibratedLayers.join(", ")}-layer boards; ${layers}-layer board prices are a rougher estimate`,
     )
+  }
+
+  // Grid Proto (10 boards or fewer, so always with a US Priority offer).
+  const gridProtoPrice = () => {
+    const express = offers.find(
+      (offer) => offer.fab === "us" && offer.service === "priority_express",
+    )!
+    const kept = 1 - calibration.gridProto.discount
+    const price = {
+      boards: round(express.boards * kept),
+      parts: round(parts),
+      assembly: round(express.assembly * kept),
+    }
+    const total = price.boards + price.parts + price.assembly
+    return { ...price, total: round(total), perBoard: round(total / quantity) }
   }
 
   return {
@@ -322,12 +341,6 @@ export const estimateCircuithubQuote = (
     gridProto:
       reasons.length > 0
         ? { eligible: false, reasons }
-        : {
-            eligible: true,
-            reasons,
-            ...gridProto,
-            total: round(gridProtoTotal),
-            perBoard: round(gridProtoTotal / quantity),
-          },
+        : { eligible: true, reasons, ...gridProtoPrice() },
   }
 }
