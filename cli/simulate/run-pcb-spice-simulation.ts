@@ -1,31 +1,25 @@
-import { stat } from "node:fs/promises"
-import { join, relative, resolve } from "node:path"
+import { mkdir, rm, writeFile } from "node:fs/promises"
+import { dirname, join, relative, resolve } from "node:path"
 import {
-  runPipeline,
-  type PipelineModeling,
+  type CircuitJson,
+  RoutedPipelineSolver,
 } from "@tscircuit/signal-integrity-pipeline"
 import {
   createNativeSolver,
   loadIbisSources,
-  writePipelineOutput,
 } from "@tscircuit/signal-integrity-pipeline/node"
-import type { AnyCircuitElement } from "circuit-json"
 
 export const runPcbSpiceSimulation = async ({
   file,
   projectDir,
   circuitJson,
-  modeling,
   output,
-  solverTimeoutMs,
   baseDir,
 }: {
   file: string
   projectDir: string
-  circuitJson: AnyCircuitElement[]
-  modeling?: PipelineModeling
+  circuitJson: CircuitJson
   output?: string
-  solverTimeoutMs?: number
   baseDir: string
 }) => {
   const name = relative(projectDir, resolve(file))
@@ -40,19 +34,30 @@ export const runPcbSpiceSimulation = async ({
         `simulation-${name || "circuit"}-${Date.now()}`,
       ),
   )
+  await mkdir(dirname(outputDir), { recursive: true })
   try {
-    await stat(outputDir)
-    throw new Error(`Use a fresh output directory: ${outputDir}`)
+    await mkdir(outputDir)
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error
+    throw new Error(`Use a fresh output directory: ${outputDir}`)
   }
-  const result = await runPipeline({
-    circuitJson,
-    modeling,
-    ibisSources: await loadIbisSources({ circuitJson, baseDir }),
-    runSolver: createNativeSolver({ timeoutMs: solverTimeoutMs }),
-  })
-  await writePipelineOutput({ result, outputDir })
+  try {
+    const solver = new RoutedPipelineSolver({
+      input: {
+        circuitJson,
+        ibisSources: await loadIbisSources({ circuitJson, baseDir }),
+      },
+      context: { runSolver: createNativeSolver(), progress: console.log },
+    })
+    await solver.solveAsync()
+    for (const [path, contents] of Object.entries(solver.getOutput().files)) {
+      const target = join(outputDir, path)
+      await mkdir(dirname(target), { recursive: true })
+      await writeFile(target, contents)
+    }
+  } catch (error) {
+    await rm(outputDir, { recursive: true, force: true })
+    throw error
+  }
   console.log(`Simulation results written to ${outputDir}`)
-  return result
 }
