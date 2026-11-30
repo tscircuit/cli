@@ -17,8 +17,8 @@ export interface CircuithubEstimateCalibration {
     us: {
       lotQuantity: number
       lot: {
-        baseByLayers: Readonly<Record<CircuithubEstimateService, ByLayers>>
-        perCm2ByLayers: ByLayers
+        base: number
+        perCm2ByLayers: Readonly<Record<CircuithubEstimateService, ByLayers>>
       }
       volume: Readonly<
         Record<
@@ -153,8 +153,12 @@ const isTinyPackage = (part: CircuithubEstimatePart) =>
   (Math.max(part.widthMm, part.heightMm) < 0.8 ||
     (part.minPadMm !== undefined && part.minPadMm < 0.25))
 
-/** A per-layer-count value, interpolated or extrapolated from the calibrated ones. */
-const byLayers = (values: Record<number, number>, layers: number) => {
+/**
+ * A per-layer-count value: calibrated, or interpolated between calibrated
+ * layer counts. Fewer layers than calibrated: the fewest calibrated. More:
+ * the most calibrated, in proportion to the layer count.
+ */
+const byLayers = (values: ByLayers, layers: number) => {
   if (values[layers] !== undefined) return values[layers]!
   const known = Object.keys(values)
     .map(Number)
@@ -165,13 +169,8 @@ const byLayers = (values: Record<number, number>, layers: number) => {
     const t = (layers - below) / (above - below)
     return values[below]! + t * (values[above]! - values[below]!)
   }
-  // Beyond the calibrated layer counts: grow from the nearest pair.
-  const [a, b] =
-    below === undefined
-      ? [known[0]!, known[1]!]
-      : [known.at(-2)!, known.at(-1)!]
-  const slope = (values[b]! - values[a]!) / (b - a)
-  return Math.max(0, values[b]! + slope * (layers - b))
+  if (below === undefined) return values[above!]!
+  return (values[below]! * layers) / below
 }
 
 /**
@@ -218,11 +217,12 @@ export const estimateCircuithubQuote = (
   ) => {
     if (fab === "us") {
       const us = calibration.boards.us
-      // A small lot: a price per service and layer count, plus the board's area.
+      // A small lot: a base, plus the board's area at a price per service
+      // and layer count.
       if (quantity <= us.lotQuantity) {
         return (
-          byLayers(us.lot.baseByLayers[service], layers) +
-          byLayers(us.lot.perCm2ByLayers, layers) * areaCm2
+          us.lot.base +
+          byLayers(us.lot.perCm2ByLayers[service], layers) * areaCm2
         )
       }
       const volume = us.volume[service]

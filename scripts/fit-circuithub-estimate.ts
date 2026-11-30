@@ -109,8 +109,9 @@ const fitCalibration = (
     })
   type Rows = ReturnType<typeof offersOf>
 
-  // Bare boards made in the US, up to the lot: a base per service and layer
-  // count, plus a price per cm² of the board per layer count.
+  // Bare boards made in the US, up to the lot: one base for all, plus the
+  // board's area at a price per service and layer count. (Sharing the base
+  // lets a layer count with one board still get its price per cm² right.)
   const lotRows = SERVICES.flatMap((service) =>
     offersOf("us", service)
       .filter(({ quote }) => quote.quantity <= US_LOT_QUANTITY)
@@ -119,30 +120,28 @@ const fitCalibration = (
   const lotLayers = layersOf(lotRows)
   const lotFit = fitNonNegative(
     lotRows.map(({ quote, service }) => [
+      1,
       ...SERVICES.flatMap((s) =>
         lotLayers.map((l) =>
-          s === service && quote.input.board.layers === l ? 1 : 0,
+          s === service && quote.input.board.layers === l ? areaCm2(quote) : 0,
         ),
-      ),
-      ...lotLayers.map((l) =>
-        quote.input.board.layers === l ? areaCm2(quote) : 0,
       ),
     ]),
     lotRows.map(({ offer }) => offer.boards),
   )
   const lot = {
-    baseByLayers: Object.fromEntries(
+    base: round(lotFit[0]!, 2),
+    perCm2ByLayers: Object.fromEntries(
       SERVICES.map((s, i) => [
         s,
         byLayers(
           lotLayers,
-          lotFit.slice(i * lotLayers.length, (i + 1) * lotLayers.length),
+          lotFit.slice(
+            1 + i * lotLayers.length,
+            1 + (i + 1) * lotLayers.length,
+          ),
         ),
       ]),
-    ),
-    perCm2ByLayers: byLayers(
-      lotLayers,
-      lotFit.slice(SERVICES.length * lotLayers.length),
     ),
   }
 
@@ -308,9 +307,9 @@ fs.writeFileSync(
  * CircuitHub quotes (tests/fixtures/circuithub-reference-quotes.json) by
  * \`bun scripts/fit-circuithub-estimate.ts\`, which writes this file.
  *
- * - boards.us: boards made in the US. Up to lotQuantity boards: a base per
- *   service and layer count + perCm2 of one board. More boards: a base +
- *   perCm2 of all the boards ordered, per service.
+ * - boards.us: boards made in the US. Up to lotQuantity boards: one base +
+ *   the board's area at a price per service and layer count. More boards: a
+ *   base + perCm2 of all the boards ordered, per service.
  * - boards.overseas: boards made overseas (Flexible, and Priority and
  *   Standard, which cost the same): base + perCm2 of all the boards ordered.
  * - assembly: on CircuitHub's US Grid line, per order and per placement per

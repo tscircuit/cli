@@ -3,9 +3,9 @@
  * CircuitHub quotes (tests/fixtures/circuithub-reference-quotes.json) by
  * `bun scripts/fit-circuithub-estimate.ts`, which writes this file.
  *
- * - boards.us: boards made in the US. Up to lotQuantity boards: a base per
- *   service and layer count + perCm2 of one board. More boards: a base +
- *   perCm2 of all the boards ordered, per service.
+ * - boards.us: boards made in the US. Up to lotQuantity boards: one base +
+ *   the board's area at a price per service and layer count. More boards: a
+ *   base + perCm2 of all the boards ordered, per service.
  * - boards.overseas: boards made overseas (Flexible, and Priority and
  *   Standard, which cost the same): base + perCm2 of all the boards ordered.
  * - assembly: on CircuitHub's US Grid line, per order and per placement per
@@ -25,32 +25,28 @@ export const CIRCUITHUB_ESTIMATE_CALIBRATION: CircuithubEstimateCalibration = {
     us: {
       lotQuantity: 10,
       lot: {
-        baseByLayers: {
+        base: 398.24,
+        perCm2ByLayers: {
           priority_express: {
-            "1": 400.25,
-            "2": 923.45,
-            "4": 398.24,
+            "1": 0.65,
+            "2": 21.32,
+            "4": 8.6,
           },
           priority: {
-            "1": 400.25,
-            "2": 923.45,
-            "4": 398.24,
+            "1": 0.65,
+            "2": 21.32,
+            "4": 8.6,
           },
           standard: {
-            "1": 400.25,
-            "2": 831.28,
-            "4": 398.24,
+            "1": 0.65,
+            "2": 17.57,
+            "4": 8.6,
           },
           flexible: {
-            "1": 400.25,
-            "2": 779.8,
-            "4": 398.24,
+            "1": 0.65,
+            "2": 15.49,
+            "4": 8.6,
           },
-        },
-        perCm2ByLayers: {
-          "1": 0,
-          "2": 0,
-          "4": 8.6,
         },
       },
       volume: {
