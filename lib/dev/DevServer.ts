@@ -19,8 +19,9 @@ import { addPackage } from "lib/shared/add-package"
 import { pushSnippet } from "lib/shared/push-snippet"
 import { shouldIgnorePath } from "lib/shared/should-ignore-path"
 import type { TypedKyInstance } from "typed-ky"
-import { getPackageFilePaths } from "./get-package-file-paths"
 import { CoalescedFileSync } from "./coalesced-file-sync"
+import { DevOutputWriter } from "./dev-output-writer"
+import { getPackageFilePaths } from "./get-package-file-paths"
 
 const debug = Debug("tscircuit:devserver")
 
@@ -128,6 +129,7 @@ export class DevServer {
   private uploadedNodeModules: Set<string> = new Set()
   private autorouterPhaseReached = false
   private syncedContents = new Map<string, Buffer>()
+  private outputWriter?: DevOutputWriter
   private fileSync = new CoalescedFileSync(
     async (filePath) => {
       try {
@@ -146,6 +148,7 @@ export class DevServer {
     port,
     componentFilePath,
     projectDir,
+    writeOutputs,
     kicadPcm,
     jscdnDir,
     autorouterDebug,
@@ -154,6 +157,7 @@ export class DevServer {
     port: number
     componentFilePath: string
     projectDir?: string
+    writeOutputs?: boolean
     kicadPcm?: boolean
     jscdnDir?: string
     autorouterDebug?: boolean
@@ -167,7 +171,14 @@ export class DevServer {
     this.autorouterDebug = autorouterDebug ?? false
     this.autorouterPhase = autorouterPhase?.trim() || undefined
     const projectConfig = loadProjectConfig(this.projectDir)
-    this.ignoredFiles = projectConfig?.ignoredFiles ?? []
+    // Ignore project build outputs while keeping node_modules/*/dist watched.
+    this.ignoredFiles = [...(projectConfig?.ignoredFiles ?? []), "dist{,/**}"]
+    if (writeOutputs) {
+      this.outputWriter = new DevOutputWriter({
+        componentFilePath: this.componentFilePath,
+        projectDir: this.projectDir,
+      })
+    }
     this.fsKy = ky.create({
       prefixUrl: `http://localhost:${port}`,
     }) as any
@@ -239,6 +250,9 @@ export class DevServer {
         path.resolve(p) === process.execPath ||
         shouldIgnorePath(path.relative(this.projectDir, p), this.ignoredFiles),
     })
+    const filesystemReady = new Promise<void>((resolve) => {
+      this.filesystemWatcher!.once("ready", resolve)
+    })
 
     this.filesystemWatcher.on("change", (filePath) =>
       this.fileSync.enqueue(filePath),
@@ -257,10 +271,13 @@ export class DevServer {
     )
 
     await this.upsertInitialFiles()
+    await filesystemReady
+    await this.outputWriter?.start()
   }
 
   async handleFileUpdatedEventFromServer(ev: FileUpdatedEvent) {
     if (ev.initiator === "filesystem_change") return
+    if (shouldIgnorePath(ev.file_path, this.ignoredFiles)) return
     this.autorouterPhaseReached = false
 
     const { file } = await this.fsKy
@@ -287,14 +304,18 @@ export class DevServer {
         Buffer.from(file.text_content ?? "", "utf-8"),
       )
     }
+    this.outputWriter?.requestBuild()
   }
 
   async handleFileDeletedEventFromServer(ev: FileDeletedEvent) {
+    if (shouldIgnorePath(ev.file_path, this.ignoredFiles)) return
     const fullPath = path.join(this.projectDir, ev.file_path)
 
     if (fs.existsSync(fullPath)) {
       debug(`Deleting file ${ev.file_path} from filesystem`)
       fs.unlinkSync(fullPath)
+      this.syncedContents.delete(ev.file_path)
+      this.outputWriter?.requestBuild()
     }
   }
 
@@ -317,6 +338,7 @@ export class DevServer {
         : filePayload.binary_content
     const previous = this.syncedContents.get(relativeFilePath)
     if (previous?.equals(content)) return
+    this.outputWriter?.requestBuild()
 
     // Make newly imported local dependencies available before publishing source.
     await this.checkAndUploadNewNodeModules(absoluteFilePath)
@@ -381,6 +403,9 @@ export class DevServer {
       debug("Skipping delete for empty file path")
       return
     }
+    if (this.syncedContents.has(relativeFilePath)) {
+      this.outputWriter?.requestBuild()
+    }
 
     debug(`Deleting file ${relativeFilePath} from server`)
 
@@ -430,21 +455,11 @@ export class DevServer {
     const oldRelativePath = path.relative(this.projectDir, oldPath)
     const newRelativePath = path.relative(this.projectDir, newPath)
 
-    if (
-      shouldIgnorePath(oldRelativePath, this.ignoredFiles) ||
-      shouldIgnorePath(newRelativePath, this.ignoredFiles)
-    )
-      return
     // First delete the old file from the file server
     await this.handleFileRemovedFromFilesystem(oldPath)
 
     // Then upsert the new file
-    const filePayload = this.createFileUploadPayload(newPath, newRelativePath)
-    await this.postFileUpsert({
-      filePath: newRelativePath,
-      initiator: "filesystem_change",
-      filePayload,
-    })
+    await this.handleFileChangedOnFilesystem(newPath)
 
     debug(`File renamed from ${oldRelativePath} to ${newRelativePath}`)
   }
@@ -660,9 +675,11 @@ export class DevServer {
     })
   }
   async stop() {
+    const outputStopped = this.outputWriter?.stop()
     this.eventsWatcher?.stop()
     await this.filesystemWatcher?.close()
     await this.fileSync.stop()
+    await outputStopped
     this.httpServer?.close()
   }
 
