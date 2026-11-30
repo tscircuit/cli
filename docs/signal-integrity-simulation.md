@@ -1,40 +1,34 @@
 # Signal-integrity PCB channel simulation
 
-When loaded Circuit JSON contains one or more `simulation_pcb_transient_channel_simulation` records, `tsci simulate <file>` runs `RoutedPipelineSolver` from `@tscircuit/signal-integrity-pipeline`. It extracts routed copper geometry over reference planes, solves 2D cross-section RLGC matrices, compiles local IBIS models, assembles coupled transmission-line SPICE ladders, and runs native `ngspice` once per channel simulation, writing the artifacts to a fresh directory.
+> **Preview:** Needs a `@tscircuit/cli` release including [PR #5947](https://github.com/tscircuit/cli/pull/5947).
 
-Circuits without `simulation_pcb_transient_channel_simulation` records continue to run on the analog SPICE engine (`@tscircuit/eecircuit-engine`) and print a result table to stdout. PCB channel simulations and analog `simulation_experiment` entries cannot be combined in the same file.
+`tsci simulate <file>` runs `RoutedPipelineSolver` from `@tscircuit/signal-integrity-pipeline` when Circuit JSON has `simulation_pcb_transient_channel_simulation` records (internals: [`docs/ARCHITECTURE.md`](https://github.com/tscircuit/signal-integrity-pipeline/blob/main/docs/ARCHITECTURE.md)). Other files run analog `ngspice` via `@tscircuit/eecircuit-engine`; legacy `spiceEngine="pcb_spice"` triggers a migration error, other engines are rejected, and mixing both fails.
 
-## Prerequisites
+## Setup
 
-- **Native `ngspice` on `PATH`**: invoked via `createNativeSolver()` with `OMP_NUM_THREADS=1` and `SPICE_ASCIIRAWFILE=1` in sequential isolated temp directories. The CLI never downloads or installs `ngspice`.
-- **Local `.ibs` files**: every file referenced by `simulation_ibis_model` must exist on disk; asset `url` fields are not fetched.
-- **Compatible project runtime for TSX inputs**: rendering `.tsx` directly uses the project's installed `tscircuit` runtime, which must support `<simulation.pcbtransientchannelsimulation>`, `<simulation.pcbdriverreceiverchannel>`, and `<simulation.ibismodel>` (`@tscircuit/core >= 0.0.2409`, `@tscircuit/props >= 0.0.746`, `circuit-json >= 0.0.561`).
+- **Native `ngspice` on `PATH`** (PCB channels only; never auto-installed).
+- **Project `tscircuit`** (TSX inputs): verified with `tscircuit@0.0.3303` (`@tscircuit/core@0.0.2409` omits aggressor fields).
+- **Local IBIS file**: extract `SN74LVC1G04_IBIS/sn74lvc1g04.ibs` from TI [`scem216c.zip`](https://www.ti.com/lit/zip/scem216c) to `models/sn74lvc1g04.ibs` (model `LVC1G04_DBV`). URLs are never fetched.
 
-## Minimal TSX example
-
-Place `<simulation.pcbtransientchannelsimulation>` directly under `<board>`, with explicit stackup dielectric constants (such as `fabricatorPreset="jlcpcb_standard"`), a reference plane, routed traces, and `<simulation.ibismodel>` declarations for the endpoint chips:
+Create `board.circuit.tsx`:
 
 ```tsx
-import { simulation } from "@tscircuit/core"
+import { simulation } from "tscircuit"
 
 const refs = { pullup: "VCC", pulldown: "GND", powerClamp: "VCC", groundClamp: "GND" }
 const inverterIbis = {
-  ibisModelAsset: {
-    project_relative_path: "models/sn74lvc1g04.ibs",
-    url: "./models/sn74lvc1g04.ibs",
-    mimetype: "text/plain",
-  },
+  ibisModelAsset: { project_relative_path: "models/sn74lvc1g04.ibs", url: "./models/sn74lvc1g04.ibs", mimetype: "text/plain" },
   ibisComponentName: "LVC1G04_DBV",
   ibisPinNameToPortLabel: { "2": "A", "3": "GND", "4": "Y", "5": "VCC" },
   ibisPinNameToModelName: { "2": "LVC1G04_IN_33", "4": "LVC1G04_OUT_33" },
   ibisPinNameToReferencePortLabels: { "2": refs, "4": refs },
 }
-const inverterPins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
+const pins = { pin1: "NC", pin2: "A", pin3: "GND", pin4: "Y", pin5: "VCC" }
 
 export default () => (
   <board width="40mm" height="20mm" layers={2} fabricatorPreset="jlcpcb_standard">
-    <chip name="TX" manufacturerPartNumber="SN74LVC1G04DBV" footprint="sot23_5" pcbX={-15} pinLabels={inverterPins} />
-    <chip name="RX" manufacturerPartNumber="SN74LVC1G04DBV" footprint="sot23_5" pcbX={15} pinLabels={inverterPins} />
+    <chip name="TX" manufacturerPartNumber="SN74LVC1G04DBV" footprint="sot23_5" pcbX={-15} pinLabels={pins} />
+    <chip name="RX" manufacturerPartNumber="SN74LVC1G04DBV" footprint="sot23_5" pcbX={15} pinLabels={pins} />
     <simulation.ibismodel componentRef=".TX" {...inverterIbis} />
     <simulation.ibismodel componentRef=".RX" {...inverterIbis} />
     <trace from=".TX > .VCC" to="net.VCC" />
@@ -43,96 +37,51 @@ export default () => (
     <trace from=".RX > .GND" to="net.GND" />
     <trace from=".TX > .Y" to=".RX > .A" />
     <copperpour connectsTo="net.GND" layer="bottom" unbroken />
-    <simulation.pcbtransientchannelsimulation name="DATA_TEST" bitRate="20Mbps">
-      <simulation.pcbdriverreceiverchannel name="DATA" driverRef=".TX > .Y" receiverRef=".RX > .A" />
+    <simulation.pcbtransientchannelsimulation name="DATA_TEST" bitRate="20Mbps" aggressorPattern="0">
+      <simulation.pcbdriverreceiverchannel name="DATA" driverRef=".TX > .Y" receiverRef=".RX > .A" pattern="clock" />
     </simulation.pcbtransientchannelsimulation>
   </board>
 )
 ```
 
-Run from the project containing `models/sn74lvc1g04.ibs`:
+`RX` shares `inverterIbis`, so `RX.Y` is an output-capable pin in scope; set `aggressorPattern="0"` (or omit pin 4 on `RX`). `aggressorDisabled` takes precedence and requires high-Z support, so push-pull `LVC1G04_OUT_33` fails. `pattern="clock"` runs 2 bits (~2.2 MiB) vs. default 127-bit `prbs7`. Name multiple simulations; differential channels pass `{ p, n }`.
+
+## Running `tsci simulate`
 
 ```sh
 tsci simulate board.circuit.tsx
 ```
 
-When a board declares more than one `<simulation.pcbtransientchannelsimulation>`, give each a `name`. Differential channels pass `{ p: "...", n: "..." }` for `driverRef` and `receiverRef`. Output-capable pins inside the copper scope that do not drive a declared channel require `aggressorPattern` (`"0"`, `"1"`, `"clock"`, `"prbs7"`, etc.) or `aggressorDisabled` on `<simulation.pcbtransientchannelsimulation>`.
+Flags: `--output <dir>` (fresh dir, PCB channels only), `--disable-parts-engine` (module inputs). Default output: `<projectDir>/.tscircuit/simulation-<stem>-<timestamp>`, preserving uppercase and collapsing disallowed runs to `-` (e.g. `inputs/My Board.circuit.tsx` → `.tscircuit/simulation-inputs-My-Board-<timestamp>`); wrappers use their own filename.
 
-## Input forms
+Non-`.json`/`.json.gz` paths (case-sensitive) are imported as modules exporting a component or `circuitJson` array. `.json`/`.json.gz` holds an array or wrapper `run.json` (`{ "circuit": "./board.json.gz" }`). Plain UTF-8 `.ibs` files resolve under `baseDir` (nearest `package.json` root, or wrapper's directory—keep `run.json` at project root or put `models/` beside it).
 
-- **TSX / source file** (`tsci simulate board.circuit.tsx`): any file not ending in `.json` or `.json.gz` is rendered via `generateCircuitJson` using the project's `tscircuit` runtime and platform config.
-- **Raw Circuit JSON** (`tsci simulate board.json`): a `.json` array of Circuit JSON records.
-- **Gzip Circuit JSON** (`tsci simulate board.json.gz`): a gzip-compressed `.json.gz` array of Circuit JSON records.
-- **JSON wrapper** (`tsci simulate inputs/run.json`): a `.json` (or `.json.gz`) object with a string `circuit` field pointing to a `.json` or `.json.gz` Circuit JSON file:
+## Output and `capture.json`
 
-```json
-{
-  "circuit": "../board.json.gz"
-}
-```
+Existing output dirs fail untouched; failed runs delete new dirs. Each simulation writes `channelSimulations/<id>/capture.json`:
 
-The `circuit` path resolves relative to the wrapper file's directory. Extra fields on the wrapper object are ignored.
+- Top-level: `kind` (`"completed"`), `qualification` (`"candidate-unqualified"` — completed waveform without independent convergence qualification), `timestampsSeconds`, `probes`, `waveformSha256`.
+- Probes: only `name`, `sourcePortId`, `voltageLevels`.
 
-## IBIS asset path resolution
+Other artifacts: `stages.json`, `transient-channel-simulation-plan.json`; per simulation: `simulation.cir`, `evidence.json`, `copper-geometry-extraction.json`, `scope.json`, `transmission-line-rlgc.json`, `electrical-node-map.json`, `vendor-sources.json`, `native-ibis-assembly.json`, `inputs/ibis/<model-id>.ibs`, `solver/` (serial `ngspice`, `OMP_NUM_THREADS=1`, `SPICE_ASCIIRAWFILE=1`). Output copies `.ibs` files—check vendor terms before sharing.
 
-`loadIbisSources` reads each unique `ibis_model_asset.project_relative_path` from `simulation_ibis_model` records relative to `baseDir`:
+## Migration and common errors
 
-- **Direct inputs (TSX, `.json`, `.json.gz`)**: `baseDir` is the project root, found by walking up from the input file's directory to the nearest `package.json` (falling back to the current working directory if the file is inside it, or the input file's directory otherwise).
-- **JSON wrapper inputs**: `baseDir` is the wrapper file's directory.
+Legacy `pcb_spice`: switch to `<simulation.pcbtransientchannelsimulation>`, drop `PipelineModeling` (`modeling`) and `--solver-timeout-ms`, and separate analog experiments.
 
-Asset paths must be relative POSIX paths without `\`, `:`, NUL, leading `/`, empty segments, `.`, or `..`. Symlinks are resolved with `realpath` and must remain inside `baseDir`. Files must be plain UTF-8 `.ibs` text; ZIP archives and HTML files are rejected.
-
-## Flags
-
-| Option | Effect |
-| --- | --- |
-| `--output <directory>` | Fresh output directory (resolved from the current working directory). Rejected for analog experiments. |
-| `--disable-parts-engine` | Sets `partsEngineDisabled: true` when rendering TSX/source inputs (merged after `tscircuit.config.ts`/`.js` `platformConfig`). Unused for `.json`/`.json.gz` inputs. |
-
-When `--output` is omitted, results go to `<projectDir>/.tscircuit/simulation-<name>-<timestamp>`, where `<name>` is the project-relative stem with trailing `(.board|.circuit)?.(tsx|ts|jsx|js|json|json.gz)` stripped and characters outside `[a-z0-9_-]` replaced with `-` (max 120 characters, defaulting to `circuit`), and `<timestamp>` is `Date.now()` in milliseconds.
-
-## Output directory contents
-
-If the target directory already exists, the command fails without touching it. If IBIS loading, planning, or `ngspice` fails after creation, the CLI removes the newly created directory. On success, it writes the `RoutedPipelineSolver` artifact map and prints `Simulation results written to <outputDir>`:
-
-- `stages.json` — ordered names of the six routed pipeline stages.
-- `transient-channel-simulation-plan.json` — planned channel simulation IDs, names, warnings, and SHA-256 hashes of loaded IBIS assets.
-- `channelSimulations/<id>/` — one directory per `simulation_pcb_transient_channel_simulation_id`:
-  - `capture.json` — completed transient waveforms (`timestampsSeconds`, per-probe `name`, `sourcePortId`, `voltageLevels`, `qualification`, `waveformSha256`).
-  - `simulation.cir` and `evidence.json` — assembled SPICE transient deck and network/route evidence.
-  - `copper-geometry-extraction.json` and `scope.json` — extracted routed copper geometry and copper scope.
-  - `transmission-line-rlgc.json` — 2D cross-section RLGC matrices, wire sections, and pair couplings.
-  - `electrical-node-map.json` — SPICE node mapping and channel reference port.
-  - `inputs/ibis/<model-id>.ibs`, `vendor-sources.json`, and `native-ibis-assembly.json` — validated IBIS sources, hashes, and compiled buffer metadata.
-  - `solver/simulation.cir`, `solver/waveform.raw`, `solver/ngspice.stdout.log`, `solver/ngspice.stderr.log`, and `solver/ngspice.request.json` — `ngspice` inputs, ASCII raw waveforms, logs, and request record.
-
-## Migrating from `pcb_spice` and `--solver-timeout-ms`
-
-- Replace `<analog.transientsimulation spiceEngine="pcb_spice" ... />` with `<simulation.pcbtransientchannelsimulation>` and `<simulation.pcbdriverreceiverchannel>`, then regenerate Circuit JSON.
-- Remove legacy `PipelineModeling` definitions (`MainComponent.modeling` on TSX exports or `modeling` properties in JSON wrappers); channel setup now comes from Circuit JSON records.
-- Remove `--solver-timeout-ms` from commands and scripts; `createNativeSolver()` in `@tscircuit/signal-integrity-pipeline/node` has no per-process timeout option.
-- Move any analog `simulation_experiment` entries into separate files from `simulation_pcb_transient_channel_simulation` entries.
-
-## Common errors
-
-| Error | Cause / fix |
-| --- | --- |
-| `Replace spiceEngine="pcb_spice" with <simulation.pcbtransientchannelsimulation> and regenerate Circuit JSON` | Input still contains a `simulation_experiment` with `spice_engine: "pcb_spice"`. |
-| `Run PCB channel simulations and analog experiments in separate entries` | Input mixes `simulation_pcb_transient_channel_simulation` and `simulation_experiment` records. |
-| `--output requires a PCB transient channel simulation` | `--output` was passed for an analog experiment. |
-| `Use a fresh output directory: <dir>` | `--output` points to an existing directory; remove it or pick a new path. |
-| `Expected Circuit JSON records or a pipeline JSON entry with a circuit path` | `.json`/`.json.gz` input is neither a Circuit JSON array nor an object with a string `circuit` path. |
-| `ENOENT`, `Expected a safe project-relative file path`, or `File must remain inside <root>` | IBIS file in `project_relative_path` is missing under `baseDir`, uses invalid path syntax, or symlinks outside `baseDir`. |
-| `ngspice: ...` spawn failure | `ngspice` is not installed or not on `PATH`. |
-| `<name>: require distinct named signals` | Channel simulation has no `simulation_pcb_driver_receiver_channel` records or has duplicate names/IDs. |
-| `Aggressors <pins> need a declared state. Set aggressorPattern or aggressorDisabled.` | Output-capable pin in copper scope does not drive a declared channel; set `aggressorPattern` or `aggressorDisabled`. |
-| `<simulation.pcbtransientchannelsimulation> needs explicit stackup dielectric constants.` | Board lacks dielectric constants; add `fabricatorPreset` or a `pcb_stackup` with dielectric constants. |
-| `Signal "<name>": branched routes are not supported yet.` | Channel trace branches across more than two ports or multiple `pcb_trace` records. |
+| Error | Fix |
+|---|---|
+| `Use a fresh output directory` | Remove it or pick a new path. |
+| `Expected Circuit JSON records or a pipeline JSON entry with a circuit path` | Input or wrapper target is not an array (including nested wrappers). |
+| `ENOENT` / `Expected a safe project-relative file path` / `File must remain inside <root>` | Missing `.ibs` under `baseDir`, bad path, or escaped symlink. |
+| `Aggressors <pins> need a declared state` | Set `aggressorPattern` (or `aggressorDisabled` if high-Z). |
+| `IBIS model "<name>" has no disabled state` | Push-pull lacks high-Z; use `aggressorPattern="0"`. |
+| `Board <id> has no pcb_stackup` | Add `fabricatorPreset` or `pcb_stackup`. |
+| `...needs explicit stackup dielectric constants.` | Set `relative_permittivity` on every dielectric layer. |
+| `pcb_stackup must specify plated_hole_copper_thickness for routed vias` | Set `plated_hole_copper_thickness` on `pcb_stackup`. |
+| `Signal "<name>": branched routes are not supported yet.` / `Signal "<name>" from <driver>: branched routes are not supported yet.` | Non-rail trace ≠ 2 ports, >1 `pcb_trace`, or junction; inspect routed path for junctions. |
+| `<name>: require distinct named signals` / `ngspice: ...` | Use unique channel names; put `ngspice` on `PATH` or check `solver/ngspice.stderr.log`. |
 
 ## Sources
 
-- [`cli/simulate/register.ts`](../cli/simulate/register.ts)
-- [`cli/simulate/load-analog-input.ts`](../cli/simulate/load-analog-input.ts)
-- [`cli/simulate/run-pcb-spice-simulation.ts`](../cli/simulate/run-pcb-spice-simulation.ts)
-- [`tests/cli/simulate/pcb-channel-simulation.test.ts`](../tests/cli/simulate/pcb-channel-simulation.test.ts)
-- [`@tscircuit/signal-integrity-pipeline`](https://github.com/tscircuit/signal-integrity-pipeline)
+[`cli/simulate/register.ts`](../cli/simulate/register.ts) · [`load-analog-input.ts`](../cli/simulate/load-analog-input.ts) · [`run-pcb-spice-simulation.ts`](../cli/simulate/run-pcb-spice-simulation.ts) · [`@tscircuit/signal-integrity-pipeline`](https://github.com/tscircuit/signal-integrity-pipeline)
