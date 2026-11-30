@@ -47,7 +47,7 @@ export const formatCircuithubEstimate = (estimate: CircuithubEstimate) => {
   const lines = [
     "CircuitHub estimate (offline: no CircuitHub account or network used)",
     "",
-    `  Board   ${Number(board.widthMm.toFixed(2))} × ${Number(board.heightMm.toFixed(2))} mm, ${board.layers} layers`,
+    `  Board   ${Number(board.widthMm.toFixed(2))} × ${Number(board.heightMm.toFixed(2))} mm, ${board.layers} layer${board.layers === 1 ? "" : "s"}`,
     `  Parts   ${estimate.placements} placed (${estimate.bomLines} BOM lines), ${estimate.sides === 2 ? "on both sides" : "on one side"}; ${estimate.partsPriced.reference} at reference prices, ${estimate.partsPriced.estimated} priced by type and package`,
     `  Prices  estimated for CircuitHub's US Grid assembly line, excluding shipping and tax, from quotes of ${CIRCUITHUB_ESTIMATE_CALIBRATION.quotedOn}.`,
     "          CircuitHub's prices move from day to day, by up to about 15%; run `tsci quote create --circuithub` for a real quote.",
