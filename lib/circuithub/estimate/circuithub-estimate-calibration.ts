@@ -20,175 +20,150 @@
 import type { CircuithubEstimateCalibration } from "./estimate-circuithub-quote"
 
 export const CIRCUITHUB_ESTIMATE_CALIBRATION: CircuithubEstimateCalibration = {
-  "quotedOn": "2026-11-27",
-  "calibratedLayers": [
-    1,
-    2,
-    4
-  ],
-  "boards": {
-    "us": {
-      "lotQuantity": 10,
-      "minAreaCm2": 1,
-      "lot": {
-        "base": 292.24,
-        "perLnCm2": 96.48,
-        "extraByLayers": {
-          "priority_express": {
+  quotedOn: "2026-11-30",
+  calibratedLayers: [1, 2, 4],
+  boards: {
+    us: {
+      lotQuantity: 10,
+      minAreaCm2: 1,
+      lot: {
+        base: 289.19,
+        perLnCm2: 98.88,
+        extraByLayers: {
+          priority_express: {
             "1": 0,
-            "2": 173.82,
-            "4": 0
+            "2": 148.53,
+            "4": 0,
           },
-          "priority": {
+          priority: {
             "1": 0,
-            "2": 173.82,
-            "4": 0
+            "2": 98.48,
+            "4": 0,
           },
-          "standard": {
-            "1": 0,
-            "2": 135.94,
-            "4": 0
+          standard: {
+            "1": 4.78,
+            "2": 67.59,
+            "4": 0,
           },
-          "flexible": {
-            "1": 0,
-            "2": 110.8,
-            "4": 0
-          }
-        }
+          flexible: {
+            "1": 4.78,
+            "2": 67.59,
+            "4": 0,
+          },
+        },
       },
-      "minLayersAboveLot": 2,
-      "volume": {
-        "priority_express": {
-          "baseByLayers": {
-            "2": 478.2,
-            "4": 1380.57
+      minLayersAboveLot: 2,
+      volume: {
+        priority_express: {
+          baseByLayers: {
+            "2": 159.13,
+            "4": 1385.33,
           },
-          "perCm2": 0.9847
+          perCm2: 1.202,
         },
-        "priority": {
-          "baseByLayers": {
-            "2": 478.2,
-            "4": 1380.57
+        priority: {
+          baseByLayers: {
+            "2": 285.72,
+            "4": 1297.65,
           },
-          "perCm2": 0.9847
+          perCm2: 0.9149,
         },
-        "standard": {
-          "baseByLayers": {
-            "2": 528.4,
-            "4": 1280.76
+        standard: {
+          baseByLayers: {
+            "2": 446.23,
+            "4": 1162.54,
           },
-          "perCm2": 0.7604
+          perCm2: 0.5903,
         },
-        "flexible": {
-          "baseByLayers": {
-            "2": 804.68,
-            "4": 1277.2
+        flexible: {
+          baseByLayers: {
+            "2": 446.23,
+            "4": 1162.54,
           },
-          "perCm2": 0.3015
-        }
-      }
-    },
-    "overseas": {
-      "flexible": {
-        "baseByLayers": {
-          "1": 288.15,
-          "2": 281.85,
-          "4": 549.07
+          perCm2: 0.5903,
         },
-        "perCm2": 0.0535
       },
-      "fast": {
-        "baseByLayers": {
-          "1": 415.41,
-          "2": 449.35,
-          "4": 924.86
+    },
+    overseas: {
+      flexible: {
+        baseByLayers: {
+          "1": 287.99,
+          "2": 281.46,
+          "4": 550,
         },
-        "perCm2": 0.1029
-      }
-    }
+        perCm2: 0.0531,
+      },
+      fast: {
+        baseByLayers: {
+          "1": 470.9,
+          "2": 384.66,
+          "4": 662.73,
+        },
+        perCm2: 0.08,
+      },
+    },
   },
-  "assembly": {
-    "express": {
-      "setup": 299.8,
-      "perBomLine": 7.72,
-      "perThroughHoleLine": 44.45,
-      "secondSide": 140.6,
-      "perPlacement": 0.415,
-      "perThroughHolePlacement": 1.994
+  assembly: {
+    express: {
+      setup: 239.5,
+      perBomLine: 7.59,
+      perThroughHoleLine: 38.4,
+      secondSide: 149.7,
+      perPlacement: 0.396,
+      perThroughHolePlacement: 1.974,
     },
-    "priority": {
-      "setup": 245.1,
-      "perBomLine": 6.62,
-      "perThroughHoleLine": 32.36,
-      "secondSide": 119.1,
-      "perPlacement": 0.295,
-      "perThroughHolePlacement": 1.899
+    priority: {
+      setup: 235.7,
+      perBomLine: 5.33,
+      perThroughHoleLine: 37.59,
+      secondSide: 132,
+      perPlacement: 0.312,
+      perThroughHolePlacement: 1.715,
     },
-    "standard": {
-      "setup": 209.6,
-      "perBomLine": 5.89,
-      "perThroughHoleLine": 35.73,
-      "secondSide": 115.6,
-      "perPlacement": 0.325,
-      "perThroughHolePlacement": 2.069
+    standard: {
+      setup: 168.9,
+      perBomLine: 6.93,
+      perThroughHoleLine: 34.14,
+      secondSide: 99.9,
+      perPlacement: 0.332,
+      perThroughHolePlacement: 2.011,
     },
-    "flexible": {
-      "setup": 171.6,
-      "perBomLine": 5.29,
-      "perThroughHoleLine": 41.37,
-      "secondSide": 121.6,
-      "perPlacement": 0.304,
-      "perThroughHolePlacement": 1.595
+    flexible: {
+      setup: 129.1,
+      perBomLine: 6.72,
+      perThroughHoleLine: 31.39,
+      secondSide: 97.9,
+      perPlacement: 0.28,
+      perThroughHolePlacement: 1.944,
     },
-    "overseas_standard": {
-      "setup": 233.9,
-      "perBomLine": 6.06,
-      "perThroughHoleLine": 32.44,
-      "secondSide": 109.1,
-      "perPlacement": 0.319,
-      "perThroughHolePlacement": 2.14
-    }
+    overseas_standard: {
+      setup: 223.3,
+      perBomLine: 6.22,
+      perThroughHoleLine: 34.48,
+      secondSide: 119.2,
+      perPlacement: 0.327,
+      perThroughHolePlacement: 2.048,
+    },
   },
-  "parts": {
-    "priceFactor": 0.986,
-    "perBomLine": 0.17
+  parts: {
+    priceFactor: 0.98,
+    perBomLine: 0.17,
   },
-  "leadTimeDays": {
-    "us": {
-      "priority_express": [
-        7,
-        7
-      ],
-      "priority": [
-        10,
-        10
-      ],
-      "standard": [
-        11,
-        19
-      ],
-      "flexible": [
-        12,
-        31
-      ]
+  leadTimeDays: {
+    us: {
+      priority_express: [7, 7],
+      priority: [9, 10],
+      standard: [8, 21],
+      flexible: [9, 29],
     },
-    "overseas": {
-      "priority": [
-        12,
-        18
-      ],
-      "standard": [
-        20,
-        28
-      ],
-      "flexible": [
-        24,
-        46
-      ]
-    }
+    overseas: {
+      priority: [10, 16],
+      standard: [17, 30],
+      flexible: [21, 44],
+    },
   },
-  "gridProto": {
-    "maxQuantity": 10,
-    "discount": 0.75
-  }
+  gridProto: {
+    maxQuantity: 10,
+    discount: 0.75,
+  },
 }

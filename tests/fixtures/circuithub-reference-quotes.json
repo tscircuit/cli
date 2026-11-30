@@ -3626,28 +3626,86 @@
           "throughHole": false
         }
       ]
+    },
+    "led-switch-1layer": {
+      "inputSource": "circuithub-bom",
+      "board": {
+        "widthMm": 25,
+        "heightMm": 20,
+        "layers": 1
+      },
+      "parts": [
+        {
+          "ref": "SW1",
+          "ftype": "simple_switch",
+          "manufacturerPartNumber": "KMR221G LFS",
+          "side": "top",
+          "padCount": 5,
+          "widthMm": 4.0,
+          "heightMm": 2.0,
+          "throughHole": false
+        },
+        {
+          "ref": "LED1",
+          "ftype": "simple_inductor",
+          "manufacturerPartNumber": "LTST-C170KRKT",
+          "side": "top",
+          "padCount": 2,
+          "widthMm": 2.37,
+          "heightMm": 1.19,
+          "throughHole": false
+        },
+        {
+          "ref": "R1",
+          "ftype": "simple_resistor",
+          "manufacturerPartNumber": "RC0805FR-07330RL",
+          "side": "top",
+          "padCount": 2,
+          "widthMm": 2.37,
+          "heightMm": 1.19,
+          "throughHole": false
+        }
+      ]
+    },
+    "led-1layer": {
+      "inputSource": "circuithub-bom",
+      "board": {
+        "widthMm": 20,
+        "heightMm": 10,
+        "layers": 1
+      },
+      "parts": [
+        {
+          "ref": "D1",
+          "ftype": "simple_led",
+          "manufacturerPartNumber": "LTST-C170KRKT",
+          "side": "top",
+          "padCount": 2,
+          "widthMm": 2.73,
+          "heightMm": 1.36,
+          "throughHole": false
+        },
+        {
+          "ref": "R1",
+          "ftype": "simple_resistor",
+          "manufacturerPartNumber": "RC0805FR-07330RL",
+          "side": "top",
+          "padCount": 2,
+          "widthMm": 2.37,
+          "heightMm": 1.19,
+          "throughHole": false
+        }
+      ]
     }
   },
   "quotes": [
     {
       "board": "voltage-divider",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82888,
       "quantity": 1,
       "input": "voltage-divider",
       "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 400.25,
-          "parts": 0.21,
-          "assembly": 306.87,
-          "total": 707.33
-        },
         {
           "service": "priority",
           "shipDate": {
@@ -3657,20 +3715,8 @@
           "fabricationCountry": "US",
           "boards": 400.25,
           "parts": 0.21,
-          "assembly": 252.08,
-          "total": 652.54
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-08"
-          },
-          "fabricationCountry": null,
-          "boards": 471.97,
-          "parts": 0.21,
-          "assembly": 307.25,
-          "total": 779.43
+          "assembly": 262.22,
+          "total": 662.68
         },
         {
           "service": "priority",
@@ -3679,10 +3725,10 @@
             "latest": "2026-12-10"
           },
           "fabricationCountry": null,
-          "boards": 411.0,
+          "boards": 471.97,
           "parts": 0.21,
-          "assembly": 306.89,
-          "total": 718.1
+          "assembly": 306.88,
+          "total": 779.06
         },
         {
           "service": "standard",
@@ -3693,8 +3739,8 @@
           "fabricationCountry": "US",
           "boards": 400.25,
           "parts": 0.21,
-          "assembly": 219.45,
-          "total": 619.91
+          "assembly": 229.08,
+          "total": 629.54
         },
         {
           "service": "standard",
@@ -3703,10 +3749,10 @@
             "latest": "2026-12-25"
           },
           "fabricationCountry": null,
-          "boards": 411.0,
+          "boards": 471.97,
           "parts": 0.21,
-          "assembly": 237.7,
-          "total": 648.91
+          "assembly": 237.15,
+          "total": 709.33
         },
         {
           "service": "flexible",
@@ -3717,8 +3763,8 @@
           "fabricationCountry": "US",
           "boards": 400.25,
           "parts": 0.21,
-          "assembly": 179.61,
-          "total": 580.07
+          "assembly": 188.93,
+          "total": 589.39
         },
         {
           "service": "flexible",
@@ -3729,129 +3775,19 @@
           "fabricationCountry": null,
           "boards": 289.07,
           "parts": 0.21,
-          "assembly": 249.55,
-          "total": 538.83
+          "assembly": 249.0,
+          "total": 538.28
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 176.99,
-        "priorityTotal": 707.33
+        "total": 165.83,
+        "priorityTotal": 662.68
       }
     },
     {
       "board": "voltage-divider",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82888,
-      "quantity": 3,
-      "input": "voltage-divider",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 400.25,
-          "parts": 0.63,
-          "assembly": 309.73,
-          "total": 710.61
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 400.25,
-          "parts": 0.63,
-          "assembly": 254.44,
-          "total": 655.32
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-08"
-          },
-          "fabricationCountry": null,
-          "boards": 472.38,
-          "parts": 0.63,
-          "assembly": 310.11,
-          "total": 783.12
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 411.35,
-          "parts": 0.63,
-          "assembly": 309.75,
-          "total": 721.73
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": "US",
-          "boards": 400.25,
-          "parts": 0.63,
-          "assembly": 221.67,
-          "total": 622.55
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 411.35,
-          "parts": 0.63,
-          "assembly": 239.92,
-          "total": 651.9
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
-          },
-          "fabricationCountry": "US",
-          "boards": 400.25,
-          "parts": 0.63,
-          "assembly": 181.74,
-          "total": 582.62
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
-          },
-          "fabricationCountry": null,
-          "boards": 289.3,
-          "parts": 0.63,
-          "assembly": 251.89,
-          "total": 541.82
-        }
-      ],
-      "gridProto": {
-        "status": "out_of_capacity",
-        "total": 178.12,
-        "priorityTotal": 710.61
-      }
-    },
-    {
-      "board": "voltage-divider",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82888,
       "quantity": 5,
       "input": "voltage-divider",
@@ -3859,38 +3795,14 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 400.25,
-          "parts": 1.06,
-          "assembly": 312.46,
-          "total": 713.77
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 400.25,
           "parts": 1.06,
-          "assembly": 256.69,
-          "total": 658.0
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-08"
-          },
-          "fabricationCountry": null,
-          "boards": 472.79,
-          "parts": 1.06,
-          "assembly": 312.85,
-          "total": 786.7
+          "assembly": 267.01,
+          "total": 668.32
         },
         {
           "service": "priority",
@@ -3899,10 +3811,10 @@
             "latest": "2026-12-10"
           },
           "fabricationCountry": null,
-          "boards": 411.7,
+          "boards": 472.79,
           "parts": 1.06,
-          "assembly": 312.48,
-          "total": 725.24
+          "assembly": 312.47,
+          "total": 786.32
         },
         {
           "service": "standard",
@@ -3913,8 +3825,8 @@
           "fabricationCountry": "US",
           "boards": 400.25,
           "parts": 1.06,
-          "assembly": 223.79,
-          "total": 625.1
+          "assembly": 233.59,
+          "total": 634.9
         },
         {
           "service": "standard",
@@ -3923,10 +3835,10 @@
             "latest": "2026-12-25"
           },
           "fabricationCountry": null,
-          "boards": 411.7,
+          "boards": 472.79,
           "parts": 1.06,
-          "assembly": 242.04,
-          "total": 654.8
+          "assembly": 241.48,
+          "total": 715.33
         },
         {
           "service": "flexible",
@@ -3937,8 +3849,8 @@
           "fabricationCountry": "US",
           "boards": 400.25,
           "parts": 1.06,
-          "assembly": 183.78,
-          "total": 585.09
+          "assembly": 193.27,
+          "total": 594.58
         },
         {
           "service": "flexible",
@@ -3949,35 +3861,23 @@
           "fabricationCountry": null,
           "boards": 289.53,
           "parts": 1.06,
-          "assembly": 254.11,
-          "total": 544.7
+          "assembly": 253.55,
+          "total": 544.14
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 179.24,
-        "priorityTotal": 713.77
+        "total": 167.87,
+        "priorityTotal": 668.32
       }
     },
     {
       "board": "voltage-divider",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82888,
       "quantity": 10,
       "input": "voltage-divider",
       "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 400.25,
-          "parts": 2.11,
-          "assembly": 319.27,
-          "total": 721.63
-        },
         {
           "service": "priority",
           "shipDate": {
@@ -3987,20 +3887,8 @@
           "fabricationCountry": "US",
           "boards": 400.25,
           "parts": 2.11,
-          "assembly": 262.28,
-          "total": 664.64
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-08"
-          },
-          "fabricationCountry": null,
-          "boards": 473.81,
-          "parts": 2.11,
-          "assembly": 319.67,
-          "total": 795.59
+          "assembly": 272.83,
+          "total": 675.19
         },
         {
           "service": "priority",
@@ -4009,10 +3897,10 @@
             "latest": "2026-12-10"
           },
           "fabricationCountry": null,
-          "boards": 412.58,
+          "boards": 473.81,
           "parts": 2.11,
-          "assembly": 319.29,
-          "total": 733.98
+          "assembly": 319.28,
+          "total": 795.2
         },
         {
           "service": "standard",
@@ -4023,8 +3911,8 @@
           "fabricationCountry": "US",
           "boards": 400.25,
           "parts": 2.11,
-          "assembly": 229.04,
-          "total": 631.4
+          "assembly": 239.07,
+          "total": 641.43
         },
         {
           "service": "standard",
@@ -4033,10 +3921,10 @@
             "latest": "2026-12-25"
           },
           "fabricationCountry": null,
-          "boards": 412.58,
+          "boards": 473.81,
           "parts": 2.11,
-          "assembly": 247.32,
-          "total": 662.01
+          "assembly": 246.74,
+          "total": 722.66
         },
         {
           "service": "flexible",
@@ -4047,8 +3935,8 @@
           "fabricationCountry": "US",
           "boards": 400.25,
           "parts": 2.11,
-          "assembly": 188.83,
-          "total": 591.19
+          "assembly": 198.54,
+          "total": 600.9
         },
         {
           "service": "flexible",
@@ -4059,77 +3947,19 @@
           "fabricationCountry": null,
           "boards": 290.12,
           "parts": 2.11,
-          "assembly": 259.65,
-          "total": 551.88
+          "assembly": 259.08,
+          "total": 551.31
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 181.99,
-        "priorityTotal": 721.63
+        "total": 170.38,
+        "priorityTotal": 675.19
       }
     },
     {
       "board": "voltage-divider",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82888,
-      "quantity": 20,
-      "input": "voltage-divider",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-08"
-          },
-          "fabricationCountry": null,
-          "boards": 475.86,
-          "parts": 4.23,
-          "assembly": 333.22,
-          "total": 813.31
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 414.33,
-          "parts": 4.23,
-          "assembly": 332.81,
-          "total": 751.37
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 414.33,
-          "parts": 4.23,
-          "assembly": 257.8,
-          "total": 676.36
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
-          },
-          "fabricationCountry": null,
-          "boards": 291.29,
-          "parts": 4.23,
-          "assembly": 270.66,
-          "total": 566.18
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "voltage-divider",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82888,
       "quantity": 30,
       "input": "voltage-divider",
@@ -4137,26 +3967,14 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-08"
-          },
-          "fabricationCountry": null,
-          "boards": 477.9,
-          "parts": 6.34,
-          "assembly": 346.49,
-          "total": 830.73
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-10",
             "latest": "2026-12-10"
           },
           "fabricationCountry": null,
-          "boards": 416.09,
+          "boards": 477.9,
           "parts": 6.34,
-          "assembly": 346.05,
-          "total": 768.48
+          "assembly": 346.04,
+          "total": 830.28
         },
         {
           "service": "standard",
@@ -4165,10 +3983,10 @@
             "latest": "2026-12-25"
           },
           "fabricationCountry": null,
-          "boards": 416.09,
+          "boards": 477.9,
           "parts": 6.34,
-          "assembly": 268.06,
-          "total": 690.49
+          "assembly": 267.44,
+          "total": 751.68
         },
         {
           "service": "flexible",
@@ -4179,15 +3997,15 @@
           "fabricationCountry": null,
           "boards": 292.46,
           "parts": 6.34,
-          "assembly": 281.44,
-          "total": 580.24
+          "assembly": 280.82,
+          "total": 579.62
         }
       ],
       "gridProto": null
     },
     {
       "board": "voltage-divider",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82888,
       "quantity": 50,
       "input": "voltage-divider",
@@ -4195,26 +4013,26 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-09"
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
           },
           "fabricationCountry": null,
           "boards": 482.0,
           "parts": 12.32,
-          "assembly": 419.93,
-          "total": 914.25
+          "assembly": 419.95,
+          "total": 914.27
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-17",
-            "latest": "2026-12-24"
+            "earliest": "2026-12-18",
+            "latest": "2026-12-25"
           },
           "fabricationCountry": null,
           "boards": 482.0,
           "parts": 12.32,
-          "assembly": 327.42,
-          "total": 821.74
+          "assembly": 324.57,
+          "total": 818.89
         },
         {
           "service": "flexible",
@@ -4225,31 +4043,19 @@
           "fabricationCountry": null,
           "boards": 294.8,
           "parts": 12.32,
-          "assembly": 341.58,
-          "total": 648.7
+          "assembly": 340.83,
+          "total": 647.95
         }
       ],
       "gridProto": null
     },
     {
       "board": "rp2040-motor-controller",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82519,
       "quantity": 1,
       "input": "rp2040-motor-controller",
       "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 50.58,
-          "assembly": 1074.02,
-          "total": 1676.79
-        },
         {
           "service": "priority",
           "shipDate": {
@@ -4258,21 +4064,21 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 50.58,
-          "assembly": 926.16,
-          "total": 1528.93
+          "parts": 51.3,
+          "assembly": 897.99,
+          "total": 1501.48
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
           },
           "fabricationCountry": null,
-          "boards": 917.35,
-          "parts": 50.58,
-          "assembly": 1075.89,
-          "total": 2043.82
+          "boards": 668.16,
+          "parts": 51.3,
+          "assembly": 1008.45,
+          "total": 1727.91
         },
         {
           "service": "standard",
@@ -4282,21 +4088,21 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 50.58,
-          "assembly": 849.71,
-          "total": 1452.48
+          "parts": 51.3,
+          "assembly": 822.91,
+          "total": 1426.4
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": null,
-          "boards": 917.35,
-          "parts": 50.58,
-          "assembly": 883.33,
-          "total": 1851.26
+          "boards": 668.16,
+          "parts": 51.3,
+          "assembly": 824.87,
+          "total": 1544.33
         },
         {
           "service": "flexible",
@@ -4306,130 +4112,32 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 50.58,
-          "assembly": 777.08,
-          "total": 1379.85
+          "parts": 51.3,
+          "assembly": 751.59,
+          "total": 1355.08
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
           },
           "fabricationCountry": null,
           "boards": 543.57,
-          "parts": 50.58,
-          "assembly": 915.88,
-          "total": 1510.03
+          "parts": 51.3,
+          "assembly": 823.31,
+          "total": 1418.18
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 396.24,
-        "priorityTotal": 1676.79
+        "total": 370.45,
+        "priorityTotal": 1501.48
       }
     },
     {
       "board": "rp2040-motor-controller",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82519,
-      "quantity": 3,
-      "input": "rp2040-motor-controller",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 130.44,
-          "assembly": 1064.37,
-          "total": 1747.0
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 130.44,
-          "assembly": 901.73,
-          "total": 1584.36
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 922.58,
-          "parts": 130.44,
-          "assembly": 1066.4,
-          "total": 2119.42
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 130.44,
-          "assembly": 822.51,
-          "total": 1505.14
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 922.58,
-          "parts": 130.44,
-          "assembly": 854.33,
-          "total": 1907.35
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 130.44,
-          "assembly": 747.25,
-          "total": 1429.88
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
-          },
-          "fabricationCountry": null,
-          "boards": 546.56,
-          "parts": 130.44,
-          "assembly": 890.3,
-          "total": 1567.3
-        }
-      ],
-      "gridProto": {
-        "status": "out_of_capacity",
-        "total": 497.4,
-        "priorityTotal": 1747.0
-      }
-    },
-    {
-      "board": "rp2040-motor-controller",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82519,
       "quantity": 5,
       "input": "rp2040-motor-controller",
@@ -4437,38 +4145,26 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 217.85,
-          "assembly": 1138.48,
-          "total": 1908.52
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 217.85,
-          "assembly": 962.02,
-          "total": 1732.06
+          "parts": 214.97,
+          "assembly": 1061.34,
+          "total": 1828.5
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
           },
           "fabricationCountry": null,
-          "boards": 927.82,
-          "parts": 217.85,
-          "assembly": 1140.67,
-          "total": 2286.34
+          "boards": 675.64,
+          "parts": 214.97,
+          "assembly": 1192.49,
+          "total": 2083.1
         },
         {
           "service": "standard",
@@ -4478,21 +4174,21 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 217.85,
-          "assembly": 875.41,
-          "total": 1645.45
+          "parts": 214.97,
+          "assembly": 969.91,
+          "total": 1737.07
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": null,
-          "boards": 927.82,
-          "parts": 217.85,
-          "assembly": 910.24,
-          "total": 2055.91
+          "boards": 675.64,
+          "parts": 214.97,
+          "assembly": 973.15,
+          "total": 1863.76
         },
         {
           "service": "flexible",
@@ -4502,32 +4198,32 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 217.85,
-          "assembly": 793.13,
-          "total": 1563.17
+          "parts": 214.97,
+          "assembly": 883.05,
+          "total": 1650.21
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
           },
           "fabricationCountry": null,
           "boards": 549.56,
-          "parts": 217.85,
-          "assembly": 949.44,
-          "total": 1716.85
+          "parts": 214.97,
+          "assembly": 971.28,
+          "total": 1735.81
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 604.76,
-        "priorityTotal": 1908.52
+        "total": 570.18,
+        "priorityTotal": 1828.5
       }
     },
     {
       "board": "rp2040-motor-controller",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82519,
       "quantity": 10,
       "input": "rp2040-motor-controller",
@@ -4535,1080 +4231,14 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 419.84,
-          "assembly": 1431.98,
-          "total": 2404.01
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 419.84,
-          "assembly": 1206.49,
-          "total": 2178.52
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 940.91,
-          "parts": 419.84,
-          "assembly": 1434.51,
-          "total": 2795.26
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 419.84,
-          "assembly": 1097.56,
-          "total": 2069.59
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 940.91,
-          "parts": 419.84,
-          "assembly": 1139.81,
-          "total": 2500.56
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 419.84,
-          "assembly": 994.08,
-          "total": 1966.11
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-22",
-            "latest": "2027-01-05"
-          },
-          "fabricationCountry": null,
-          "boards": 557.04,
-          "parts": 419.84,
-          "assembly": 1150.13,
-          "total": 2127.01
-        }
-      ],
-      "gridProto": {
-        "status": "out_of_capacity",
-        "total": 876.93,
-        "priorityTotal": 2404.01
-      }
-    },
-    {
-      "board": "rp2040-motor-controller",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82519,
-      "quantity": 20,
-      "input": "rp2040-motor-controller",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 798.08,
-          "assembly": 1793.35,
-          "total": 4130.29
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 798.08,
-          "assembly": 1498.75,
-          "total": 3835.69
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 967.09,
-          "parts": 798.08,
-          "assembly": 1796.29,
-          "total": 3561.46
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 1388.58,
-          "parts": 798.08,
-          "assembly": 1403.42,
-          "total": 3590.08
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 967.09,
-          "parts": 798.08,
-          "assembly": 1410.29,
-          "total": 3175.46
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
-          },
-          "fabricationCountry": "US",
-          "boards": 1388.58,
-          "parts": 798.08,
-          "assembly": 1223.91,
-          "total": 3410.57
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-29",
-            "latest": "2027-01-12"
-          },
-          "fabricationCountry": null,
-          "boards": 572.0,
-          "parts": 798.08,
-          "assembly": 1286.71,
-          "total": 2656.79
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "rp2040-motor-controller",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82519,
-      "quantity": 30,
-      "input": "rp2040-motor-controller",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1970.19,
-          "parts": 1198.95,
-          "assembly": 2232.0,
-          "total": 5401.14
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 1970.19,
-          "parts": 1198.95,
-          "assembly": 1860.86,
-          "total": 5030.0
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 993.27,
-          "parts": 1198.95,
-          "assembly": 2235.61,
-          "total": 4427.83
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 1773.24,
-          "parts": 1198.95,
-          "assembly": 1741.99,
-          "total": 4714.18
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 993.27,
-          "parts": 1198.95,
-          "assembly": 1749.95,
-          "total": 3942.17
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-14",
-            "latest": "2026-12-28"
-          },
-          "fabricationCountry": "US",
-          "boards": 1365.13,
-          "parts": 1198.95,
-          "assembly": 1636.36,
-          "total": 4200.44
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-29",
-            "latest": "2027-01-12"
-          },
-          "fabricationCountry": null,
-          "boards": 586.96,
-          "parts": 1198.95,
-          "assembly": 1595.74,
-          "total": 3381.65
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "rp2040-motor-controller",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82519,
-      "quantity": 50,
-      "input": "rp2040-motor-controller",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 2647.28,
-          "parts": 1898.45,
-          "assembly": 2944.83,
-          "total": 7490.56
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 2647.28,
-          "parts": 1898.45,
-          "assembly": 2427.76,
-          "total": 6973.49
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 1045.63,
-          "parts": 1898.45,
-          "assembly": 2950.2,
-          "total": 5894.28
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 2237.67,
-          "parts": 1898.45,
-          "assembly": 2265.57,
-          "total": 6401.69
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 1045.63,
-          "parts": 1898.45,
-          "assembly": 2274.39,
-          "total": 5218.47
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-14",
-            "latest": "2026-12-28"
-          },
-          "fabricationCountry": "US",
-          "boards": 1722.39,
-          "parts": 1898.45,
-          "assembly": 2121.14,
-          "total": 5741.98
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-29",
-            "latest": "2027-01-12"
-          },
-          "fabricationCountry": null,
-          "boards": 616.88,
-          "parts": 1898.45,
-          "assembly": 2063.56,
-          "total": 4578.89
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "nema8-tvs",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82391,
-      "quantity": 1,
-      "input": "nema8-tvs",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 13.51,
-          "assembly": 602.46,
-          "total": 1048.61
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 13.51,
-          "assembly": 495.57,
-          "total": 941.72
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 915.42,
-          "parts": 13.51,
-          "assembly": 602.71,
-          "total": 1531.64
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 13.51,
-          "assembly": 448.48,
-          "total": 894.63
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 915.42,
-          "parts": 13.51,
-          "assembly": 466.35,
-          "total": 1395.28
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 13.51,
-          "assembly": 400.62,
-          "total": 846.77
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
-          },
-          "fabricationCountry": null,
-          "boards": 542.47,
-          "parts": 13.51,
-          "assembly": 489.88,
-          "total": 1045.86
-        }
-      ],
-      "gridProto": {
-        "status": "out_of_capacity",
-        "total": 272.29,
-        "priorityTotal": 1048.61
-      }
-    },
-    {
-      "board": "nema8-tvs",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82391,
-      "quantity": 3,
-      "input": "nema8-tvs",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 38.6,
-          "assembly": 636.25,
-          "total": 1107.49
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 38.6,
-          "assembly": 523.43,
-          "total": 994.67
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 916.79,
-          "parts": 38.6,
-          "assembly": 636.55,
-          "total": 1591.94
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 38.6,
-          "assembly": 473.69,
-          "total": 944.93
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 916.79,
-          "parts": 38.6,
-          "assembly": 492.45,
-          "total": 1447.84
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 38.6,
-          "assembly": 424.5,
-          "total": 895.74
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
-          },
-          "fabricationCountry": null,
-          "boards": 543.25,
-          "parts": 38.6,
-          "assembly": 517.33,
-          "total": 1099.18
-        }
-      ],
-      "gridProto": {
-        "status": "out_of_capacity",
-        "total": 305.82,
-        "priorityTotal": 1107.49
-      }
-    },
-    {
-      "board": "nema8-tvs",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82391,
-      "quantity": 5,
-      "input": "nema8-tvs",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 62.01,
-          "assembly": 660.11,
-          "total": 1154.76
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 62.01,
-          "assembly": 543.14,
-          "total": 1037.79
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 918.17,
-          "parts": 62.01,
-          "assembly": 660.41,
-          "total": 1640.59
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 62.01,
-          "assembly": 491.25,
-          "total": 985.9
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 918.17,
-          "parts": 62.01,
-          "assembly": 510.98,
-          "total": 1491.16
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 62.01,
-          "assembly": 441.01,
-          "total": 935.66
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
-          },
-          "fabricationCountry": null,
-          "boards": 544.04,
-          "parts": 62.01,
-          "assembly": 536.8,
-          "total": 1142.85
-        }
-      ],
-      "gridProto": {
-        "status": "out_of_capacity",
-        "total": 335.2,
-        "priorityTotal": 1154.76
-      }
-    },
-    {
-      "board": "nema8-tvs",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82391,
-      "quantity": 10,
-      "input": "nema8-tvs",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 122.0,
-          "assembly": 716.61,
-          "total": 1271.25
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 122.0,
-          "assembly": 589.82,
-          "total": 1144.46
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 921.6,
-          "parts": 122.0,
-          "assembly": 716.91,
-          "total": 1760.51
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 122.0,
-          "assembly": 532.59,
-          "total": 1087.23
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 921.6,
-          "parts": 122.0,
-          "assembly": 554.83,
-          "total": 1598.43
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
-          },
-          "fabricationCountry": "US",
-          "boards": 432.64,
-          "parts": 122.0,
-          "assembly": 478.22,
-          "total": 1032.86
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
-          },
-          "fabricationCountry": null,
-          "boards": 546.0,
-          "parts": 122.0,
-          "assembly": 582.91,
-          "total": 1250.91
-        }
-      ],
-      "gridProto": {
-        "status": "out_of_capacity",
-        "total": 409.31,
-        "priorityTotal": 1271.25
-      }
-    },
-    {
-      "board": "nema8-tvs",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82391,
-      "quantity": 20,
-      "input": "nema8-tvs",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 229.61,
-          "assembly": 823.06,
-          "total": 2591.53
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 229.61,
-          "assembly": 677.78,
-          "total": 2446.25
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 928.47,
-          "parts": 229.61,
-          "assembly": 823.35,
-          "total": 1981.43
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 1388.58,
-          "parts": 229.61,
-          "assembly": 632.4,
-          "total": 2250.59
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 928.47,
-          "parts": 229.61,
-          "assembly": 637.41,
-          "total": 1795.49
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
-          },
-          "fabricationCountry": "US",
-          "boards": 1238.3,
-          "parts": 229.61,
-          "assembly": 646.67,
-          "total": 2114.58
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
-          },
-          "fabricationCountry": null,
-          "boards": 549.92,
-          "parts": 229.61,
-          "assembly": 669.77,
-          "total": 1449.3
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "nema8-tvs",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82391,
-      "quantity": 30,
-      "input": "nema8-tvs",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 348.78,
-          "assembly": 934.18,
-          "total": 2821.82
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 348.78,
-          "assembly": 769.64,
-          "total": 2657.28
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 935.33,
-          "parts": 348.78,
-          "assembly": 934.54,
-          "total": 2218.65
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 1388.58,
-          "parts": 348.78,
-          "assembly": 717.86,
-          "total": 2455.22
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 935.33,
-          "parts": 348.78,
-          "assembly": 723.45,
-          "total": 2007.56
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
-          },
-          "fabricationCountry": "US",
-          "boards": 1238.3,
-          "parts": 348.78,
-          "assembly": 734.72,
-          "total": 2321.8
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
-          },
-          "fabricationCountry": null,
-          "boards": 553.85,
-          "parts": 348.78,
-          "assembly": 760.31,
-          "total": 1662.94
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "nema8-tvs",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82391,
-      "quantity": 50,
-      "input": "nema8-tvs",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 572.49,
-          "assembly": 1258.76,
-          "total": 3370.11
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 572.49,
-          "assembly": 1037.43,
-          "total": 3148.78
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 949.07,
-          "parts": 572.49,
-          "assembly": 1259.19,
-          "total": 2780.75
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 1388.58,
-          "parts": 572.49,
-          "assembly": 966.99,
-          "total": 2928.06
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 949.07,
-          "parts": 572.49,
-          "assembly": 974.29,
-          "total": 2495.85
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
-          },
-          "fabricationCountry": "US",
-          "boards": 1388.58,
-          "parts": 572.49,
-          "assembly": 820.58,
-          "total": 2781.65
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-22",
-            "latest": "2027-01-05"
-          },
-          "fabricationCountry": null,
-          "boards": 561.7,
-          "parts": 572.49,
-          "assembly": 984.35,
-          "total": 2118.54
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "nema17",
-      "quotedOn": "2026-11-27",
-      "revisionId": 81503,
-      "quantity": 1,
-      "input": "nema17",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 923.45,
-          "parts": 11.59,
-          "assembly": 734.25,
-          "total": 1669.29
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 923.45,
-          "parts": 11.59,
-          "assembly": 602.92,
-          "total": 1537.96
+          "parts": 417.45,
+          "assembly": 1276.42,
+          "total": 2246.06
         },
         {
           "service": "priority",
@@ -5616,11 +4246,779 @@
             "earliest": "2026-12-09",
             "latest": "2026-12-09"
           },
+          "fabricationCountry": "US",
+          "boards": 552.19,
+          "parts": 417.45,
+          "assembly": 1156.78,
+          "total": 2126.42
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
           "fabricationCountry": null,
-          "boards": 473.16,
+          "boards": 684.99,
+          "parts": 417.45,
+          "assembly": 1432.48,
+          "total": 2534.92
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-17"
+          },
+          "fabricationCountry": "US",
+          "boards": 552.19,
+          "parts": 417.45,
+          "assembly": 1050.45,
+          "total": 2020.09
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 684.99,
+          "parts": 417.45,
+          "assembly": 1153.19,
+          "total": 2255.63
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-11",
+            "latest": "2026-12-25"
+          },
+          "fabricationCountry": "US",
+          "boards": 552.19,
+          "parts": 417.45,
+          "assembly": 949.44,
+          "total": 1919.08
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
+          },
+          "fabricationCountry": null,
+          "boards": 557.04,
+          "parts": 417.45,
+          "assembly": 1150.78,
+          "total": 2125.27
+        }
+      ],
+      "gridProto": {
+        "status": "out_of_capacity",
+        "total": 835.95,
+        "priorityTotal": 2246.06
+      }
+    },
+    {
+      "board": "rp2040-motor-controller",
+      "quotedOn": "2026-11-30",
+      "revisionId": 82519,
+      "quantity": 30,
+      "input": "rp2040-motor-controller",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 1970.19,
+          "parts": 1188.97,
+          "assembly": 1984.27,
+          "total": 5143.43
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-09"
+          },
+          "fabricationCountry": "US",
+          "boards": 1773.24,
+          "parts": 1188.97,
+          "assembly": 1862.4,
+          "total": 4824.61
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 722.39,
+          "parts": 1188.97,
+          "assembly": 2230.66,
+          "total": 4142.02
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-11",
+            "latest": "2026-12-18"
+          },
+          "fabricationCountry": "US",
+          "boards": 1427.28,
+          "parts": 1188.97,
+          "assembly": 1763.76,
+          "total": 4380.01
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 722.39,
+          "parts": 1188.97,
+          "assembly": 1773.58,
+          "total": 3684.94
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": "US",
+          "boards": 1427.28,
+          "parts": 1188.97,
+          "assembly": 1544.75,
+          "total": 4161.0
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-30",
+            "latest": "2027-01-13"
+          },
+          "fabricationCountry": null,
+          "boards": 586.96,
+          "parts": 1188.97,
+          "assembly": 1605.63,
+          "total": 3381.56
+        }
+      ],
+      "gridProto": null
+    },
+    {
+      "board": "rp2040-motor-controller",
+      "quotedOn": "2026-11-30",
+      "revisionId": 82519,
+      "quantity": 50,
+      "input": "rp2040-motor-controller",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 2647.28,
+          "parts": 1892.36,
+          "assembly": 2586.8,
+          "total": 7126.44
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-09"
+          },
+          "fabricationCountry": "US",
+          "boards": 2237.67,
+          "parts": 1892.36,
+          "assembly": 2435.5,
+          "total": 6565.53
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 759.79,
+          "parts": 1892.36,
+          "assembly": 2927.57,
+          "total": 5579.72
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-11",
+            "latest": "2026-12-18"
+          },
+          "fabricationCountry": "US",
+          "boards": 1800.49,
+          "parts": 1892.36,
+          "assembly": 2297.22,
+          "total": 5990.07
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 759.79,
+          "parts": 1892.36,
+          "assembly": 2301.34,
+          "total": 4953.49
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": "US",
+          "boards": 1800.49,
+          "parts": 1892.36,
+          "assembly": 1997.71,
+          "total": 5690.56
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-30",
+            "latest": "2027-01-13"
+          },
+          "fabricationCountry": null,
+          "boards": 616.88,
+          "parts": 1892.36,
+          "assembly": 2072.99,
+          "total": 4582.23
+        }
+      ],
+      "gridProto": null
+    },
+    {
+      "board": "nema8-tvs",
+      "quotedOn": "2026-11-30",
+      "revisionId": 82391,
+      "quantity": 1,
+      "input": "nema8-tvs",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 13.44,
+          "assembly": 520.88,
+          "total": 966.96
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-09"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 13.44,
+          "assembly": 470.93,
+          "total": 917.01
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 666.78,
+          "parts": 13.44,
+          "assembly": 602.44,
+          "total": 1282.66
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-17"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 13.44,
+          "assembly": 425.07,
+          "total": 871.15
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 666.78,
+          "parts": 13.44,
+          "assembly": 472.47,
+          "total": 1152.69
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-11",
+            "latest": "2026-12-25"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 13.44,
+          "assembly": 377.84,
+          "total": 823.92
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
+          },
+          "fabricationCountry": null,
+          "boards": 542.47,
+          "parts": 13.44,
+          "assembly": 471.28,
+          "total": 1027.19
+        }
+      ],
+      "gridProto": {
+        "status": "out_of_capacity",
+        "total": 251.82,
+        "priorityTotal": 966.96
+      }
+    },
+    {
+      "board": "nema8-tvs",
+      "quotedOn": "2026-11-30",
+      "revisionId": 82391,
+      "quantity": 5,
+      "input": "nema8-tvs",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 61.65,
+          "assembly": 570.83,
+          "total": 1065.12
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-09"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 61.65,
+          "assembly": 515.99,
+          "total": 1010.28
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 668.75,
+          "parts": 61.65,
+          "assembly": 660.08,
+          "total": 1390.48
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-17"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 61.65,
+          "assembly": 465.47,
+          "total": 959.76
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 668.75,
+          "parts": 61.65,
+          "assembly": 517.7,
+          "total": 1248.1
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-11",
+            "latest": "2026-12-25"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 61.65,
+          "assembly": 415.9,
+          "total": 910.19
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
+          },
+          "fabricationCountry": null,
+          "boards": 544.04,
+          "parts": 61.65,
+          "assembly": 516.39,
+          "total": 1122.08
+        }
+      ],
+      "gridProto": {
+        "status": "out_of_capacity",
+        "total": 312.52,
+        "priorityTotal": 1065.12
+      }
+    },
+    {
+      "board": "nema8-tvs",
+      "quotedOn": "2026-11-30",
+      "revisionId": 82391,
+      "quantity": 10,
+      "input": "nema8-tvs",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 121.93,
+          "assembly": 620.08,
+          "total": 1174.65
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-09"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 121.93,
+          "assembly": 560.36,
+          "total": 1114.93
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 671.2,
+          "parts": 121.93,
+          "assembly": 716.54,
+          "total": 1509.67
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-17"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 121.93,
+          "assembly": 504.61,
+          "total": 1059.18
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 671.2,
+          "parts": 121.93,
+          "assembly": 562.12,
+          "total": 1355.25
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-11",
+            "latest": "2026-12-25"
+          },
+          "fabricationCountry": "US",
+          "boards": 432.64,
+          "parts": 121.93,
+          "assembly": 451.65,
+          "total": 1006.22
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
+          },
+          "fabricationCountry": null,
+          "boards": 546.0,
+          "parts": 121.93,
+          "assembly": 560.7,
+          "total": 1228.63
+        }
+      ],
+      "gridProto": {
+        "status": "out_of_capacity",
+        "total": 385.11,
+        "priorityTotal": 1174.65
+      }
+    },
+    {
+      "board": "nema8-tvs",
+      "quotedOn": "2026-11-30",
+      "revisionId": 82391,
+      "quantity": 30,
+      "input": "nema8-tvs",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 1538.86,
+          "parts": 354.01,
+          "assembly": 809.39,
+          "total": 2702.26
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": "US",
+          "boards": 1388.58,
+          "parts": 354.01,
+          "assembly": 725.3,
+          "total": 2467.89
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 681.01,
+          "parts": 354.01,
+          "assembly": 933.81,
+          "total": 1968.83
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-11",
+            "latest": "2026-12-18"
+          },
+          "fabricationCountry": "US",
+          "boards": 1238.3,
+          "parts": 354.01,
+          "assembly": 722.67,
+          "total": 2314.98
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 681.01,
+          "parts": 354.01,
+          "assembly": 732.97,
+          "total": 1767.99
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-14",
+            "latest": "2026-12-28"
+          },
+          "fabricationCountry": "US",
+          "boards": 1238.3,
+          "parts": 354.01,
+          "assembly": 606.92,
+          "total": 2199.23
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
+          },
+          "fabricationCountry": null,
+          "boards": 553.85,
+          "parts": 354.01,
+          "assembly": 731.12,
+          "total": 1638.98
+        }
+      ],
+      "gridProto": null
+    },
+    {
+      "board": "nema8-tvs",
+      "quotedOn": "2026-11-30",
+      "revisionId": 82391,
+      "quantity": 50,
+      "input": "nema8-tvs",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 1538.86,
+          "parts": 574.3,
+          "assembly": 1101.58,
+          "total": 3214.74
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": "US",
+          "boards": 1388.58,
+          "parts": 574.3,
+          "assembly": 979.77,
+          "total": 2942.65
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 690.82,
+          "parts": 574.3,
+          "assembly": 1257.53,
+          "total": 2522.65
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-11",
+            "latest": "2026-12-18"
+          },
+          "fabricationCountry": "US",
+          "boards": 1238.3,
+          "parts": 574.3,
+          "assembly": 975.19,
+          "total": 2787.79
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 690.82,
+          "parts": 574.3,
+          "assembly": 987.06,
+          "total": 2252.18
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-14",
+            "latest": "2026-12-28"
+          },
+          "fabricationCountry": "US",
+          "boards": 1238.3,
+          "parts": 574.3,
+          "assembly": 835.8,
+          "total": 2648.4
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
+          },
+          "fabricationCountry": null,
+          "boards": 561.7,
+          "parts": 574.3,
+          "assembly": 984.58,
+          "total": 2120.58
+        }
+      ],
+      "gridProto": null
+    },
+    {
+      "board": "nema17",
+      "quotedOn": "2026-11-30",
+      "revisionId": 81503,
+      "quantity": 1,
+      "input": "nema17",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 923.45,
           "parts": 11.59,
-          "assembly": 735.04,
-          "total": 1219.79
+          "assembly": 630.24,
+          "total": 1565.28
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": "US",
+          "boards": 785.54,
+          "parts": 11.59,
+          "assembly": 583.23,
+          "total": 1380.36
         },
         {
           "service": "priority",
@@ -5629,46 +5027,58 @@
             "latest": "2026-12-11"
           },
           "fabricationCountry": null,
-          "boards": 412.02,
+          "boards": 473.16,
           "parts": 11.59,
-          "assembly": 732.7,
-          "total": 1156.31
+          "assembly": 737.55,
+          "total": 1222.3
         },
         {
-          "service": "standard",
+          "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 831.28,
-          "parts": 11.59,
-          "assembly": 562.98,
-          "total": 1405.85
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-17",
-            "latest": "2026-12-24"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
           },
           "fabricationCountry": null,
           "boards": 473.16,
           "parts": 11.59,
-          "assembly": 570.99,
-          "total": 1055.74
+          "assembly": 659.06,
+          "total": 1143.81
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-14",
+            "latest": "2026-12-21"
+          },
+          "fabricationCountry": "US",
+          "boards": 720.38,
+          "parts": 11.59,
+          "assembly": 537.25,
+          "total": 1269.22
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-18",
+            "latest": "2026-12-25"
+          },
+          "fabricationCountry": null,
+          "boards": 473.16,
+          "parts": 11.59,
+          "assembly": 572.41,
+          "total": 1057.16
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": "US",
-          "boards": 739.1,
+          "boards": 720.38,
           "parts": 11.59,
-          "assembly": 575.4,
-          "total": 1326.09
+          "assembly": 473.78,
+          "total": 1205.75
         },
         {
           "service": "flexible",
@@ -5679,109 +5089,15 @@
           "fabricationCountry": null,
           "boards": 289.75,
           "parts": 11.59,
-          "assembly": 595.83,
-          "total": 897.17
+          "assembly": 600.71,
+          "total": 902.05
         }
       ],
       "gridProto": null
     },
     {
       "board": "nema17",
-      "quotedOn": "2026-11-27",
-      "revisionId": 81503,
-      "quantity": 3,
-      "input": "nema17",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 923.45,
-          "parts": 31.5,
-          "assembly": 784.36,
-          "total": 1739.31
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 923.45,
-          "parts": 31.5,
-          "assembly": 643.98,
-          "total": 1598.93
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-09"
-          },
-          "fabricationCountry": null,
-          "boards": 475.95,
-          "parts": 31.5,
-          "assembly": 785.34,
-          "total": 1292.79
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 831.28,
-          "parts": 31.5,
-          "assembly": 601.27,
-          "total": 1464.05
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-17",
-            "latest": "2026-12-24"
-          },
-          "fabricationCountry": null,
-          "boards": 475.95,
-          "parts": 31.5,
-          "assembly": 609.79,
-          "total": 1117.24
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
-          },
-          "fabricationCountry": "US",
-          "boards": 739.1,
-          "parts": 31.5,
-          "assembly": 614.8,
-          "total": 1385.4
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-22",
-            "latest": "2027-01-05"
-          },
-          "fabricationCountry": null,
-          "boards": 291.34,
-          "parts": 31.5,
-          "assembly": 612.14,
-          "total": 934.98
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "nema17",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 81503,
       "quantity": 5,
       "input": "nema17",
@@ -5789,74 +5105,86 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 923.45,
-          "parts": 54.21,
-          "assembly": 856.61,
-          "total": 1834.27
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 923.45,
-          "parts": 54.21,
-          "assembly": 703.27,
-          "total": 1680.93
+          "parts": 54.18,
+          "assembly": 734.88,
+          "total": 1712.51
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-09"
-          },
-          "fabricationCountry": null,
-          "boards": 478.74,
-          "parts": 54.21,
-          "assembly": 857.83,
-          "total": 1390.78
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
           },
           "fabricationCountry": "US",
-          "boards": 831.28,
-          "parts": 54.21,
-          "assembly": 656.43,
-          "total": 1541.92
+          "boards": 785.54,
+          "parts": 54.18,
+          "assembly": 680.08,
+          "total": 1519.8
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-11",
+            "latest": "2026-12-11"
+          },
+          "fabricationCountry": null,
+          "boards": 478.74,
+          "parts": 54.18,
+          "assembly": 859.03,
+          "total": 1391.95
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 478.74,
+          "parts": 54.18,
+          "assembly": 767.91,
+          "total": 1300.83
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-17",
-            "latest": "2026-12-24"
+            "earliest": "2026-12-14",
+            "latest": "2026-12-21"
+          },
+          "fabricationCountry": "US",
+          "boards": 720.38,
+          "parts": 54.18,
+          "assembly": 625.94,
+          "total": 1400.5
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-18",
+            "latest": "2026-12-25"
           },
           "fabricationCountry": null,
           "boards": 478.74,
-          "parts": 54.21,
-          "assembly": 665.54,
-          "total": 1198.49
+          "parts": 54.18,
+          "assembly": 666.54,
+          "total": 1199.46
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": "US",
-          "boards": 831.28,
-          "parts": 54.21,
-          "assembly": 579.33,
-          "total": 1464.82
+          "boards": 720.38,
+          "parts": 54.18,
+          "assembly": 555.91,
+          "total": 1330.47
         },
         {
           "service": "flexible",
@@ -5866,32 +5194,20 @@
           },
           "fabricationCountry": null,
           "boards": 292.93,
-          "parts": 54.21,
-          "assembly": 668.11,
-          "total": 1015.25
+          "parts": 54.18,
+          "assembly": 673.5,
+          "total": 1020.61
         }
       ],
       "gridProto": null
     },
     {
       "board": "nema17",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 81503,
       "quantity": 10,
       "input": "nema17",
       "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 923.45,
-          "parts": 109.53,
-          "assembly": 996.75,
-          "total": 2029.73
-        },
         {
           "service": "priority",
           "shipDate": {
@@ -5900,57 +5216,81 @@
           },
           "fabricationCountry": "US",
           "boards": 923.45,
-          "parts": 109.53,
-          "assembly": 818.09,
-          "total": 1851.07
+          "parts": 109.56,
+          "assembly": 850.26,
+          "total": 1883.27
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-09"
-          },
-          "fabricationCountry": null,
-          "boards": 485.71,
-          "parts": 109.53,
-          "assembly": 998.64,
-          "total": 1593.88
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
           },
           "fabricationCountry": "US",
-          "boards": 831.28,
-          "parts": 109.53,
-          "assembly": 763.27,
-          "total": 1704.08
+          "boards": 785.54,
+          "parts": 109.56,
+          "assembly": 787.2,
+          "total": 1682.3
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-11",
+            "latest": "2026-12-11"
+          },
+          "fabricationCountry": null,
+          "boards": 485.71,
+          "parts": 109.56,
+          "assembly": 992.96,
+          "total": 1588.23
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-16",
+            "latest": "2026-12-16"
+          },
+          "fabricationCountry": null,
+          "boards": 485.71,
+          "parts": 109.56,
+          "assembly": 835.75,
+          "total": 1431.02
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-17",
-            "latest": "2026-12-24"
+            "earliest": "2026-12-14",
+            "latest": "2026-12-21"
+          },
+          "fabricationCountry": "US",
+          "boards": 720.38,
+          "parts": 109.56,
+          "assembly": 723.7,
+          "total": 1553.64
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": null,
-          "boards": 485.71,
-          "parts": 109.53,
-          "assembly": 773.6,
-          "total": 1368.84
+          "boards": 296.92,
+          "parts": 109.56,
+          "assembly": 778.37,
+          "total": 1184.85
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": "US",
-          "boards": 831.28,
-          "parts": 109.53,
-          "assembly": 678.06,
-          "total": 1618.87
+          "boards": 720.38,
+          "parts": 109.56,
+          "assembly": 646.01,
+          "total": 1475.95
         },
         {
           "service": "flexible",
@@ -5960,122 +5300,16 @@
           },
           "fabricationCountry": null,
           "boards": 296.92,
-          "parts": 109.53,
-          "assembly": 696.54,
-          "total": 1102.99
+          "parts": 109.56,
+          "assembly": 699.99,
+          "total": 1106.47
         }
       ],
       "gridProto": null
     },
     {
       "board": "nema17",
-      "quotedOn": "2026-11-27",
-      "revisionId": 81503,
-      "quantity": 20,
-      "input": "nema17",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1153.65,
-          "parts": 187.91,
-          "assembly": 1308.08,
-          "total": 2649.64
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 1153.65,
-          "parts": 187.91,
-          "assembly": 1072.84,
-          "total": 2414.4
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-11",
-            "latest": "2026-12-11"
-          },
-          "fabricationCountry": null,
-          "boards": 434.73,
-          "parts": 187.91,
-          "assembly": 1301.26,
-          "total": 1923.9
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-15",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": null,
-          "boards": 499.66,
-          "parts": 187.91,
-          "assembly": 1106.88,
-          "total": 1794.45
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 1069.05,
-          "parts": 187.91,
-          "assembly": 1000.36,
-          "total": 2257.32
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-17",
-            "latest": "2026-12-24"
-          },
-          "fabricationCountry": null,
-          "boards": 499.66,
-          "parts": 187.91,
-          "assembly": 1013.65,
-          "total": 1701.22
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
-          },
-          "fabricationCountry": "US",
-          "boards": 1069.05,
-          "parts": 187.91,
-          "assembly": 887.49,
-          "total": 2144.45
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-29",
-            "latest": "2027-01-12"
-          },
-          "fabricationCountry": null,
-          "boards": 304.89,
-          "parts": 187.91,
-          "assembly": 911.78,
-          "total": 1404.58
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "nema17",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 81503,
       "quantity": 30,
       "input": "nema17",
@@ -6083,26 +5317,26 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1153.65,
-          "parts": 281.9,
-          "assembly": 1600.31,
-          "total": 3035.86
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 1153.65,
-          "parts": 281.9,
-          "assembly": 1309.79,
-          "total": 2745.34
+          "parts": 281.7,
+          "assembly": 1370.36,
+          "total": 2805.71
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": "US",
+          "boards": 1069.05,
+          "parts": 281.7,
+          "assembly": 1234.65,
+          "total": 2585.4
         },
         {
           "service": "priority",
@@ -6111,58 +5345,58 @@
             "latest": "2026-12-11"
           },
           "fabricationCountry": null,
-          "boards": 446.69,
-          "parts": 281.9,
-          "assembly": 1589.18,
-          "total": 2317.77
+          "boards": 513.6,
+          "parts": 281.7,
+          "assembly": 1588.88,
+          "total": 2384.18
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-15",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": null,
-          "boards": 513.6,
-          "parts": 281.9,
-          "assembly": 1350.94,
-          "total": 2146.44
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
+            "earliest": "2026-12-16",
             "latest": "2026-12-16"
           },
-          "fabricationCountry": "US",
-          "boards": 1069.05,
-          "parts": 281.9,
-          "assembly": 1221.04,
-          "total": 2571.99
+          "fabricationCountry": null,
+          "boards": 513.6,
+          "parts": 281.7,
+          "assembly": 1337.39,
+          "total": 2132.69
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-17",
-            "latest": "2026-12-24"
+            "earliest": "2026-12-14",
+            "latest": "2026-12-21"
+          },
+          "fabricationCountry": "US",
+          "boards": 966.51,
+          "parts": 281.7,
+          "assembly": 1157.96,
+          "total": 2406.17
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": null,
-          "boards": 513.6,
-          "parts": 281.9,
-          "assembly": 1236.73,
-          "total": 2032.23
+          "boards": 312.86,
+          "parts": 281.7,
+          "assembly": 1244.14,
+          "total": 1838.7
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": "US",
-          "boards": 1069.05,
-          "parts": 281.9,
-          "assembly": 1092.44,
-          "total": 2443.39
+          "boards": 966.51,
+          "parts": 281.7,
+          "assembly": 1037.65,
+          "total": 2285.86
         },
         {
           "service": "flexible",
@@ -6172,32 +5406,20 @@
           },
           "fabricationCountry": null,
           "boards": 312.86,
-          "parts": 281.9,
-          "assembly": 1112.11,
-          "total": 1706.87
+          "parts": 281.7,
+          "assembly": 1117.64,
+          "total": 1712.2
         }
       ],
       "gridProto": null
     },
     {
       "board": "nema17",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 81503,
       "quantity": 50,
       "input": "nema17",
       "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1468.31,
-          "parts": 447.62,
-          "assembly": 2130.75,
-          "total": 4046.68
-        },
         {
           "service": "priority",
           "shipDate": {
@@ -6206,9 +5428,21 @@
           },
           "fabricationCountry": "US",
           "boards": 1468.31,
-          "parts": 447.62,
-          "assembly": 1737.75,
-          "total": 3653.68
+          "parts": 447.43,
+          "assembly": 1818.43,
+          "total": 3734.17
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": "US",
+          "boards": 1263.41,
+          "parts": 447.43,
+          "assembly": 1640.64,
+          "total": 3351.48
         },
         {
           "service": "priority",
@@ -6217,46 +5451,46 @@
             "latest": "2026-12-11"
           },
           "fabricationCountry": null,
-          "boards": 478.8,
-          "parts": 447.62,
-          "assembly": 2108.22,
-          "total": 3034.64
+          "boards": 549.7,
+          "parts": 447.43,
+          "assembly": 2107.7,
+          "total": 3104.83
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-15",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": null,
-          "boards": 549.7,
-          "parts": 447.62,
-          "assembly": 1791.87,
-          "total": 2789.19
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
+            "earliest": "2026-12-16",
             "latest": "2026-12-16"
           },
-          "fabricationCountry": "US",
-          "boards": 1263.41,
-          "parts": 447.62,
-          "assembly": 1618.94,
-          "total": 3329.97
+          "fabricationCountry": null,
+          "boards": 549.7,
+          "parts": 447.43,
+          "assembly": 1773.2,
+          "total": 2770.33
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-17",
-            "latest": "2026-12-24"
+            "earliest": "2026-12-11",
+            "latest": "2026-12-18"
+          },
+          "fabricationCountry": "US",
+          "boards": 1070.58,
+          "parts": 447.43,
+          "assembly": 1637.69,
+          "total": 3155.7
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-18",
+            "latest": "2026-12-25"
           },
           "fabricationCountry": null,
           "boards": 549.7,
-          "parts": 447.62,
-          "assembly": 1638.39,
-          "total": 2635.71
+          "parts": 447.43,
+          "assembly": 1630.78,
+          "total": 2627.91
         },
         {
           "service": "flexible",
@@ -6265,10 +5499,10 @@
             "latest": "2026-12-28"
           },
           "fabricationCountry": "US",
-          "boards": 1030.05,
-          "parts": 447.62,
-          "assembly": 1513.52,
-          "total": 2991.19
+          "boards": 1070.58,
+          "parts": 447.43,
+          "assembly": 1479.9,
+          "total": 2997.91
         },
         {
           "service": "flexible",
@@ -6278,16 +5512,716 @@
           },
           "fabricationCountry": null,
           "boards": 337.0,
-          "parts": 447.62,
-          "assembly": 1471.6,
-          "total": 2256.22
+          "parts": 447.43,
+          "assembly": 1478.92,
+          "total": 2263.35
+        }
+      ],
+      "gridProto": null
+    },
+    {
+      "board": "led-switch-1layer",
+      "quotedOn": "2026-11-30",
+      "revisionId": 83121,
+      "quantity": 1,
+      "input": "led-switch-1layer",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 476.8,
+          "parts": 0.65,
+          "assembly": 203.01,
+          "total": 680.46
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": null,
+          "boards": 472.09,
+          "parts": 0.65,
+          "assembly": 293.27,
+          "total": 766.01
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-08",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": "US",
+          "boards": 476.8,
+          "parts": 0.65,
+          "assembly": 168.98,
+          "total": 646.43
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-17",
+            "latest": "2026-12-24"
+          },
+          "fabricationCountry": null,
+          "boards": 472.09,
+          "parts": 0.65,
+          "assembly": 226.58,
+          "total": 699.32
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-23"
+          },
+          "fabricationCountry": "US",
+          "boards": 476.8,
+          "parts": 0.65,
+          "assembly": 128.3,
+          "total": 605.75
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-21",
+            "latest": "2027-01-04"
+          },
+          "fabricationCountry": null,
+          "boards": 289.14,
+          "parts": 0.65,
+          "assembly": 234.22,
+          "total": 524.01
+        }
+      ],
+      "gridProto": {
+        "status": "out_of_capacity",
+        "total": 170.6,
+        "priorityTotal": 680.46
+      }
+    },
+    {
+      "board": "led-switch-1layer",
+      "quotedOn": "2026-11-30",
+      "revisionId": 83121,
+      "quantity": 5,
+      "input": "led-switch-1layer",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 476.8,
+          "parts": 3.23,
+          "assembly": 208.03,
+          "total": 688.06
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": null,
+          "boards": 473.42,
+          "parts": 3.23,
+          "assembly": 300.52,
+          "total": 777.17
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-08",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": "US",
+          "boards": 476.8,
+          "parts": 3.23,
+          "assembly": 173.62,
+          "total": 653.65
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-17",
+            "latest": "2026-12-24"
+          },
+          "fabricationCountry": null,
+          "boards": 473.42,
+          "parts": 3.23,
+          "assembly": 232.18,
+          "total": 708.83
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-23"
+          },
+          "fabricationCountry": "US",
+          "boards": 476.8,
+          "parts": 3.23,
+          "assembly": 132.71,
+          "total": 612.74
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-21",
+            "latest": "2027-01-04"
+          },
+          "fabricationCountry": null,
+          "boards": 289.9,
+          "parts": 3.23,
+          "assembly": 240.01,
+          "total": 533.14
+        }
+      ],
+      "gridProto": {
+        "status": "out_of_capacity",
+        "total": 174.44,
+        "priorityTotal": 688.06
+      }
+    },
+    {
+      "board": "led-switch-1layer",
+      "quotedOn": "2026-11-30",
+      "revisionId": 83121,
+      "quantity": 10,
+      "input": "led-switch-1layer",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 476.8,
+          "parts": 6.47,
+          "assembly": 214.01,
+          "total": 697.28
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": null,
+          "boards": 475.08,
+          "parts": 6.47,
+          "assembly": 309.16,
+          "total": 790.71
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-08",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": "US",
+          "boards": 476.8,
+          "parts": 6.47,
+          "assembly": 179.14,
+          "total": 662.41
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-17",
+            "latest": "2026-12-24"
+          },
+          "fabricationCountry": null,
+          "boards": 475.08,
+          "parts": 6.47,
+          "assembly": 238.86,
+          "total": 720.41
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-23"
+          },
+          "fabricationCountry": "US",
+          "boards": 476.8,
+          "parts": 6.47,
+          "assembly": 137.96,
+          "total": 621.23
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-21",
+            "latest": "2027-01-04"
+          },
+          "fabricationCountry": null,
+          "boards": 290.85,
+          "parts": 6.47,
+          "assembly": 246.92,
+          "total": 544.24
+        }
+      ],
+      "gridProto": {
+        "status": "out_of_capacity",
+        "total": 179.17,
+        "priorityTotal": 697.28
+      }
+    },
+    {
+      "board": "led-switch-1layer",
+      "quotedOn": "2026-11-30",
+      "revisionId": 83121,
+      "quantity": 30,
+      "input": "led-switch-1layer",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": null,
+          "boards": 481.73,
+          "parts": 19.4,
+          "assembly": 342.79,
+          "total": 843.92
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-17",
+            "latest": "2026-12-24"
+          },
+          "fabricationCountry": null,
+          "boards": 481.73,
+          "parts": 19.4,
+          "assembly": 264.61,
+          "total": 765.74
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-21",
+            "latest": "2027-01-04"
+          },
+          "fabricationCountry": null,
+          "boards": 294.65,
+          "parts": 19.4,
+          "assembly": 273.58,
+          "total": 587.63
+        }
+      ],
+      "gridProto": null
+    },
+    {
+      "board": "led-switch-1layer",
+      "quotedOn": "2026-11-30",
+      "revisionId": 83121,
+      "quantity": 50,
+      "input": "led-switch-1layer",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": null,
+          "boards": 488.37,
+          "parts": 32.33,
+          "assembly": 431.95,
+          "total": 952.65
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-18",
+            "latest": "2026-12-25"
+          },
+          "fabricationCountry": null,
+          "boards": 488.37,
+          "parts": 32.33,
+          "assembly": 333.89,
+          "total": 854.59
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-21",
+            "latest": "2027-01-04"
+          },
+          "fabricationCountry": null,
+          "boards": 298.44,
+          "parts": 32.33,
+          "assembly": 350.62,
+          "total": 681.39
+        }
+      ],
+      "gridProto": null
+    },
+    {
+      "board": "led-1layer",
+      "quotedOn": "2026-11-30",
+      "revisionId": 83172,
+      "quantity": 1,
+      "input": "led-1layer",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 354.13,
+          "parts": 0.06,
+          "assembly": 201.7,
+          "total": 555.89
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": null,
+          "boards": 471.9,
+          "parts": 0.06,
+          "assembly": 291.37,
+          "total": 763.33
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-08",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": "US",
+          "boards": 354.13,
+          "parts": 0.06,
+          "assembly": 173.9,
+          "total": 528.09
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-17",
+            "latest": "2026-12-24"
+          },
+          "fabricationCountry": null,
+          "boards": 471.9,
+          "parts": 0.06,
+          "assembly": 225.11,
+          "total": 697.07
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-23"
+          },
+          "fabricationCountry": "US",
+          "boards": 354.13,
+          "parts": 0.06,
+          "assembly": 137.13,
+          "total": 491.32
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-21",
+            "latest": "2027-01-04"
+          },
+          "fabricationCountry": null,
+          "boards": 289.03,
+          "parts": 0.06,
+          "assembly": 232.7,
+          "total": 521.79
+        }
+      ],
+      "gridProto": {
+        "status": "out_of_capacity",
+        "total": 139.01,
+        "priorityTotal": 555.89
+      }
+    },
+    {
+      "board": "led-1layer",
+      "quotedOn": "2026-11-30",
+      "revisionId": 83172,
+      "quantity": 5,
+      "input": "led-1layer",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 354.13,
+          "parts": 0.3,
+          "assembly": 205.54,
+          "total": 559.97
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": null,
+          "boards": 472.43,
+          "parts": 0.3,
+          "assembly": 296.93,
+          "total": 769.66
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-08",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": "US",
+          "boards": 354.13,
+          "parts": 0.3,
+          "assembly": 177.54,
+          "total": 531.97
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-17",
+            "latest": "2026-12-24"
+          },
+          "fabricationCountry": null,
+          "boards": 472.43,
+          "parts": 0.3,
+          "assembly": 229.41,
+          "total": 702.14
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-23"
+          },
+          "fabricationCountry": "US",
+          "boards": 354.13,
+          "parts": 0.3,
+          "assembly": 140.63,
+          "total": 495.06
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-21",
+            "latest": "2027-01-04"
+          },
+          "fabricationCountry": null,
+          "boards": 289.33,
+          "parts": 0.3,
+          "assembly": 237.15,
+          "total": 526.78
+        }
+      ],
+      "gridProto": {
+        "status": "out_of_capacity",
+        "total": 140.21,
+        "priorityTotal": 559.97
+      }
+    },
+    {
+      "board": "led-1layer",
+      "quotedOn": "2026-11-30",
+      "revisionId": 83172,
+      "quantity": 10,
+      "input": "led-1layer",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-07",
+            "latest": "2026-12-07"
+          },
+          "fabricationCountry": "US",
+          "boards": 354.13,
+          "parts": 0.6,
+          "assembly": 210.23,
+          "total": 564.96
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": null,
+          "boards": 473.09,
+          "parts": 0.6,
+          "assembly": 303.7,
+          "total": 777.39
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-08",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": "US",
+          "boards": 354.13,
+          "parts": 0.6,
+          "assembly": 181.98,
+          "total": 536.71
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-17",
+            "latest": "2026-12-24"
+          },
+          "fabricationCountry": null,
+          "boards": 473.09,
+          "parts": 0.6,
+          "assembly": 234.64,
+          "total": 708.33
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-09",
+            "latest": "2026-12-23"
+          },
+          "fabricationCountry": "US",
+          "boards": 354.13,
+          "parts": 0.6,
+          "assembly": 144.91,
+          "total": 499.64
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-21",
+            "latest": "2027-01-04"
+          },
+          "fabricationCountry": null,
+          "boards": 289.71,
+          "parts": 0.6,
+          "assembly": 242.56,
+          "total": 532.87
+        }
+      ],
+      "gridProto": {
+        "status": "out_of_capacity",
+        "total": 141.69,
+        "priorityTotal": 564.96
+      }
+    },
+    {
+      "board": "led-1layer",
+      "quotedOn": "2026-11-30",
+      "revisionId": 83172,
+      "quantity": 30,
+      "input": "led-1layer",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": null,
+          "boards": 475.75,
+          "parts": 1.8,
+          "assembly": 330.31,
+          "total": 807.86
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-17",
+            "latest": "2026-12-24"
+          },
+          "fabricationCountry": null,
+          "boards": 475.75,
+          "parts": 1.8,
+          "assembly": 254.97,
+          "total": 732.52
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-21",
+            "latest": "2027-01-04"
+          },
+          "fabricationCountry": null,
+          "boards": 291.23,
+          "parts": 1.8,
+          "assembly": 263.61,
+          "total": 556.64
+        }
+      ],
+      "gridProto": null
+    },
+    {
+      "board": "led-1layer",
+      "quotedOn": "2026-11-30",
+      "revisionId": 83172,
+      "quantity": 50,
+      "input": "led-1layer",
+      "offers": [
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-10",
+            "latest": "2026-12-10"
+          },
+          "fabricationCountry": null,
+          "boards": 478.41,
+          "parts": 3.0,
+          "assembly": 367.47,
+          "total": 848.88
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-18",
+            "latest": "2026-12-25"
+          },
+          "fabricationCountry": null,
+          "boards": 478.41,
+          "parts": 3.0,
+          "assembly": 284.03,
+          "total": 765.44
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-21",
+            "latest": "2027-01-04"
+          },
+          "fabricationCountry": null,
+          "boards": 292.75,
+          "parts": 3.0,
+          "assembly": 298.24,
+          "total": 593.99
         }
       ],
       "gridProto": null
     },
     {
       "board": "rp2040-motor-controller-optional-parts-dnp",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82516,
       "quantity": 1,
       "input": "rp2040-motor-controller-optional-parts-dnp",
@@ -6295,195 +6229,97 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 30.76,
-          "assembly": 747.94,
-          "total": 1330.89
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 30.76,
-          "assembly": 617.97,
-          "total": 1200.92
+          "parts": 30.61,
+          "assembly": 646.03,
+          "total": 1228.83
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
+            "earliest": "2026-12-09",
+            "latest": "2026-12-09"
           },
-          "fabricationCountry": null,
-          "boards": 917.35,
-          "parts": 30.76,
-          "assembly": 749.16,
-          "total": 1697.27
+          "fabricationCountry": "US",
+          "boards": 552.19,
+          "parts": 30.61,
+          "assembly": 583.56,
+          "total": 1166.36
         },
         {
-          "service": "standard",
+          "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-08",
+            "earliest": "2026-12-15",
             "latest": "2026-12-15"
           },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 30.76,
-          "assembly": 557.92,
-          "total": 1140.87
+          "fabricationCountry": null,
+          "boards": 668.16,
+          "parts": 30.61,
+          "assembly": 742.91,
+          "total": 1441.68
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 917.35,
-          "parts": 30.76,
-          "assembly": 581.05,
-          "total": 1529.16
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
+            "earliest": "2026-12-10",
+            "latest": "2026-12-17"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 30.76,
-          "assembly": 500.87,
-          "total": 1083.82
+          "parts": 30.61,
+          "assembly": 525.24,
+          "total": 1108.04
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 668.16,
+          "parts": 30.61,
+          "assembly": 584.52,
+          "total": 1283.29
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
+            "earliest": "2026-12-11",
+            "latest": "2026-12-25"
+          },
+          "fabricationCountry": "US",
+          "boards": 552.19,
+          "parts": 30.61,
+          "assembly": 469.83,
+          "total": 1052.63
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
           },
           "fabricationCountry": null,
           "boards": 543.57,
-          "parts": 30.76,
-          "assembly": 609.62,
-          "total": 1183.95
+          "parts": 30.61,
+          "assembly": 583.13,
+          "total": 1157.31
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 351.45,
-        "priorityTotal": 1330.89
+        "total": 325.82,
+        "priorityTotal": 1228.83
       }
     },
     {
       "board": "rp2040-motor-controller-optional-parts-dnp",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82516,
-      "quantity": 3,
-      "input": "rp2040-motor-controller-optional-parts-dnp",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 78.89,
-          "assembly": 795.91,
-          "total": 1426.99
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 78.89,
-          "assembly": 654.55,
-          "total": 1285.63
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 922.58,
-          "parts": 78.89,
-          "assembly": 797.25,
-          "total": 1798.72
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-08",
-            "latest": "2026-12-15"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 78.89,
-          "assembly": 590.26,
-          "total": 1221.34
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 922.58,
-          "parts": 78.89,
-          "assembly": 614.15,
-          "total": 1615.62
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 78.89,
-          "assembly": 529.19,
-          "total": 1160.27
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
-          },
-          "fabricationCountry": null,
-          "boards": 546.56,
-          "parts": 78.89,
-          "assembly": 645.34,
-          "total": 1270.79
-        }
-      ],
-      "gridProto": {
-        "status": "out_of_capacity",
-        "total": 415.92,
-        "priorityTotal": 1426.99
-      }
-    },
-    {
-      "board": "rp2040-motor-controller-optional-parts-dnp",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82516,
       "quantity": 5,
       "input": "rp2040-motor-controller-optional-parts-dnp",
@@ -6491,97 +6327,97 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 131.63,
-          "assembly": 848.06,
-          "total": 1531.88
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 131.63,
-          "assembly": 697.71,
-          "total": 1381.53
+          "parts": 129.99,
+          "assembly": 731.0,
+          "total": 1413.18
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
+            "earliest": "2026-12-09",
+            "latest": "2026-12-09"
           },
-          "fabricationCountry": null,
-          "boards": 927.82,
-          "parts": 131.63,
-          "assembly": 849.41,
-          "total": 1908.86
+          "fabricationCountry": "US",
+          "boards": 552.19,
+          "parts": 129.99,
+          "assembly": 658.21,
+          "total": 1340.39
         },
         {
-          "service": "standard",
+          "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-08",
+            "earliest": "2026-12-15",
             "latest": "2026-12-15"
           },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 131.63,
-          "assembly": 628.63,
-          "total": 1312.45
+          "fabricationCountry": null,
+          "boards": 675.64,
+          "parts": 129.99,
+          "assembly": 842.92,
+          "total": 1648.55
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 927.82,
-          "parts": 131.63,
-          "assembly": 654.63,
-          "total": 1714.08
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
+            "earliest": "2026-12-10",
+            "latest": "2026-12-17"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 131.63,
-          "assembly": 563.0,
-          "total": 1246.82
+          "parts": 129.99,
+          "assembly": 591.19,
+          "total": 1273.37
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 675.64,
+          "parts": 129.99,
+          "assembly": 659.28,
+          "total": 1464.91
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
+            "earliest": "2026-12-11",
+            "latest": "2026-12-25"
+          },
+          "fabricationCountry": "US",
+          "boards": 552.19,
+          "parts": 129.99,
+          "assembly": 527.52,
+          "total": 1209.7
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
           },
           "fabricationCountry": null,
           "boards": 549.56,
-          "parts": 131.63,
-          "assembly": 687.91,
-          "total": 1369.1
+          "parts": 129.99,
+          "assembly": 657.66,
+          "total": 1337.21
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 481.7,
-        "priorityTotal": 1531.88
+        "total": 450.79,
+        "priorityTotal": 1413.18
       }
     },
     {
       "board": "rp2040-motor-controller-optional-parts-dnp",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82516,
       "quantity": 10,
       "input": "rp2040-motor-controller-optional-parts-dnp",
@@ -6589,191 +6425,97 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 259.83,
-          "assembly": 1068.41,
-          "total": 1880.43
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 259.83,
-          "assembly": 879.61,
-          "total": 1691.63
+          "parts": 256.69,
+          "assembly": 931.31,
+          "total": 1740.19
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
+            "earliest": "2026-12-09",
+            "latest": "2026-12-09"
           },
-          "fabricationCountry": null,
-          "boards": 940.91,
-          "parts": 259.83,
-          "assembly": 1069.9,
-          "total": 2270.64
+          "fabricationCountry": "US",
+          "boards": 552.19,
+          "parts": 256.69,
+          "assembly": 834.15,
+          "total": 1643.03
         },
         {
-          "service": "standard",
+          "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-08",
+            "earliest": "2026-12-15",
             "latest": "2026-12-15"
           },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 259.83,
-          "assembly": 795.02,
-          "total": 1607.04
+          "fabricationCountry": null,
+          "boards": 684.99,
+          "parts": 256.69,
+          "assembly": 1062.81,
+          "total": 2004.49
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 940.91,
-          "parts": 259.83,
-          "assembly": 825.09,
-          "total": 2025.83
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
+            "earliest": "2026-12-10",
+            "latest": "2026-12-17"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 259.83,
-          "assembly": 714.66,
-          "total": 1526.68
+          "parts": 256.69,
+          "assembly": 751.99,
+          "total": 1560.87
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 684.99,
+          "parts": 256.69,
+          "assembly": 831.91,
+          "total": 1773.59
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-22",
-            "latest": "2027-01-05"
+            "earliest": "2026-12-11",
+            "latest": "2026-12-25"
+          },
+          "fabricationCountry": "US",
+          "boards": 552.19,
+          "parts": 256.69,
+          "assembly": 673.94,
+          "total": 1482.82
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
           },
           "fabricationCountry": null,
           "boards": 557.04,
-          "parts": 259.83,
-          "assembly": 833.7,
-          "total": 1650.57
+          "parts": 256.69,
+          "assembly": 829.87,
+          "total": 1643.6
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 664.98,
-        "priorityTotal": 1880.43
+        "total": 627.57,
+        "priorityTotal": 1740.19
       }
     },
     {
       "board": "rp2040-motor-controller-optional-parts-dnp",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82516,
-      "quantity": 20,
-      "input": "rp2040-motor-controller-optional-parts-dnp",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 489.0,
-          "assembly": 1423.03,
-          "total": 3450.89
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 489.0,
-          "assembly": 1174.81,
-          "total": 3202.67
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 967.09,
-          "parts": 489.0,
-          "assembly": 1424.8,
-          "total": 2880.89
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 1388.58,
-          "parts": 489.0,
-          "assembly": 1095.54,
-          "total": 2973.12
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 967.09,
-          "parts": 489.0,
-          "assembly": 1102.3,
-          "total": 2558.39
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
-          },
-          "fabricationCountry": "US",
-          "boards": 1388.58,
-          "parts": 489.0,
-          "assembly": 946.88,
-          "total": 2824.46
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-29",
-            "latest": "2027-01-12"
-          },
-          "fabricationCountry": null,
-          "boards": 572.0,
-          "parts": 489.0,
-          "assembly": 998.78,
-          "total": 2059.78
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "rp2040-motor-controller-optional-parts-dnp",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82516,
       "quantity": 30,
       "input": "rp2040-motor-controller-optional-parts-dnp",
@@ -6781,26 +6523,14 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1970.19,
-          "parts": 730.84,
-          "assembly": 1729.93,
-          "total": 4430.96
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 1970.19,
-          "parts": 730.84,
-          "assembly": 1421.97,
-          "total": 4123.0
+          "parts": 724.63,
+          "assembly": 1526.55,
+          "total": 4221.37
         },
         {
           "service": "priority",
@@ -6808,35 +6538,47 @@
             "earliest": "2026-12-10",
             "latest": "2026-12-10"
           },
-          "fabricationCountry": null,
-          "boards": 993.27,
-          "parts": 730.84,
-          "assembly": 1732.05,
-          "total": 3456.16
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
           "fabricationCountry": "US",
           "boards": 1773.24,
-          "parts": 730.84,
-          "assembly": 1324.49,
-          "total": 3828.57
+          "parts": 724.63,
+          "assembly": 1351.47,
+          "total": 3849.34
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 722.39,
+          "parts": 724.63,
+          "assembly": 1734.96,
+          "total": 3181.98
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
+            "earliest": "2026-12-11",
+            "latest": "2026-12-18"
+          },
+          "fabricationCountry": "US",
+          "boards": 1427.28,
+          "parts": 724.63,
+          "assembly": 1344.7,
+          "total": 3496.61
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": null,
-          "boards": 993.27,
-          "parts": 730.84,
-          "assembly": 1332.5,
-          "total": 3056.61
+          "boards": 722.39,
+          "parts": 724.63,
+          "assembly": 1356.4,
+          "total": 2803.42
         },
         {
           "service": "flexible",
@@ -6845,29 +6587,29 @@
             "latest": "2026-12-28"
           },
           "fabricationCountry": "US",
-          "boards": 1365.13,
-          "parts": 730.84,
-          "assembly": 1237.28,
-          "total": 3333.25
+          "boards": 1427.28,
+          "parts": 724.63,
+          "assembly": 1169.86,
+          "total": 3321.77
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-29",
-            "latest": "2027-01-12"
+            "earliest": "2026-12-30",
+            "latest": "2027-01-13"
           },
           "fabricationCountry": null,
           "boards": 586.96,
-          "parts": 730.84,
-          "assembly": 1205.1,
-          "total": 2522.9
+          "parts": 724.63,
+          "assembly": 1217.44,
+          "total": 2529.03
         }
       ],
       "gridProto": null
     },
     {
       "board": "rp2040-motor-controller-optional-parts-dnp",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82516,
       "quantity": 50,
       "input": "rp2040-motor-controller-optional-parts-dnp",
@@ -6875,93 +6617,93 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 2647.28,
-          "parts": 1152.85,
-          "assembly": 2324.54,
-          "total": 6124.67
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 2647.28,
-          "parts": 1152.85,
-          "assembly": 1904.55,
-          "total": 5704.68
+          "parts": 1139.69,
+          "assembly": 2040.49,
+          "total": 5827.46
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 1045.63,
-          "parts": 1152.85,
-          "assembly": 2327.64,
-          "total": 4526.12
-        },
-        {
-          "service": "standard",
-          "shipDate": {
             "earliest": "2026-12-09",
-            "latest": "2026-12-16"
+            "latest": "2026-12-09"
           },
           "fabricationCountry": "US",
           "boards": 2237.67,
-          "parts": 1152.85,
-          "assembly": 1773.04,
-          "total": 5163.56
+          "parts": 1139.69,
+          "assembly": 1913.63,
+          "total": 5290.99
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 759.79,
+          "parts": 1139.69,
+          "assembly": 2322.94,
+          "total": 4222.42
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 1045.63,
-          "parts": 1152.85,
-          "assembly": 1782.56,
-          "total": 3981.04
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-14",
-            "latest": "2026-12-28"
+            "earliest": "2026-12-11",
+            "latest": "2026-12-18"
           },
           "fabricationCountry": "US",
-          "boards": 1722.39,
-          "parts": 1152.85,
-          "assembly": 1655.26,
-          "total": 4530.5
+          "boards": 1800.49,
+          "parts": 1139.69,
+          "assembly": 1802.63,
+          "total": 4742.81
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 759.79,
+          "parts": 1139.69,
+          "assembly": 1811.91,
+          "total": 3711.39
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-29",
-            "latest": "2027-01-12"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": "US",
+          "boards": 1800.49,
+          "parts": 1139.69,
+          "assembly": 1565.48,
+          "total": 4505.66
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-30",
+            "latest": "2027-01-13"
           },
           "fabricationCountry": null,
           "boards": 616.88,
-          "parts": 1152.85,
-          "assembly": 1610.46,
-          "total": 3380.19
+          "parts": 1139.69,
+          "assembly": 1624.8,
+          "total": 3381.37
         }
       ],
       "gridProto": null
     },
     {
       "board": "rp2040-motor-controller-top-side-only",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82517,
       "quantity": 1,
       "input": "rp2040-motor-controller-top-side-only",
@@ -6969,136 +6711,26 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 27.82,
-          "assembly": 605.15,
-          "total": 1185.16
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 27.82,
-          "assembly": 496.91,
-          "total": 1076.92
+          "parts": 27.66,
+          "assembly": 516.32,
+          "total": 1096.17
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 917.35,
-          "parts": 27.82,
-          "assembly": 606.2,
-          "total": 1551.37
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-08",
+            "earliest": "2026-12-15",
             "latest": "2026-12-15"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 27.82,
-          "assembly": 443.06,
-          "total": 1023.07
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 917.35,
-          "parts": 27.82,
-          "assembly": 466.56,
-          "total": 1411.73
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-23"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 27.82,
-          "assembly": 391.88,
-          "total": 971.89
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
           },
           "fabricationCountry": null,
           "boards": 543.57,
-          "parts": 27.82,
-          "assembly": 490.1,
-          "total": 1061.49
-        }
-      ],
-      "gridProto": {
-        "status": "out_of_capacity",
-        "total": 317.16,
-        "priorityTotal": 1185.16
-      }
-    },
-    {
-      "board": "rp2040-motor-controller-top-side-only",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82517,
-      "quantity": 3,
-      "input": "rp2040-motor-controller-top-side-only",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 71.18,
-          "assembly": 649.65,
-          "total": 1273.02
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 71.18,
-          "assembly": 533.66,
-          "total": 1157.03
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 922.58,
-          "parts": 71.18,
-          "assembly": 650.7,
-          "total": 1644.46
+          "parts": 27.66,
+          "assembly": 597.55,
+          "total": 1168.78
         },
         {
           "service": "standard",
@@ -7108,21 +6740,21 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 71.18,
-          "assembly": 475.8,
-          "total": 1099.17
+          "parts": 27.66,
+          "assembly": 461.51,
+          "total": 1041.36
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
+            "earliest": "2026-12-23",
+            "latest": "2026-12-30"
           },
           "fabricationCountry": null,
-          "boards": 922.58,
-          "parts": 71.18,
-          "assembly": 501.08,
-          "total": 1494.84
+          "boards": 543.57,
+          "parts": 27.66,
+          "assembly": 467.59,
+          "total": 1038.82
         },
         {
           "service": "flexible",
@@ -7132,32 +6764,32 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 71.18,
-          "assembly": 420.84,
-          "total": 1044.21
+          "parts": 27.66,
+          "assembly": 409.44,
+          "total": 989.29
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
+            "earliest": "2026-12-29",
+            "latest": "2027-01-12"
           },
           "fabricationCountry": null,
-          "boards": 546.56,
-          "parts": 71.18,
-          "assembly": 526.39,
-          "total": 1144.13
+          "boards": 543.57,
+          "parts": 27.66,
+          "assembly": 415.64,
+          "total": 986.87
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 371.64,
-        "priorityTotal": 1273.02
+        "total": 294.79,
+        "priorityTotal": 1096.17
       }
     },
     {
       "board": "rp2040-motor-controller-top-side-only",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82517,
       "quantity": 5,
       "input": "rp2040-motor-controller-top-side-only",
@@ -7165,38 +6797,26 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 118.65,
-          "assembly": 690.84,
-          "total": 1361.68
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 118.65,
-          "assembly": 567.67,
-          "total": 1238.51
+          "parts": 117.24,
+          "assembly": 590.28,
+          "total": 1259.71
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
           },
           "fabricationCountry": null,
-          "boards": 927.82,
-          "parts": 118.65,
-          "assembly": 691.89,
-          "total": 1738.36
+          "boards": 675.64,
+          "parts": 117.24,
+          "assembly": 685.73,
+          "total": 1478.61
         },
         {
           "service": "standard",
@@ -7206,21 +6826,21 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 118.65,
-          "assembly": 505.74,
-          "total": 1176.58
+          "parts": 117.24,
+          "assembly": 527.29,
+          "total": 1196.72
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": null,
-          "boards": 927.82,
-          "parts": 118.65,
-          "assembly": 533.03,
-          "total": 1579.5
+          "boards": 675.64,
+          "parts": 117.24,
+          "assembly": 536.07,
+          "total": 1328.95
         },
         {
           "service": "flexible",
@@ -7230,32 +6850,32 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 118.65,
-          "assembly": 446.91,
-          "total": 1117.75
+          "parts": 117.24,
+          "assembly": 467.45,
+          "total": 1136.88
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
           },
           "fabricationCountry": null,
           "boards": 549.56,
-          "parts": 118.65,
-          "assembly": 559.97,
-          "total": 1228.18
+          "parts": 117.24,
+          "assembly": 534.76,
+          "total": 1201.56
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 429.41,
-        "priorityTotal": 1361.68
+        "total": 402.86,
+        "priorityTotal": 1259.71
       }
     },
     {
       "board": "rp2040-motor-controller-top-side-only",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82517,
       "quantity": 10,
       "input": "rp2040-motor-controller-top-side-only",
@@ -7263,38 +6883,26 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 552.19,
-          "parts": 232.41,
-          "assembly": 853.61,
-          "total": 1638.21
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 232.41,
-          "assembly": 702.1,
-          "total": 1486.7
+          "parts": 229.57,
+          "assembly": 735.16,
+          "total": 1516.92
         },
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
           },
           "fabricationCountry": null,
-          "boards": 940.91,
-          "parts": 232.41,
-          "assembly": 854.76,
-          "total": 2028.08
+          "boards": 684.99,
+          "parts": 229.57,
+          "assembly": 848.25,
+          "total": 1762.81
         },
         {
           "service": "standard",
@@ -7304,21 +6912,21 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 232.41,
-          "assembly": 627.76,
-          "total": 1412.36
+          "parts": 229.57,
+          "assembly": 659.31,
+          "total": 1441.07
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": null,
-          "boards": 940.91,
-          "parts": 232.41,
-          "assembly": 659.08,
-          "total": 1832.4
+          "boards": 684.99,
+          "parts": 229.57,
+          "assembly": 663.74,
+          "total": 1578.3
         },
         {
           "service": "flexible",
@@ -7328,126 +6936,32 @@
           },
           "fabricationCountry": "US",
           "boards": 552.19,
-          "parts": 232.41,
-          "assembly": 557.14,
-          "total": 1341.74
+          "parts": 229.57,
+          "assembly": 587.25,
+          "total": 1369.01
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-21",
-            "latest": "2027-01-04"
+            "earliest": "2026-12-23",
+            "latest": "2027-01-06"
           },
           "fabricationCountry": null,
           "boards": 557.04,
-          "parts": 232.41,
-          "assembly": 692.51,
-          "total": 1481.96
+          "parts": 229.57,
+          "assembly": 662.11,
+          "total": 1448.72
         }
       ],
       "gridProto": {
         "status": "out_of_capacity",
-        "total": 583.86,
-        "priorityTotal": 1638.21
+        "total": 551.41,
+        "priorityTotal": 1516.92
       }
     },
     {
       "board": "rp2040-motor-controller-top-side-only",
-      "quotedOn": "2026-11-27",
-      "revisionId": 82517,
-      "quantity": 20,
-      "input": "rp2040-motor-controller-top-side-only",
-      "offers": [
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 436.41,
-          "assembly": 1126.26,
-          "total": 3101.53
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-07",
-            "latest": "2026-12-07"
-          },
-          "fabricationCountry": "US",
-          "boards": 1538.86,
-          "parts": 436.41,
-          "assembly": 926.61,
-          "total": 2901.88
-        },
-        {
-          "service": "priority",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-10"
-          },
-          "fabricationCountry": null,
-          "boards": 967.09,
-          "parts": 436.41,
-          "assembly": 1127.61,
-          "total": 2531.11
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
-          "fabricationCountry": "US",
-          "boards": 1388.58,
-          "parts": 436.41,
-          "assembly": 863.78,
-          "total": 2688.77
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 967.09,
-          "parts": 436.41,
-          "assembly": 869.43,
-          "total": 2272.93
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-10",
-            "latest": "2026-12-24"
-          },
-          "fabricationCountry": "US",
-          "boards": 1388.58,
-          "parts": 436.41,
-          "assembly": 729.34,
-          "total": 2554.33
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-22",
-            "latest": "2027-01-05"
-          },
-          "fabricationCountry": null,
-          "boards": 572.0,
-          "parts": 436.41,
-          "assembly": 878.43,
-          "total": 1886.84
-        }
-      ],
-      "gridProto": null
-    },
-    {
-      "board": "rp2040-motor-controller-top-side-only",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82517,
       "quantity": 30,
       "input": "rp2040-motor-controller-top-side-only",
@@ -7455,26 +6969,14 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 1970.19,
-          "parts": 659.17,
-          "assembly": 1398.64,
-          "total": 4028.0
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 1970.19,
-          "parts": 659.17,
-          "assembly": 1149.37,
-          "total": 3778.73
+          "parts": 651.82,
+          "assembly": 1230.27,
+          "total": 3852.28
         },
         {
           "service": "priority",
@@ -7482,35 +6984,47 @@
             "earliest": "2026-12-10",
             "latest": "2026-12-10"
           },
-          "fabricationCountry": null,
-          "boards": 993.27,
-          "parts": 659.17,
-          "assembly": 1400.27,
-          "total": 3052.71
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
           "fabricationCountry": "US",
           "boards": 1773.24,
-          "parts": 659.17,
-          "assembly": 1071.35,
-          "total": 3503.76
+          "parts": 651.82,
+          "assembly": 1092.51,
+          "total": 3517.57
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 722.39,
+          "parts": 651.82,
+          "assembly": 1405.51,
+          "total": 2779.72
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
+            "earliest": "2026-12-11",
+            "latest": "2026-12-18"
+          },
+          "fabricationCountry": "US",
+          "boards": 1427.28,
+          "parts": 651.82,
+          "assembly": 1087.43,
+          "total": 3166.53
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
           },
           "fabricationCountry": null,
-          "boards": 993.27,
-          "parts": 659.17,
-          "assembly": 1078.14,
-          "total": 2730.58
+          "boards": 722.39,
+          "parts": 651.82,
+          "assembly": 1098.97,
+          "total": 2473.18
         },
         {
           "service": "flexible",
@@ -7519,29 +7033,29 @@
             "latest": "2026-12-28"
           },
           "fabricationCountry": "US",
-          "boards": 1365.13,
-          "parts": 659.17,
-          "assembly": 1001.44,
-          "total": 3025.74
+          "boards": 1427.28,
+          "parts": 651.82,
+          "assembly": 929.1,
+          "total": 3008.2
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-29",
-            "latest": "2027-01-12"
+            "earliest": "2026-12-30",
+            "latest": "2027-01-13"
           },
           "fabricationCountry": null,
           "boards": 586.96,
-          "parts": 659.17,
-          "assembly": 976.07,
-          "total": 2222.2
+          "parts": 651.82,
+          "assembly": 987.31,
+          "total": 2226.09
         }
       ],
       "gridProto": null
     },
     {
       "board": "rp2040-motor-controller-top-side-only",
-      "quotedOn": "2026-11-27",
+      "quotedOn": "2026-11-30",
       "revisionId": 82517,
       "quantity": 50,
       "input": "rp2040-motor-controller-top-side-only",
@@ -7549,26 +7063,14 @@
         {
           "service": "priority",
           "shipDate": {
-            "earliest": "2026-12-04",
-            "latest": "2026-12-04"
-          },
-          "fabricationCountry": "US",
-          "boards": 2647.28,
-          "parts": 1041.05,
-          "assembly": 1861.35,
-          "total": 5549.68
-        },
-        {
-          "service": "priority",
-          "shipDate": {
             "earliest": "2026-12-07",
             "latest": "2026-12-07"
           },
           "fabricationCountry": "US",
           "boards": 2647.28,
-          "parts": 1041.05,
-          "assembly": 1525.9,
-          "total": 5214.23
+          "parts": 1026.94,
+          "assembly": 1636.47,
+          "total": 5310.69
         },
         {
           "service": "priority",
@@ -7576,59 +7078,71 @@
             "earliest": "2026-12-10",
             "latest": "2026-12-10"
           },
-          "fabricationCountry": null,
-          "boards": 1045.63,
-          "parts": 1041.05,
-          "assembly": 1863.59,
-          "total": 3950.27
-        },
-        {
-          "service": "standard",
-          "shipDate": {
-            "earliest": "2026-12-09",
-            "latest": "2026-12-16"
-          },
           "fabricationCountry": "US",
           "boards": 2237.67,
-          "parts": 1041.05,
-          "assembly": 1421.93,
-          "total": 4700.65
+          "parts": 1026.94,
+          "assembly": 1451.45,
+          "total": 4716.06
+        },
+        {
+          "service": "priority",
+          "shipDate": {
+            "earliest": "2026-12-15",
+            "latest": "2026-12-15"
+          },
+          "fabricationCountry": null,
+          "boards": 759.79,
+          "parts": 1026.94,
+          "assembly": 1864.12,
+          "total": 3650.85
         },
         {
           "service": "standard",
           "shipDate": {
-            "earliest": "2026-12-18",
-            "latest": "2026-12-25"
-          },
-          "fabricationCountry": null,
-          "boards": 1045.63,
-          "parts": 1041.05,
-          "assembly": 1430.08,
-          "total": 3516.76
-        },
-        {
-          "service": "flexible",
-          "shipDate": {
-            "earliest": "2026-12-14",
-            "latest": "2026-12-28"
+            "earliest": "2026-12-11",
+            "latest": "2026-12-18"
           },
           "fabricationCountry": "US",
-          "boards": 1722.39,
-          "parts": 1041.05,
-          "assembly": 1328.35,
-          "total": 4091.79
+          "boards": 1800.49,
+          "parts": 1026.94,
+          "assembly": 1443.54,
+          "total": 4270.97
+        },
+        {
+          "service": "standard",
+          "shipDate": {
+            "earliest": "2026-12-22",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": null,
+          "boards": 759.79,
+          "parts": 1026.94,
+          "assembly": 1455.05,
+          "total": 3241.78
         },
         {
           "service": "flexible",
           "shipDate": {
-            "earliest": "2026-12-29",
-            "latest": "2027-01-12"
+            "earliest": "2026-12-15",
+            "latest": "2026-12-29"
+          },
+          "fabricationCountry": "US",
+          "boards": 1800.49,
+          "parts": 1026.94,
+          "assembly": 1229.99,
+          "total": 4057.42
+        },
+        {
+          "service": "flexible",
+          "shipDate": {
+            "earliest": "2026-12-30",
+            "latest": "2027-01-13"
           },
           "fabricationCountry": null,
           "boards": 616.88,
-          "parts": 1041.05,
-          "assembly": 1293.74,
-          "total": 2951.67
+          "parts": 1026.94,
+          "assembly": 1306.48,
+          "total": 2950.3
         }
       ],
       "gridProto": null
