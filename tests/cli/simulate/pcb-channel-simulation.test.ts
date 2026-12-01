@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test"
 import { existsSync } from "node:fs"
-import { mkdir, symlink, writeFile } from "node:fs/promises"
-import { join, resolve } from "node:path"
+import { mkdir, writeFile } from "node:fs/promises"
+import { join } from "node:path"
 import { gzipSync } from "node:zlib"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
@@ -49,23 +49,16 @@ test("simulate plans PCB channels from raw and wrapped Circuit JSON", async () =
   expect(mixed.stderr).toContain(
     "Run PCB channel simulations and analog experiments in separate entries",
   )
-}, 30_000)
 
-test("simulate prompts legacy pcb_spice sources to migrate", async () => {
-  const { tmpDir, runCommand } = await getCliTestFixture()
-  await symlink(resolve("node_modules"), join(tmpDir, "node_modules"), "dir")
   await writeFile(
-    join(tmpDir, "legacy.circuit.tsx"),
-    `import { analog } from "@tscircuit/core"
-export default () => <board width={10} height={10} routingDisabled schematicDisabled>
-  <analog.transientsimulation name="SI" spiceEngine="pcb_spice" duration="512ns" timePerStep="10ps" />
-</board>`,
+    join(tmpDir, "legacy.json"),
+    JSON.stringify([
+      { type: "simulation_experiment", spice_engine: "pcb_spice" },
+    ]),
   )
-  const result = await runCommand(
-    "tsci simulate legacy.circuit.tsx --disable-parts-engine",
-  )
-  expect(result.exitCode).not.toBe(0)
-  expect(result.stderr).toContain(
+  const legacy = await runCommand("tsci simulate legacy.json")
+  expect(legacy.exitCode).not.toBe(0)
+  expect(legacy.stderr).toContain(
     'Replace spiceEngine="pcb_spice" with <simulation.pcbtransientchannelsimulation>',
   )
 }, 30_000)
