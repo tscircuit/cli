@@ -125,6 +125,7 @@ type ActivePhase = {
   lastProgressLogAt: number
   hasLoggedStart: boolean
   longRunningLoggingStarted: boolean
+  hasLoggedComputeCost: boolean
   lastProgress?: AutoroutingEventPayload
 }
 
@@ -319,6 +320,7 @@ export class AutorouterDiagnostics {
       lastProgressLogAt: 0,
       hasLoggedStart: false,
       longRunningLoggingStarted: false,
+      hasLoggedComputeCost: false,
     }
 
     if (this.options.enabled && !this.hasWrittenPlacementSnapshot) {
@@ -625,13 +627,26 @@ export class AutorouterDiagnostics {
     const computeCostSummary = this.getLabeledComputeCost(event)
     if (!computeCostSummary) return undefined
 
+    const activePhase = this.matchActivePhase(event)
     const shouldPrint =
-      this.options.enabled || (outcome === "error" && this.options.logOnError)
-    if (shouldPrint) {
-      const hardest = formatHardestConnections(computeCostSummary)
-      if (hardest) this.log(`  hardest connections: ${hardest}`)
-    }
+      this.options.enabled ||
+      (activePhase?.longRunningLoggingStarted &&
+        !activePhase.hasLoggedComputeCost) ||
+      (outcome === "error" && this.options.logOnError)
+    if (shouldPrint) this.logHardestConnections(computeCostSummary, activePhase)
     return computeCostSummary
+  }
+
+  private logHardestConnections(
+    computeCostSummary: LabeledComputeCostSummary | undefined,
+    activePhase: ActivePhase | null,
+  ) {
+    const hardest = computeCostSummary
+      ? formatHardestConnections(computeCostSummary)
+      : ""
+    if (!hardest) return
+    this.log(`  hardest connections: ${hardest}`)
+    if (activePhase) activePhase.hasLoggedComputeCost = true
   }
 
   /**
@@ -691,6 +706,10 @@ export class AutorouterDiagnostics {
     if (activePhase.lastProgress) {
       this.logProgress(activePhase, activePhase.lastProgress, performance.now())
     }
+    this.logHardestConnections(
+      this.getLabeledComputeCost(activePhase),
+      activePhase,
+    )
   }
 
   private shouldLogPhaseDetails(activePhase: ActivePhase) {
