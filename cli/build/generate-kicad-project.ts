@@ -8,6 +8,7 @@ import {
   CircuitJsonToKicadSchConverter,
   resolveAndLoadKicad3dModelFiles,
 } from "circuit-json-to-kicad"
+import { readLocalKicad3dModel } from "lib/shared/read-local-kicad-3d-model"
 
 type GenerateKicadProjectOptions = {
   circuitJson: unknown[]
@@ -15,6 +16,7 @@ type GenerateKicadProjectOptions = {
   projectName: string
   writeFiles: boolean
   platformConfig?: PlatformConfig
+  baseDirs?: string[]
 }
 
 export type GeneratedKicadProject = {
@@ -31,6 +33,7 @@ export const generateKicadProject = async ({
   projectName,
   writeFiles,
   platformConfig,
+  baseDirs,
 }: GenerateKicadProjectOptions): Promise<GeneratedKicadProject> => {
   const sanitizedProjectName =
     projectName.trim().length > 0 ? projectName.trim() : "project"
@@ -85,7 +88,7 @@ export const generateKicadProject = async ({
       model3dSourcePaths: pcbConverter.getModel3dSourcePaths(),
       projectName: sanitizedProjectName,
       fetch: platformConfig?.platformFetch ?? globalThis.fetch,
-      readFile: (modelPath) => fs.promises.readFile(modelPath),
+      readFile: (modelPath) => readLocalKicad3dModel(modelPath, { baseDirs }),
       onModelFile: ({ outputPath, content }) => {
         const outputFilePath = path.join(outputDir, outputPath)
         fs.mkdirSync(path.dirname(outputFilePath), { recursive: true })
