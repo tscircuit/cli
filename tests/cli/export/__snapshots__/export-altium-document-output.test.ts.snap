@@ -2,14 +2,9 @@
 
 exports[`Altium export to a PCB document path (#5913) snapshots the actual output container and archive entries 1`] = `
 {
-  "archiveEntries": [
-    "README.txt",
-    "outline-only.PcbDoc",
-    "outline-only.PrjPcb",
-    "outline-only.SchDoc",
-  ],
-  "container": "ZIP project archive",
+  "archiveEntries": [],
+  "container": "native OLE/CFB document",
   "filename": "board.PcbDoc",
-  "signature": "504b03040a000000",
+  "signature": "d0cf11e0a1b11ae1",
 }
 `;

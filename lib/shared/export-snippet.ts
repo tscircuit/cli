@@ -380,12 +380,35 @@ export const exportSnippet = async ({
       }
       break
     case "altium": {
-      const { convertCircuitJsonToAltiumZip } = await import(
+      const { CircuitJsonToAltiumConverter } = await import(
         "circuit-json-to-altium"
       )
-      outputContent = Buffer.from(
-        await convertCircuitJsonToAltiumZip(circuitJson, outputBaseName),
-      )
+      const outputExtension = path.extname(outputDestination).toLowerCase()
+      if (!["", ".zip", ".pcbdoc", ".schdoc"].includes(outputExtension)) {
+        onError(
+          `Altium export expects a .zip, .PcbDoc, or .SchDoc output path (received "${path.basename(outputDestination)}").`,
+        )
+        return onExit(1)
+      }
+
+      const converter = new CircuitJsonToAltiumConverter(circuitJson, {
+        projectName: outputBaseName,
+      })
+      converter.runUntilFinished()
+      if (outputExtension === ".pcbdoc") {
+        outputContent = Buffer.from(converter.getOutput().pcb.content)
+      } else if (outputExtension === ".schdoc") {
+        const { schematics } = converter.getOutput()
+        if (schematics.length !== 1) {
+          onError(
+            "Altium .SchDoc export requires exactly one schematic sheet; use a .zip output path to export the full project.",
+          )
+          return onExit(1)
+        }
+        outputContent = Buffer.from(schematics[0]!.content)
+      } else {
+        outputContent = Buffer.from(await converter.getOutputZip())
+      }
       break
     }
     case "kicad_sch": {
