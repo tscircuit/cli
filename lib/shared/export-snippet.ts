@@ -255,10 +255,10 @@ export const exportSnippet = async ({
         const { renderExplosionVideo } = await import(
           "./render-explosion-video"
         )
-        outputContent = await renderExplosionVideo(
-          circuitJson,
-          explosionVideoOptions,
-        )
+        outputContent = await renderExplosionVideo(circuitJson, {
+          ...explosionVideoOptions,
+          baseDirs: [projectDir],
+        })
       } catch (error) {
         onError(
           `Error exporting explosion video: ${error instanceof Error ? error.message : String(error)}`,
@@ -312,7 +312,11 @@ export const exportSnippet = async ({
         }
         if (!outputPath)
           outputDestination = path.join(projectDir, pages[0]!.fileName)
-        outputContent = (await renderDrawingPages(circuitJson, drawing))[0]!.svg
+        outputContent = (
+          await renderDrawingPages(circuitJson, drawing, {
+            baseDirs: [projectDir],
+          })
+        )[0]!.svg
       } catch (error) {
         onError(
           `Error exporting drawing: ${error instanceof Error ? error.message : String(error)}`,
@@ -349,7 +353,7 @@ export const exportSnippet = async ({
     case "gltf":
       outputContent = JSON.stringify(
         await convertCircuitJsonToGltf(
-          convertModelUrlsToFileUrls(circuitJson),
+          convertModelUrlsToFileUrls(circuitJson, { baseDirs: [projectDir] }),
           getCircuitJsonToGltfOptions({ format: "gltf" }),
         ),
         null,
@@ -359,7 +363,7 @@ export const exportSnippet = async ({
     case "glb":
       outputContent = Buffer.from(
         (await convertCircuitJsonToGltf(
-          convertModelUrlsToFileUrls(circuitJson),
+          convertModelUrlsToFileUrls(circuitJson, { baseDirs: [projectDir] }),
           getCircuitJsonToGltfOptions({ format: "glb" }),
         )) as ArrayBuffer,
       )

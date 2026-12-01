@@ -32,9 +32,10 @@ import {
  */
 export async function renderExplosionVideo(
   circuitJson: AnyCircuitElement[],
-  input: Partial<ExplosionVideoOptions> = {},
+  input: Partial<ExplosionVideoOptions> & { baseDirs?: string[] } = {},
 ): Promise<Buffer> {
-  const options = resolveExplosionVideoOptions(input)
+  const { baseDirs, ...videoInput } = input
+  const options = resolveExplosionVideoOptions(videoInput)
   const stages = getAssemblyExplosionFrames(circuitJson)
     .slice(1)
     .map(({ name, explosion }) => ({ name, explosion }))
@@ -47,9 +48,9 @@ export async function renderExplosionVideo(
       "Explosion MP4 export requires FFmpeg. Install ffmpeg and make sure it is on PATH.",
     )
   }
-  const geometry = convertModelUrlsToFileUrls(
-    circuitJson,
-  ) as AnyCircuitElement[]
+  const geometry = convertModelUrlsToFileUrls(circuitJson, {
+    baseDirs,
+  }) as AnyCircuitElement[]
   const loadScene = async (explosion?: AssemblyExplosionOptions) => {
     const glb = await convertCircuitJsonToGltf(geometry, {
       ...getCircuitJsonToGltfOptions({ format: "glb" }),

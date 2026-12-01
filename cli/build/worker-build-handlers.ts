@@ -168,7 +168,9 @@ export const handleBuildFile = async (
         workerLog(
           `Converting ${path.relative(projectDir, outputPath)} to GLB in same worker...`,
         )
-        await writeGlbFromCircuitJson(circuitJson, glbOutputPath)
+        await writeGlbFromCircuitJson(circuitJson, glbOutputPath, {
+          baseDirs: [path.dirname(filePath), projectDir],
+        })
         glbOk = true
       } catch (err) {
         glbOk = false
@@ -202,6 +204,7 @@ export const handleBuildFile = async (
           outputDir: resolvedPreviewOutputDir,
           imageFormats: options?.imageFormats ?? DEFAULT_IMAGE_FORMAT_SELECTION,
           pcbSnapshotSettings: options?.pcbSnapshotSettings,
+          baseDirs: [path.dirname(filePath), projectDir],
         })
         previewOk = true
       } catch (err) {
