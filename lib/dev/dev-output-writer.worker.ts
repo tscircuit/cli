@@ -26,5 +26,5 @@ try {
     error: error instanceof Error ? error.message : String(error),
   }
 }
+// The parent terminates this worker after receiving the result.
 parentPort!.postMessage(result)
-parentPort!.close()

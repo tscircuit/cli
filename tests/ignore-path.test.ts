@@ -17,15 +17,12 @@ test("allows regular files", () => {
   expect(shouldIgnorePath("src/index.tsx")).toBe(false)
 })
 
-test("ignores project dist on both platforms while allowing dependency entrypoints", () => {
-  const ignored = ["dist{,/**}"]
-  expect(shouldIgnorePath("dist", ignored)).toBe(true)
-  expect(shouldIgnorePath("dist/board/circuit.json", ignored)).toBe(true)
-  expect(shouldIgnorePath("dist\\board\\circuit.json", ignored)).toBe(true)
-  expect(
-    shouldIgnorePath("node_modules/local-lib/dist/index.js", ignored),
-  ).toBe(false)
-  expect(
-    shouldIgnorePath("node_modules\\local-lib\\dist\\index.js", ignored),
-  ).toBe(false)
+test("allows dist inputs and dependency entrypoints on both platforms by default", () => {
+  expect(shouldIgnorePath("dist")).toBe(false)
+  expect(shouldIgnorePath("dist/board/circuit.json")).toBe(false)
+  expect(shouldIgnorePath("dist\\board\\circuit.json")).toBe(false)
+  expect(shouldIgnorePath("node_modules/local-lib/dist/index.js")).toBe(false)
+  expect(shouldIgnorePath("node_modules\\local-lib\\dist\\index.js")).toBe(
+    false,
+  )
 })

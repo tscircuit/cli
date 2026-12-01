@@ -171,8 +171,7 @@ export class DevServer {
     this.autorouterDebug = autorouterDebug ?? false
     this.autorouterPhase = autorouterPhase?.trim() || undefined
     const projectConfig = loadProjectConfig(this.projectDir)
-    // Ignore project build outputs while keeping node_modules/*/dist watched.
-    this.ignoredFiles = [...(projectConfig?.ignoredFiles ?? []), "dist{,/**}"]
+    this.ignoredFiles = projectConfig?.ignoredFiles ?? []
     if (writeOutputs) {
       this.outputWriter = new DevOutputWriter({
         componentFilePath: this.componentFilePath,
@@ -247,8 +246,7 @@ export class DevServer {
       // Fold editor unlink/recreate saves into a change before batching saves.
       atomic: 100,
       ignored: (p) =>
-        path.resolve(p) === process.execPath ||
-        shouldIgnorePath(path.relative(this.projectDir, p), this.ignoredFiles),
+        path.resolve(p) === process.execPath || this.shouldIgnoreFile(p),
     })
     const filesystemReady = new Promise<void>((resolve) => {
       this.filesystemWatcher!.once("ready", resolve)
@@ -277,7 +275,7 @@ export class DevServer {
 
   async handleFileUpdatedEventFromServer(ev: FileUpdatedEvent) {
     if (ev.initiator === "filesystem_change") return
-    if (shouldIgnorePath(ev.file_path, this.ignoredFiles)) return
+    if (this.shouldIgnoreFile(path.join(this.projectDir, ev.file_path))) return
     this.autorouterPhaseReached = false
 
     const { file } = await this.fsKy
@@ -308,8 +306,8 @@ export class DevServer {
   }
 
   async handleFileDeletedEventFromServer(ev: FileDeletedEvent) {
-    if (shouldIgnorePath(ev.file_path, this.ignoredFiles)) return
     const fullPath = path.join(this.projectDir, ev.file_path)
+    if (this.shouldIgnoreFile(fullPath)) return
 
     if (fs.existsSync(fullPath)) {
       debug(`Deleting file ${ev.file_path} from filesystem`)
@@ -321,11 +319,7 @@ export class DevServer {
 
   async handleFileChangedOnFilesystem(absoluteFilePath: string) {
     const relativeFilePath = path.relative(this.projectDir, absoluteFilePath)
-    // We've temporarily disabled upserting manual edits from filesystem changes
-    // because it can be edited by the browser
-    if (relativeFilePath.includes("manual-edits.json")) return
-    // Skip files inside the .git directory
-    if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
+    if (this.shouldIgnoreFile(absoluteFilePath)) return
     this.autorouterPhaseReached = false
 
     const filePayload = this.createFileUploadPayload(
@@ -339,6 +333,12 @@ export class DevServer {
     const previous = this.syncedContents.get(relativeFilePath)
     if (previous?.equals(content)) return
     this.outputWriter?.requestBuild()
+
+    // Manual edits invalidate imported circuit data but stay out of browser sync.
+    if (relativeFilePath.includes("manual-edits.json")) {
+      this.syncedContents.set(relativeFilePath, content)
+      return
+    }
 
     // Make newly imported local dependencies available before publishing source.
     await this.checkAndUploadNewNodeModules(absoluteFilePath)
@@ -395,7 +395,7 @@ export class DevServer {
   async handleFileRemovedFromFilesystem(absoluteFilePath: string) {
     const relativeFilePath = path.relative(this.projectDir, absoluteFilePath)
 
-    if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
+    if (this.shouldIgnoreFile(absoluteFilePath)) return
     this.autorouterPhaseReached = false
 
     // Check if the path is empty or just whitespace
@@ -469,7 +469,10 @@ export class DevServer {
       json: {},
     })
 
-    const filePaths = getPackageFilePaths(this.projectDir, this.ignoredFiles)
+    const filePaths = getPackageFilePaths(
+      this.projectDir,
+      this.ignoredFiles,
+    ).filter((filePath) => !this.shouldIgnoreFile(filePath))
 
     for (const filePath of filePaths) {
       const relativeFilePath = path.relative(this.projectDir, filePath)
@@ -681,6 +684,17 @@ export class DevServer {
     await this.fileSync.stop()
     await outputStopped
     this.httpServer?.close()
+  }
+
+  private shouldIgnoreFile(filePath: string) {
+    return (
+      shouldIgnorePath(
+        path.relative(this.projectDir, filePath),
+        this.ignoredFiles,
+      ) ||
+      (path.resolve(filePath) !== path.resolve(this.componentFilePath) &&
+        this.outputWriter?.isGeneratedOutputPath(filePath) === true)
+    )
   }
 
   private createFileUploadPayload(

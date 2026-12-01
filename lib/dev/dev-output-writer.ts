@@ -2,7 +2,10 @@ import fs from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { Worker } from "node:worker_threads"
-import { getCircuitJsonOutputDirName } from "lib/shared/circuit-json-build-cache"
+import {
+  findCircuitProjectDir,
+  getCircuitJsonBuildOutputPath,
+} from "lib/shared/circuit-json-build-cache"
 import { archiveCircuitJsonBuild } from "lib/shared/circuit-json-build-history"
 
 export type DevOutputBuildJob = {
@@ -29,28 +32,34 @@ const buildInWorker = (job: DevOutputBuildJob): Promise<void> =>
   new Promise((resolve, reject) => {
     // A fresh worker also reloads imported dependencies, not just the entry file.
     const worker = new Worker(getWorkerPath(), { workerData: job })
-    let result: DevOutputBuildResult | undefined
-    let error: Error | undefined
-    worker.on("message", (message: DevOutputBuildResult) => {
-      result = message
+    let settled = false
+    const finish = (error?: Error) => {
+      if (settled) return
+      settled = true
+      // User modules may leave timers open after the result is ready.
+      // Wait for termination before publishing outputs or cleaning up staging.
+      void worker.terminate().then(() => {
+        if (error) reject(error)
+        else resolve()
+      }, reject)
+    }
+    worker.once("message", (result: DevOutputBuildResult) => {
+      finish(
+        result.ok
+          ? undefined
+          : new Error(result.error ?? "Output build failed"),
+      )
     })
-    worker.on("error", (workerError) => {
-      error = workerError
-    })
-    worker.on("exit", (code) => {
-      if (code === 0 && result?.ok && !error) resolve()
-      else {
-        reject(
-          error ??
-            new Error(result?.error ?? `Output build worker exited (${code})`),
-        )
-      }
+    worker.once("error", finish)
+    worker.once("exit", (code) => {
+      finish(new Error(`Output build worker exited without a result (${code})`))
     })
   })
 
 /** Serialize output builds and keep one trailing rebuild for edits during a build. */
 export class DevOutputWriter {
   readonly outputPath: string
+  private readonly buildProjectDir: string
   private started = false
   private stopped = false
   private pending = false
@@ -60,15 +69,15 @@ export class DevOutputWriter {
   constructor(
     private options: { componentFilePath: string; projectDir: string },
   ) {
-    const relativeEntryPath = path.relative(
-      options.projectDir,
-      options.componentFilePath,
-    )
-    this.outputPath = path.join(
-      options.projectDir,
-      "dist",
-      getCircuitJsonOutputDirName(relativeEntryPath),
-      "circuit.json",
+    this.buildProjectDir = findCircuitProjectDir(options.componentFilePath)
+    this.outputPath = getCircuitJsonBuildOutputPath(options.componentFilePath)
+  }
+
+  isGeneratedOutputPath(filePath: string) {
+    const relativePath = path.relative(path.dirname(this.outputPath), filePath)
+    return (
+      relativePath === "circuit.json" ||
+      relativePath.split(path.sep)[0].startsWith(".tsci-dev-")
     )
   }
 
@@ -124,10 +133,14 @@ export class DevOutputWriter {
     )
     try {
       const stagedOutputPath = path.join(stagingDir, "circuit.json")
-      await buildInWorker({ ...this.options, outputPath: stagedOutputPath })
+      await buildInWorker({
+        componentFilePath: this.options.componentFilePath,
+        projectDir: this.buildProjectDir,
+        outputPath: stagedOutputPath,
+      })
       if (this.stopped) return
       archiveCircuitJsonBuild({
-        projectDir: this.options.projectDir,
+        projectDir: this.buildProjectDir,
         outputPath: this.outputPath,
       })
       // Readers always see a complete, successfully generated circuit JSON.

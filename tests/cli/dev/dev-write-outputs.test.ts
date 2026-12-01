@@ -24,6 +24,34 @@ const waitFor = async (condition: () => boolean | Promise<boolean>) => {
   throw new Error("Timed out waiting for dev output update")
 }
 
+const withTimeout = async <T>(promise: Promise<T>) => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Dev worker did not finish")),
+          5000,
+        )
+      }),
+    ])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+const prebuiltCircuitSource = (resistance: number) =>
+  JSON.stringify([
+    {
+      type: "source_component",
+      ftype: "simple_resistor",
+      source_component_id: "source_component_0",
+      name: "R1",
+      resistance,
+    },
+  ])
+
 const readCircuit = (outputPath: string): AnyCircuitElement[] =>
   JSON.parse(fs.readFileSync(outputPath, "utf-8"))
 
@@ -40,6 +68,7 @@ const getOutputFixture = async (
     relativeEntryPath?: string
     source?: string
     files?: Record<string, string>
+    start?: boolean
   } = {},
 ) => {
   const port = await getPort()
@@ -75,7 +104,7 @@ const getOutputFixture = async (
     await server.stop()
     fs.rmSync(projectDir, { recursive: true, force: true })
   })
-  await server.start()
+  if (options.start !== false) await server.start()
   const outputPath = getCircuitJsonBuildOutputPath(componentFilePath)
   return {
     server,
@@ -86,10 +115,254 @@ const getOutputFixture = async (
   }
 }
 
+const startDevCommand = ({
+  cwd,
+  file,
+  port,
+  writeOutputs = false,
+}: {
+  cwd: string
+  file: string
+  port: number
+  writeOutputs?: boolean
+}) => {
+  const command = Bun.spawn(
+    [
+      process.execPath,
+      path.resolve("cli/main.ts"),
+      "dev",
+      file,
+      "--port",
+      String(port),
+      ...(writeOutputs ? ["--write-outputs"] : []),
+    ],
+    {
+      cwd,
+      env: {
+        ...process.env,
+        TSCIRCUIT_CONFIG_DIR: path.join(cwd, ".cli-config"),
+      },
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+  )
+  const output = Promise.all([
+    new Response(command.stdout).text(),
+    new Response(command.stderr).text(),
+  ])
+  globalThis.deferredCleanupFns.unshift(async () => {
+    command.kill()
+    await command.exited
+    await output
+  })
+  return command
+}
+
+test("dev dist/main/circuit.json keeps its selected input synced without --write-outputs", async () => {
+  const {
+    server,
+    projectDir,
+    componentFilePath,
+    relativeEntryPath,
+    outputPath,
+  } = await getOutputFixture({
+    start: false,
+    relativeEntryPath: "dist/main/circuit.json",
+    source: prebuiltCircuitSource(1000),
+  })
+  const command = startDevCommand({
+    cwd: projectDir,
+    file: relativeEntryPath,
+    port: server.port,
+  })
+  const fileContent = async () => {
+    try {
+      return (
+        await server.fsKy
+          .get("api/files/get", {
+            searchParams: { file_path: relativeEntryPath },
+          })
+          .json()
+      ).file.text_content
+    } catch {
+      return undefined
+    }
+  }
+  await waitFor(
+    async () => (await fileContent()) === prebuiltCircuitSource(1000),
+  )
+  fs.writeFileSync(componentFilePath, prebuiltCircuitSource(4700))
+  await waitFor(
+    async () => (await fileContent()) === prebuiltCircuitSource(4700),
+  )
+  expect(command.exitCode).toBeNull()
+  expect(fs.existsSync(outputPath)).toBe(false)
+}, 30_000)
+
+test("writeOutputs preserves an explicitly selected dist input and excludes its generated output", async () => {
+  const {
+    server,
+    componentFilePath,
+    relativeEntryPath,
+    outputPath,
+    projectDir,
+  } = await getOutputFixture({
+    writeOutputs: true,
+    relativeEntryPath: "dist/main/circuit.json",
+    source: prebuiltCircuitSource(1000),
+  })
+  expect(resistanceAt(outputPath)).toBe(1000)
+  fs.writeFileSync(componentFilePath, prebuiltCircuitSource(4700))
+  await waitFor(() => resistanceAt(outputPath) === 4700)
+  await waitFor(
+    async () =>
+      (
+        await server.fsKy
+          .get("api/files/get", {
+            searchParams: { file_path: relativeEntryPath },
+          })
+          .json()
+      ).file.text_content === prebuiltCircuitSource(4700),
+  )
+  const { file_list } = await server.fsKy.get("api/files/list").json()
+  expect(file_list.map((file) => file.file_path)).not.toContain(
+    path.relative(projectDir, outputPath),
+  )
+}, 30_000)
+
+test("dev launched from package/src writes at the normal build root", async () => {
+  const { server, projectDir, componentFilePath } = await getOutputFixture({
+    start: false,
+    relativeEntryPath: "src/main.board.tsx",
+    files: {
+      "tscircuit.config.ts":
+        "export default { platformConfig: { pcbDisabled: true } }",
+    },
+  })
+  const watchDir = path.join(projectDir, "src")
+  startDevCommand({
+    cwd: watchDir,
+    file: "main.board.tsx",
+    port: server.port,
+    writeOutputs: true,
+  })
+  const expectedOutputPath = path.join(
+    projectDir,
+    "dist",
+    "src",
+    "main",
+    "circuit.json",
+  )
+  await waitFor(() => fs.existsSync(expectedOutputPath))
+  expect(resistanceAt(expectedOutputPath)).toBe(1000)
+  expect(
+    readCircuit(expectedOutputPath).some(
+      (element) => element.type === "pcb_component",
+    ),
+  ).toBe(false)
+  expect(fs.existsSync(path.join(watchDir, "dist"))).toBe(false)
+  fs.writeFileSync(componentFilePath, circuitSource("4.7k"))
+  await waitFor(() => resistanceAt(expectedOutputPath) === 4700)
+  expect(fs.existsSync(path.join(watchDir, "dist"))).toBe(false)
+}, 30_000)
+
+test("workers with an unclosed setInterval publish outputs, rebuild and stop", async () => {
+  // Release a leaked interval during cleanup if a regression causes a timeout.
+  const intervalSource = `import fs from "node:fs"
+import path from "node:path"
+const interval = setInterval(() => {
+  fs.writeFileSync(path.join(import.meta.dir, ".worker-heartbeat"), String(Date.now()))
+  if (fs.existsSync(path.join(import.meta.dir, ".release-worker"))) {
+    clearInterval(interval)
+  }
+}, 20)
+`
+  const { server, componentFilePath, outputPath } = await getOutputFixture({
+    start: false,
+    writeOutputs: true,
+    source: `${intervalSource}export const circuitJson = ${prebuiltCircuitSource(1000)}`,
+  })
+  const starting = server.start()
+  try {
+    await withTimeout(starting)
+    expect(resistanceAt(outputPath)).toBe(1000)
+    fs.writeFileSync(
+      componentFilePath,
+      `${intervalSource}export const circuitJson = ${prebuiltCircuitSource(4700)}`,
+    )
+    await waitFor(() => resistanceAt(outputPath) === 4700)
+    const heartbeatPath = path.join(
+      path.dirname(componentFilePath),
+      ".worker-heartbeat",
+    )
+    const heartbeat = () =>
+      fs.existsSync(heartbeatPath)
+        ? fs.readFileSync(heartbeatPath, "utf-8")
+        : undefined
+    const lastHeartbeat = heartbeat()
+    await withTimeout(server.stop())
+    await pause(150)
+    expect(heartbeat()).toBe(lastHeartbeat)
+    expect(fs.readdirSync(path.dirname(outputPath))).toEqual(["circuit.json"])
+  } finally {
+    fs.writeFileSync(
+      path.join(path.dirname(componentFilePath), ".release-worker"),
+      "",
+    )
+    await starting
+    await server.stop()
+  }
+}, 30_000)
+
+test("manual-edits.json disk edits rebuild placements without uploads or browser echoes", async () => {
+  const manualEdits = (x: number) =>
+    JSON.stringify({
+      pcb_placements: [{ selector: ".R1", center: { x, y: 0 } }],
+    })
+  const { server, projectDir, outputPath } = await getOutputFixture({
+    writeOutputs: true,
+    source: `import manualEdits from "./manual-edits.json"
+${circuitSource("1k").replace("<board ", "<board manualEdits={manualEdits} ")}`,
+    files: { "boards/manual-edits.json": manualEdits(0) },
+  })
+  const placementX = () =>
+    readCircuit(outputPath).find((element) => element.type === "pcb_component")
+      ?.center.x
+  expect(placementX()).toBe(0)
+  await server.fsKy.post("api/events/reset", { json: {} })
+  fs.writeFileSync(
+    path.join(projectDir, "boards", "manual-edits.json"),
+    manualEdits(2),
+  )
+  await waitFor(() => placementX() === 2)
+  const filePath = "boards/manual-edits.json"
+  const file = await server.fsKy
+    .get("api/files/get", { searchParams: { file_path: filePath } })
+    .json()
+  expect(file.file.text_content).toBe(manualEdits(0))
+  const updates = async () =>
+    (await server.fsKy.get("api/events/list").json()).event_list.filter(
+      (event) =>
+        event.event_type === "FILE_UPDATED" && event.file_path === filePath,
+    )
+  expect(await updates()).toHaveLength(0)
+  await server.fsKy.post("api/files/upsert", {
+    json: { file_path: filePath, text_content: manualEdits(3) },
+  })
+  await waitFor(() => placementX() === 3)
+  const modifiedAt = fs.statSync(outputPath).mtimeMs
+  await pause(1000)
+  expect(fs.statSync(outputPath).mtimeMs).toBe(modifiedAt)
+  expect(await updates()).toHaveLength(1)
+}, 30_000)
+
 test("writeOutputs writes the component at the exact build path after initial sync", async () => {
   const { server, projectDir, outputPath } = await getOutputFixture({
     writeOutputs: true,
-    files: { "dist/old/circuit.json": "[]" },
+    files: {
+      "dist/old/circuit.json": "[]",
+      "dist/boards/main/circuit.json": prebuiltCircuitSource(2200),
+    },
   })
   expect(outputPath).toBe(
     path.join(projectDir, "dist", "boards", "main", "circuit.json"),
@@ -104,9 +377,9 @@ test("writeOutputs writes the component at the exact build path after initial sy
     ]),
   )
   const { file_list } = await server.fsKy.get("api/files/list").json()
-  expect(file_list.some((file) => file.file_path.startsWith("dist/"))).toBe(
-    false,
-  )
+  const filePaths = file_list.map((file) => file.file_path)
+  expect(filePaths).toContain("dist/old/circuit.json")
+  expect(filePaths).not.toContain(path.relative(projectDir, outputPath))
 }, 30_000)
 
 test("filesystem edits rebuild outputs without syncing dist or causing a loop", async () => {
@@ -115,13 +388,16 @@ test("filesystem edits rebuild outputs without syncing dist or causing a loop", 
   fs.writeFileSync(componentFilePath, circuitSource("4.7k"))
   await waitFor(() => resistanceAt(outputPath) === 4700)
 
+  const stagingDir = path.join(path.dirname(outputPath), ".tsci-dev-test")
+  fs.mkdirSync(stagingDir)
+  fs.writeFileSync(path.join(stagingDir, "circuit.json"), "[]")
+  fs.writeFileSync(outputPath, fs.readFileSync(outputPath))
   const modifiedAt = fs.statSync(outputPath).mtimeMs
-  fs.writeFileSync(path.join(projectDir, "dist", "generated.json"), "[]")
   await pause(1000)
   expect(fs.statSync(outputPath).mtimeMs).toBe(modifiedAt)
   const { file_list } = await server.fsKy.get("api/files/list").json()
-  expect(file_list.some((file) => file.file_path.startsWith("dist/"))).toBe(
-    false,
+  expect(file_list.map((file) => file.file_path)).not.toContain(
+    path.relative(projectDir, outputPath),
   )
   const { event_list } = await server.fsKy.get("api/events/list").json()
   expect(
