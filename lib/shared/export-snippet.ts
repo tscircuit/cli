@@ -470,7 +470,9 @@ export const exportSnippet = async ({
         exportMode: "pcb",
         includeComponents: true,
         includeExternalMeshes: true,
-        fsMap: await loadLocalStepModelFsMap(circuitJson),
+        fsMap: await loadLocalStepModelFsMap(circuitJson, {
+          baseDirs: [projectDir],
+        }),
       })
       break
     case "assembly-svg":

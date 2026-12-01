@@ -37,6 +37,12 @@ export const buildStepFiles = async ({
       await writeStepFromCircuitJson(
         circuitJson,
         path.join(outputDir, "3d.step"),
+        {
+          baseDirs: [
+            path.dirname(build.sourcePath),
+            path.dirname(build.outputPath),
+          ],
+        },
       )
       console.log(`${prefix}Written 3d.step`)
     } catch (error) {

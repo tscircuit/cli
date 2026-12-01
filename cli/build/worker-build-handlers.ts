@@ -182,7 +182,9 @@ export const handleBuildFile = async (
         workerLog(
           `Converting ${path.relative(projectDir, outputPath)} to STEP in same worker...`,
         )
-        await writeStepFromCircuitJson(circuitJson, stepOutputPath)
+        await writeStepFromCircuitJson(circuitJson, stepOutputPath, {
+          baseDirs: [path.dirname(filePath), projectDir],
+        })
         stepOk = true
       } catch (err) {
         stepOk = false

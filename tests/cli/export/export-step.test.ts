@@ -1,7 +1,7 @@
-import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
-import { test, expect } from "bun:test"
-import { cp, writeFile, readFile } from "node:fs/promises"
+import { expect, test } from "bun:test"
+import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
 const circuitCode = `
 export default () => (
@@ -94,4 +94,47 @@ test(
     expect(stepContent).toContain("FILE_NAME")
   },
   { timeout: 30000 },
+)
+
+test(
+  "export step resolves relative stepUrl from circuit subdirectory",
+  async () => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    const subDir = path.join(tmpDir, "subdir")
+    await mkdir(path.join(subDir, "assets"), { recursive: true })
+    await copyFile(
+      path.join(import.meta.dir, "../assets/SW_Push_1P1T_NO_CK_KMR2.step"),
+      path.join(subDir, "assets/SW_Push_1P1T_NO_CK_KMR2.step"),
+    )
+    await writeFile(
+      path.join(subDir, "sub-board.circuit.tsx"),
+      `
+export default () => (
+  <board width="20mm" height="20mm">
+    <chip
+      name="SW1"
+      footprint="pushbutton"
+      cadModel={{ stepUrl: "./assets/SW_Push_1P1T_NO_CK_KMR2.step" }}
+    />
+  </board>
+)
+`,
+    )
+
+    const { stderr } = await runCommand(
+      "tsci export subdir/sub-board.circuit.tsx -f step",
+    )
+    expect(stderr).toBe("")
+
+    const stepContent = await readFile(
+      path.join(subDir, "sub-board.circuit.step"),
+      "utf-8",
+    )
+    expect(stepContent).toContain("ISO-10303-21")
+    expect(stepContent).toContain("MANIFOLD_SOLID_BREP('PCB'")
+    expect(
+      stepContent.match(/MANIFOLD_SOLID_BREP/g)?.length ?? 0,
+    ).toBeGreaterThan(1)
+  },
+  { timeout: 60_000 },
 )
