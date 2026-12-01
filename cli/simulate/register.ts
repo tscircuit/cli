@@ -1,4 +1,4 @@
-import { type Command, InvalidArgumentError } from "commander"
+import type { Command } from "commander"
 import { runSimulation } from "lib/eecircuit-engine/run-simulation"
 import { resultToTable } from "lib/shared/result-to-table"
 import { getSpiceWithPaddedSim } from "lib/shared/get-spice-with-sim"
@@ -15,7 +15,6 @@ import { runPcbSpiceSimulation } from "./run-pcb-spice-simulation"
 type AnalogOptions = {
   disablePartsEngine?: boolean
   output?: string
-  solverTimeoutMs?: number
 }
 
 export const registerSimulate = (program: Command) => {
@@ -29,88 +28,82 @@ export const registerSimulate = (program: Command) => {
   simulateCommand
     .argument("<file>", "Path to tscircuit tsx or circuit json file")
     .option("--disable-parts-engine", "Disable the parts engine")
-    .option("--output <directory>", "Fresh pcb_spice report directory")
-    .option(
-      "--solver-timeout-ms <milliseconds>",
-      "Per-process pcb_spice timeout (default: 900000 ms)",
-      (value: string) => {
-        const timeout = Number(value)
-        if (
-          !Number.isSafeInteger(timeout) ||
-          timeout <= 0 ||
-          timeout > 2_147_483_647
-        ) {
-          throw new InvalidArgumentError(
-            "Expected a positive safe integer up to 2147483647 milliseconds",
-          )
-        }
-        return timeout
-      },
-    )
+    .option("--output <directory>", "Fresh PCB channel simulation directory")
     .action(async (file: string, options: AnalogOptions) => {
-      const projectDir = findCircuitProjectDir(file)
-      const projectConfig = await loadRuntimeProjectConfig(projectDir)
-      const commandPlatformConfig: PlatformConfig | undefined =
-        options.disablePartsEngine === true
-          ? { partsEngineDisabled: true }
-          : undefined
-      const platformConfig = mergePlatformConfigs(
-        projectConfig?.platformConfig,
-        commandPlatformConfig,
-      )
+      try {
+        const projectDir = findCircuitProjectDir(file)
+        const projectConfig = await loadRuntimeProjectConfig(projectDir)
+        const commandPlatformConfig: PlatformConfig | undefined =
+          options.disablePartsEngine === true
+            ? { partsEngineDisabled: true }
+            : undefined
+        const platformConfig = mergePlatformConfigs(
+          projectConfig?.platformConfig,
+          commandPlatformConfig,
+        )
 
-      const input = await loadAnalogInput({
-        file,
-        projectDir,
-        platformConfig: getPlatformConfigWithCliDefaults(platformConfig, {
-          projectDir,
-        }),
-      })
-      const { circuitJson, baseDir } = input
-      const engines = circuitJson.flatMap((record) =>
-        record.type === "simulation_experiment" ? [record.spice_engine] : [],
-      )
-      if (engines.includes("pcb_spice")) {
-        if (engines.some((engine) => engine !== "pcb_spice")) {
-          throw new Error(
-            "Mixed pcb_spice and other SPICE engines are unsupported; run separate entries for each engine",
-          )
-        }
-        await runPcbSpiceSimulation({
+        const { circuitJson, baseDir } = await loadAnalogInput({
           file,
           projectDir,
-          circuitJson,
-          modeling: input.modeling,
-          output: options.output,
-          solverTimeoutMs: options.solverTimeoutMs,
-          baseDir,
+          platformConfig: getPlatformConfigWithCliDefaults(platformConfig, {
+            projectDir,
+          }),
         })
-        return
-      }
-      if (engines.some((engine) => engine && engine !== "ngspice")) {
-        throw new Error("simulate supports ngspice or pcb_spice experiments")
-      }
-      if (options.solverTimeoutMs !== undefined) {
-        throw new Error('--solver-timeout-ms requires spiceEngine="pcb_spice"')
-      }
-      if (options.output) {
-        throw new Error('--output requires spiceEngine="pcb_spice"')
-      }
-      const spiceString = getSpiceWithPaddedSim(circuitJson)
+        const engines = circuitJson.flatMap((record) =>
+          record.type === "simulation_experiment" ? [record.spice_engine] : [],
+        )
+        if (engines.includes("pcb_spice")) {
+          throw new Error(
+            'Replace spiceEngine="pcb_spice" with <simulation.pcbtransientchannelsimulation> and regenerate Circuit JSON',
+          )
+        }
+        if (
+          circuitJson.some(
+            (record) =>
+              record.type === "simulation_pcb_transient_channel_simulation",
+          )
+        ) {
+          if (engines.length > 0) {
+            throw new Error(
+              "Run PCB channel simulations and analog experiments in separate entries",
+            )
+          }
+          await runPcbSpiceSimulation({
+            file,
+            projectDir,
+            circuitJson,
+            output: options.output,
+            baseDir,
+          })
+          return
+        }
+        if (engines.some((engine) => engine && engine !== "ngspice")) {
+          throw new Error("simulate supports ngspice for analog experiments")
+        }
+        if (options.output) {
+          throw new Error(
+            "--output requires a PCB transient channel simulation",
+          )
+        }
+        const spiceString = getSpiceWithPaddedSim(circuitJson)
 
-      const { result, info, errors } = await runSimulation(spiceString)
+        const { result, info, errors } = await runSimulation(spiceString)
 
-      if (errors?.length > 0) {
-        console.error(errors.join("\n"))
+        if (errors?.length > 0) {
+          console.error(errors.join("\n"))
+        }
+
+        if (info) {
+          console.log(info)
+        }
+
+        const tableContent = resultToTable(result)
+
+        console.log(tableContent)
+        process.exit(0)
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : error)
+        process.exit(1)
       }
-
-      if (info) {
-        console.log(info)
-      }
-
-      const tableContent = resultToTable(result)
-
-      console.log(tableContent)
-      process.exit(0)
     })
 }
