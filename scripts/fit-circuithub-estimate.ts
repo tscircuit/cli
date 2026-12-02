@@ -18,6 +18,7 @@ import {
   type CircuithubAssemblyTier,
   type CircuithubEstimateFab,
   type CircuithubEstimateService,
+  countCircuithubAssemblySides,
   countCircuithubBomLines,
   type CircuithubEstimateCalibration,
   estimateCircuithubQuote,
@@ -218,7 +219,7 @@ const fitCalibration = (
           1,
           countCircuithubBomLines(parts),
           countCircuithubBomLines(throughHole),
-          parts.some((p) => p.side === "bottom") ? 1 : 0,
+          countCircuithubAssemblySides(parts) === 2 ? 1 : 0,
           parts.length * quote.quantity,
           throughHole.length * quote.quantity,
         ]

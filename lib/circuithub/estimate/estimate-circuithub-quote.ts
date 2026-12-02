@@ -133,15 +133,40 @@ export interface CircuithubEstimate {
 
 const round = (amount: number) => Math.round(amount * 100) / 100
 
-/** Parts with the same part number on the same side make one BOM line. */
+/**
+ * What a part without a part number is bought as: its footprint's name when
+ * the circuit gives one, otherwise its pad count and footprint size (either
+ * way round, so a rotated part matches).
+ */
+const packageIdentity = (part: CircuithubEstimatePart) => {
+  if (part.package) return part.package
+  const [a, b] = [part.widthMm, part.heightMm]
+    .map((size) => size.toFixed(1))
+    .sort()
+  return `${part.padCount} pads ${a}x${b}mm`
+}
+
+/**
+ * Parts on the same side make one BOM line when they share a part number, or,
+ * without one, the same type, value and package: a 0402 and a 1206 10k
+ * resistor are two lines.
+ */
 const groupBomLines = (parts: CircuithubEstimatePart[]) => {
   const lines = new Map<string, CircuithubEstimatePart[]>()
   for (const part of parts) {
-    const key = `${part.manufacturerPartNumber ?? `${part.ftype}:${part.value ?? part.ref}`}|${part.side}`
+    const identity =
+      part.manufacturerPartNumber ??
+      `${part.ftype}:${part.value ?? part.ref}:${packageIdentity(part)}`
+    const key = `${identity}|${part.side}`
     lines.set(key, [...(lines.get(key) ?? []), part])
   }
   return [...lines.values()]
 }
+
+/** How many sides of the board have parts placed: a bottom-only board has one. */
+export const countCircuithubAssemblySides = (
+  parts: CircuithubEstimatePart[],
+): 1 | 2 => (new Set(parts.map((part) => part.side)).size === 2 ? 2 : 1)
 
 /** How many BOM lines CircuitHub makes of these parts. */
 export const countCircuithubBomLines = (parts: CircuithubEstimatePart[]) =>
@@ -199,7 +224,7 @@ export const estimateCircuithubQuote = (
   const throughHolePlacements = input.parts.filter(
     (part) => part.throughHole,
   ).length
-  const sides = input.parts.some((part) => part.side === "bottom") ? 2 : 1
+  const sides = countCircuithubAssemblySides(input.parts)
   const { layers } = input.board
   const areaCm2 = (input.board.widthMm * input.board.heightMm) / 100
 
