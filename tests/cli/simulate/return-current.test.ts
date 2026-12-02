@@ -57,10 +57,7 @@ export default () => (
     const { exitCode, stderr } = await runCommand(
       "tsci simulate return-current board.circuit.tsx --frequency-hz 400000000 --copper-model surface_impedance_copper --sample-layer bottom --cell-size 0.1 --mesh-size 2 --order 1 --air-padding 2 --processes 1 --output em --result-json result.circuit.json",
     )
-    // Core can't save autorouted paths through placed vias yet (tscircuit/core#5969)
-    expect(stderr.replace(/^Could not save autorouting paths .*\n/gm, "")).toBe(
-      "",
-    )
+    expect(stderr).toBe("")
     expect(exitCode).toBe(0)
 
     const circuitJson = JSON.parse(
