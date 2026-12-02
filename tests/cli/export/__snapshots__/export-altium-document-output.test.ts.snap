@@ -1,0 +1,15 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`Altium export to a PCB document path (#5913) snapshots the actual output container and archive entries 1`] = `
+{
+  "archiveEntries": [
+    "README.txt",
+    "outline-only.PcbDoc",
+    "outline-only.PrjPcb",
+    "outline-only.SchDoc",
+  ],
+  "container": "ZIP project archive",
+  "filename": "board.PcbDoc",
+  "signature": "504b03040a000000",
+}
+`;
