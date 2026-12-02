@@ -21,7 +21,7 @@
         "@tscircuit/file-server": "^0.0.32",
         "@tscircuit/footprinter": "^0.0.451",
         "@tscircuit/schematic-trace-solver": "^0.0.204",
-        "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.11/tscircuit-signal-integrity-pipeline-0.1.11.tgz",
+        "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.12/tscircuit-signal-integrity-pipeline-0.1.12.tgz",
         "@types/bun": "^1.2.2",
         "@types/configstore": "^6.0.2",
         "@types/debug": "^4.1.12",
@@ -187,7 +187,7 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
-    "@flatten-js/core": ["@flatten-js/core@1.6.16", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-0BaLwUs30QOUSpF5aPpqWmve3Vl36yF2njEf7KkqldrKnH1gLXsfYrPva8VoqmLuW6098IF38rfyRKLcHB7nbQ=="],
+    "@flatten-js/core": ["@flatten-js/core@1.6.14", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-9Aa7Y+tTDtTGjL2mH5dYAGeY43CISj0w1DxQ0MPxgWnwVuIJV6jzRlTNHGSeJEnleMngldwdZORarOMcszqpLg=="],
 
     "@flatten-js/interval-tree": ["@flatten-js/interval-tree@2.0.3", "", { "dependencies": { "tslib": "^2.8.1" } }, "sha512-Lv3eaITqU20WD+5W8L7JeJdjDXC9hfTUEzY0cRLx/sXj1+P3XdK6Fig4UdxvsekakTK8XeOwnpAKEpTI728U4g=="],
 
@@ -379,6 +379,76 @@
 
     "@sindresorhus/merge-streams": ["@sindresorhus/merge-streams@2.3.0", "", {}, "sha512-LtoMMhxAlorcGhmFYI+LhPgbPZCkgP6ra1YL604EeF6U98pLlQ3iWIGMdWSC+vWmPBWBNgmDBAhnAobLROJmwg=="],
 
+    "@stdlib/array": ["@stdlib/array@0.5.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/boolean": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/iter": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/proxy": "^0.4.0", "@stdlib/slice": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-Cl/V1gSgZ0qJWwtm/h+v8seYJL2z6zv9tGSXDd71vHfUXGKk8Oatby7ApWzIr87zxAkeHm/6RZjzVnBisrgoHw=="],
+
+    "@stdlib/assert": ["@stdlib/assert@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/boolean": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/fs": "^0.4.0", "@stdlib/function": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/os": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/regexp": "^0.4.0", "@stdlib/slice": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/time": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0", "@stdlib/wasm": "^0.2.0" }, "os": "!android" }, "sha512-Z/3UYJGIo3RAuiq18wPx34jnZaZSWifczeJcEM4rAk5+/9VLYYwz+KskjgbhEIi/MWgrESNICB+QHLoEbdrKnw=="],
+
+    "@stdlib/bigint": ["@stdlib/bigint@0.4.1", "", { "dependencies": { "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-QQaS7NPYmeWAbQzabtC3G2CZ13JLrouAZgE9HYZgJh6a2glnxTbyxh1vLgWwxJhE5+V/kLeuqkzPgIQXKbddgg=="],
+
+    "@stdlib/blas": ["@stdlib/blas@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/napi": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0", "@stdlib/wasm": "^0.2.0" }, "os": "!android" }, "sha512-nXBCNWZroljIEeHAsgK8YfTuuorMnWz9+SWyUaA17iwU3ULeri6KV/lGr/IfLQNjWAczDdbR+cF4o21xDBXP9w=="],
+
+    "@stdlib/boolean": ["@stdlib/boolean@0.4.1", "", { "dependencies": { "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-ayYR1MqG5yR1vdRlPnXpJNDDCCNYo791ffpKhxi7MKnvLeUb/2Va6/HEFpt/I7mIuhFcfHWz4I+qwMpyQFzS+A=="],
+
+    "@stdlib/buffer": ["@stdlib/buffer@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-yIHxWBgaSlE0cUmmd5rMTe6MaVmElgjbEwYMk4dfV3wbQoXSVOr6rpWUieJE09QPia3i2kQfPH6LgEbm0bIjhQ=="],
+
+    "@stdlib/cli": ["@stdlib/cli@0.4.1", "", { "dependencies": { "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0", "minimist": "^1.2.0" }, "os": "!android" }, "sha512-0J+4RJTeMzi/pJ8rOgpxCwW03yj2Yt1laqBHfp3GBHnCTV5Ls11cBP05oJ4JeGNzXbo/tF/m/6jwg5ohkb9djw=="],
+
+    "@stdlib/complex": ["@stdlib/complex@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-KjxCE2vc8poStD++O6jx+/td9tP9ac/L6ud37iqL4ixflXR4PZiL6pHzuyn8r7AIiCsSJ+7/j/dVZGfImR+8Eg=="],
+
+    "@stdlib/constants": ["@stdlib/constants@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-bx+LXEOQ0G237xK06ZjsNyHmoneDUlPFzvdEodTCFkQD0+X5Hivol9+sXlr0dt8mBjdjrNM3VvdaXvDRcn9sdg=="],
+
+    "@stdlib/dstructs": ["@stdlib/dstructs@0.1.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/boolean": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-7L+atqyO7lBFsTzk2t9oOCV2o+EkuyJLEIzWEnqW5y1UdeW3we2piKoKxBp4a4o3V7hojsqppI7YwvbcvOWDZQ=="],
+
+    "@stdlib/fs": ["@stdlib/fs@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0", "debug": "^2.6.9" }, "os": "!android" }, "sha512-W8bSbh8dSry1Vs2JbToYiyoYnSj3sWsFg1jsBHEus0qRWG4D05gGyr3O4i8Erl+pnRNlaKXUlg/UHDbwPR6nMA=="],
+
+    "@stdlib/function": ["@stdlib/function@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-gTMjK1Q6psdF7gmjNibE/L/QC6qyUkMOpW/SJubj/KBZuyAJoczBSezL77PBBoPoYBEqLTSVCAXxcRu3VcxtkQ=="],
+
+    "@stdlib/iter": ["@stdlib/iter@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/math": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-ogdGN3r4vQcZDXkdkR2OdVo12FXGPW7SBbU0F9J4EkxjM2T95TaqvlPcGcmv8l4oabWWJEqZtljOkdodzwKwgw=="],
+
+    "@stdlib/lapack": ["@stdlib/lapack@0.2.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/napi": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-Oj2T7LG24lZOGg3RoaYzztXpdj2Ce2b+h+Bmp14RjySKesIv17KjeMAdIEsXvBuSd3pRPRc7zIh/op3U3aRpFw=="],
+
+    "@stdlib/math": ["@stdlib/math@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/function": "^0.4.0", "@stdlib/napi": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0", "debug": "^2.6.9" }, "os": "!android" }, "sha512-SjO3cCy9rlWaDGx2hSxQo4YbPp7N7xuRyyBI2pts0lcPUpfp9ttLxPHwepGDCr2uvK6J62oibweh6WdSTK/pug=="],
+
+    "@stdlib/napi": ["@stdlib/napi@0.4.1", "", { "dependencies": { "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-S2w3XIbibb1ZaMpXDlBqI00PxmzoVnYrDRLngomlOHjicGRuTBjartPe86gj0d6hz5XUfTAoUE1teffrYX4qlA=="],
+
+    "@stdlib/ndarray": ["@stdlib/ndarray@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/bigint": "^0.4.1", "@stdlib/blas": "^0.4.0", "@stdlib/boolean": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/math": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/proxy": "^0.4.0", "@stdlib/slice": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-ApMlmzOuOwLlOayT92nNlw5LUh97pmROjx306y08l7o8lQBfbwuip7ANtkHia+6C4BdnioApL1k2JB/vawsclA=="],
+
+    "@stdlib/nlp": ["@stdlib/nlp@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/random": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-UMxgUwiIL90CT0FMrLoWGsepaT+LP9meGeR5/TaIBZg5tN4BZIt18yHX768hUsa9ElwyG90zVHn7rVVeSAPDBQ=="],
+
+    "@stdlib/number": ["@stdlib/number@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/napi": "^0.4.0", "@stdlib/os": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-KcZAu3w4I/96mEl42UnVNX7eTcgcFCcII8CmD4vcttqp0/0dDLXmRYkcXBpjXEBbvkG+90ecFVZnWQp6SxEy8w=="],
+
+    "@stdlib/object": ["@stdlib/object@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-GDq8Cnh8x5RcJMrKANIBDQgM9rvR+oc+d7kAnPVVbswfk63CpmwQ35qP9czgX4oQHFE81z5QzTMrEUxbEP842g=="],
+
+    "@stdlib/os": ["@stdlib/os@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-/AfExpW8cy58gLc/nOoKe9gICcQJHkrOPo0yjvT+dNxQpdBQ+ftHer2zvDEIXfrQMse/HWfsu7MStWvdaJI47g=="],
+
+    "@stdlib/process": ["@stdlib/process@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-51on3TqppnlB9BORIOqam1qt1wP3agXzJblgKdTwTyMbXIj8++E1eGsSfCUEHb2HQ1HUV+5ZiDwWbokjyspM2A=="],
+
+    "@stdlib/proxy": ["@stdlib/proxy@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-omXl2HPlcmLzN4OXjsPSfHHykHMJ4dOMZAGtqg/iU1flp1+SCqC/ADJ2QjNqtR/vy22TfGuuz+QRnnmQVFbxZQ=="],
+
+    "@stdlib/random": ["@stdlib/random@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/stats": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0", "debug": "^2.6.9", "readable-stream": "^2.1.4" }, "os": "!android" }, "sha512-PIZdyB21mlpf1lXwhaURKtDAnBySGGUbZlP+CwmSJctB0EBXoyHCxzohzugcrfbVrvLsz5xCkUKAoLPaufPesQ=="],
+
+    "@stdlib/regexp": ["@stdlib/regexp@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/function": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-YtjHWaqv8b8secEb7cXNIcP6DZ2/OHq/UxrUH3+9RMB9fgtM7duxo0eTNDaZP9KgBYs001B1HAB4uUSB8tGnYw=="],
+
+    "@stdlib/slice": ["@stdlib/slice@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-B3DmONJLXR3Kawna+swbEvD72+JFc/pGyRjqvWE/V/tUDnUmrLs55SKvd/MfP40rJ3mwIBZMPGad4Nx4WTnlVg=="],
+
+    "@stdlib/stats": ["@stdlib/stats@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/lapack": "^0.2.1", "@stdlib/math": "^0.4.0", "@stdlib/napi": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/random": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-h295QQcyR6YV1fA7NSvvZDgDVZ43ytW3iCdLIIF5kHsI5ZhEIa+Yket4fkmUbdY1osW/MKFH1Epk1zr9T9Y6eA=="],
+
+    "@stdlib/streams": ["@stdlib/streams@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0", "debug": "^2.6.9", "readable-stream": "^2.1.4" }, "os": "!android" }, "sha512-TUSAp4q2tYy8t9HEe6SZkuxrLXy1HwfZgatlnji+DsGWcBzbaISXY3Pn9+AhN6ees8kwMwAF5ymEXveSi7Yd5Q=="],
+
+    "@stdlib/strided": ["@stdlib/strided@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/blas": "^0.4.0", "@stdlib/complex": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-k1djbNsZxUIt+d1V77AY6w5hgndcuUVV7lW4VtSPhZYhseWzQY0LFUd0ge52buAps/o19ZwcObEB/9GSRyRGUw=="],
+
+    "@stdlib/string": ["@stdlib/string@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/dstructs": "^0.1.0", "@stdlib/fs": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/nlp": "^0.4.0", "@stdlib/number": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/random": "^0.4.0", "@stdlib/regexp": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-hhNggOPuouD3WKzjMpjEsgAmvNCTT2uKmmVPwFqx1yaLCwJ3+WIExrW28MkGuaLLuPwAdgfHAXpLkXZlw9uxbQ=="],
+
+    "@stdlib/symbol": ["@stdlib/symbol@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-eqw4DJg9f74Ya64EIcr6YwTp8Td/SkoWVt5rSI5+/JHKLbW+q/Sb/Lxe7i0M24h1beDYsy+uWA4DHZY1V2eivw=="],
+
+    "@stdlib/time": ["@stdlib/time@0.4.1", "", { "dependencies": { "@stdlib/assert": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/regexp": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-shSSiZPEg/S5iTUd1D9BE8HhQY9WJ8HntaWXibvDmupDPa2zf6717DXh0BSeqnO1137iLZ3bwOEn4wUvNhzz/Q=="],
+
+    "@stdlib/types": ["@stdlib/types@0.5.1", "", { "os": "!android" }, "sha512-izgmKuFyS4remXsYEHdYJKEX/0mAXwikYPSJ7+DHrSoA/vpJ7Wyv5pp7WXt2cSVw7gXLXhugTbUZpk16Dye3xw=="],
+
+    "@stdlib/utils": ["@stdlib/utils@0.4.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/boolean": "^0.4.0", "@stdlib/buffer": "^0.4.0", "@stdlib/cli": "^0.4.0", "@stdlib/constants": "^0.4.0", "@stdlib/fs": "^0.4.0", "@stdlib/function": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/os": "^0.4.0", "@stdlib/process": "^0.4.0", "@stdlib/random": "^0.4.0", "@stdlib/regexp": "^0.4.0", "@stdlib/streams": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/symbol": "^0.4.0", "@stdlib/time": "^0.4.0", "@stdlib/types": "^0.5.0", "debug": "^2.6.9" }, "os": "!android" }, "sha512-D/pGcvhUCMnJkinjVWn4yoH0dOL6F+f/ulC8HaIb+7PsbNtyAUBjWT3Wqt9E3tq627rO5k5aWubCSEEfpxhCLQ=="],
+
+    "@stdlib/wasm": ["@stdlib/wasm@0.2.1", "", { "dependencies": { "@stdlib/array": "^0.5.0", "@stdlib/assert": "^0.4.0", "@stdlib/math": "^0.4.0", "@stdlib/ndarray": "^0.4.0", "@stdlib/object": "^0.4.0", "@stdlib/strided": "^0.4.0", "@stdlib/string": "^0.4.0", "@stdlib/types": "^0.5.0", "@stdlib/utils": "^0.4.0" }, "os": "!android" }, "sha512-1VLe0NT5FmTzyVem4aDRA6/x87wiIk/ADQV0uaaSzA0oVlox6bPsKfJc+uOr3g+5ovp2gsAi1UTIshLxWNqvxQ=="],
+
     "@thednp/dommatrix": ["@thednp/dommatrix@3.1.4", "", {}, "sha512-vNI1uA4My/z4Z7btrPsQ9mEV/ZC1bzl2ZdXPIHZiY3U6fHREKDFdNA97Z9VE57dzavgG9FHQZ5EKkpLBbwGx7g=="],
 
     "@tracespace/xml-id": ["@tracespace/xml-id@4.2.7", "", {}, "sha512-4T7uAx5HB6qwKNH7jQDiij4EDe+uP+zlFcccMpZageZA5S2V2GFxm3g5lThJdTaQhp8Or4FLsmu8C/BRdYS7hg=="],
@@ -425,7 +495,7 @@
 
     "@tscircuit/footprinter": ["@tscircuit/footprinter@0.0.451", "", { "dependencies": { "@tscircuit/mm": "^0.0.8", "zod": "^3.23.8" }, "peerDependencies": { "circuit-json": "*" } }, "sha512-Rpafg5M3Ovp/WrnNxMu5K2CJcWaK7TS3YFkbHULh6c/4nZbl8amTG7qUg9RmQ8iMiDN+XloP/jyyrbkjK+in3A=="],
 
-    "@tscircuit/ibis-to-spice": ["@tscircuit/ibis-to-spice@https://api.github.com/repos/tscircuit/ibis-to-spice/tarball/ad1ec9e640a92a4d370fc76acbbd8db245563317", { "dependencies": { "@noble/hashes": "1.8.0", "fflate": "0.8.2" }, "bin": { "ibis-to-spice": "cli.mjs" } }, "sha512-X8zufqDdqeYwlD7eSW4v/hnbBlUEiePh+4y8IDyx02pjgvooD7jDwEnEQ6HOqcemnfn1nvvhM6RFGrxcr8Jelg=="],
+    "@tscircuit/ibis-to-spice": ["@tscircuit/ibis-to-spice@https://api.github.com/repos/tscircuit/ibis-to-spice/tarball/fa69dda02cd93d8260f3ba5fd795056d15ce3b33", { "dependencies": { "@noble/hashes": "1.8.0", "fflate": "0.8.2" }, "bin": { "ibis-to-spice": "cli.mjs" } }, "sha512-Z5v/IDsOqu3nXFonl+jz1twL47jtHpbN/Um/A4gHwCTshpl9+EWTRw7PbVrMVCe5pUMmju7RGfPfMlgGW8kmvw=="],
 
     "@tscircuit/image-utils": ["@tscircuit/image-utils@0.0.8", "", { "dependencies": { "@flatten-js/core": "^1.6.2", "color-diff": "^1.4.0", "fast-png": "^8.0.0", "svg-path-commander": "^2.1.11", "transformation-matrix": "^2.16.1" } }, "sha512-/a/dyd0Ly+YSk73pNXi0M02nfaiZ1NQ8PVNDBTOHHESyTOrNHiVAT+NWxsWi44gHZ/ivLegAmjxSSbSSGfU+sQ=="],
 
@@ -463,7 +533,7 @@
 
     "@tscircuit/schematic-trace-solver": ["@tscircuit/schematic-trace-solver@0.0.204", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-mkKVQe5RA5DG+r8Hh4dHdRMY0gK8DWgTHcvy3KaZLj/dng//9ZreQkOtmQJJXDTAK/KOFGMGD9r2t2LNfscOxA=="],
 
-    "@tscircuit/signal-integrity-pipeline": ["@tscircuit/signal-integrity-pipeline@https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.11/tscircuit-signal-integrity-pipeline-0.1.11.tgz", { "dependencies": { "@noble/hashes": "1.8.0", "@tscircuit/ibis-to-spice": "https://api.github.com/repos/tscircuit/ibis-to-spice/tarball/ad1ec9e640a92a4d370fc76acbbd8db245563317", "clipper2-ts": "2.0.1-18", "earcut": "3.2.4", "format-si-unit": "0.0.12", "zod": "3.25.76" }, "peerDependencies": { "@tscircuit/core": ">=0.0.2188", "@tscircuit/props": ">=0.0.705", "circuit-json": "*", "react": "^19.0.0" }, "optionalPeers": ["@tscircuit/core", "@tscircuit/props", "react"] }, "sha512-ndlGxCA6FSUquX5bgWO6eocBt+FGXHivel2BB+hmk4NzWXdftD4RDgWuwfgPl7kfYfrGn3AnuCA3g7s7oMiJrg=="],
+    "@tscircuit/signal-integrity-pipeline": ["@tscircuit/signal-integrity-pipeline@https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.12/tscircuit-signal-integrity-pipeline-0.1.12.tgz", { "dependencies": { "@flatten-js/core": "1.6.14", "@noble/hashes": "1.8.0", "@stdlib/math": "0.4.1", "@tscircuit/circuit-json-util": "https://pkg.pr.new/tscircuit/circuit-json-util/@tscircuit/circuit-json-util@d22d831fdbacb9e130b288da4e0f9e06b57e203e", "@tscircuit/ibis-to-spice": "https://api.github.com/repos/tscircuit/ibis-to-spice/tarball/fa69dda02cd93d8260f3ba5fd795056d15ce3b33", "@tscircuit/solver-utils": "https://pkg.pr.new/tscircuit/solver-utils/@tscircuit/solver-utils@127f17012c7c391005254993864b26801f418249", "circuit-json-to-connectivity-map": "0.0.35", "format-si-unit": "0.0.12", "graphics-debug": "0.0.101", "zod": "3.25.76" }, "peerDependencies": { "@tscircuit/core": ">=0.0.2409", "@tscircuit/props": ">=0.0.746", "circuit-json": ">=0.0.561", "react": "^19.0.0" }, "optionalPeers": ["@tscircuit/core", "@tscircuit/props", "react"] }, "sha512-fSUEqWc3PUUbZxnIQur0C9RVVnOzzZSbYUx73ZDszMguQIq/275pJpsoJmKi/PRtl8O/EYFa63SW0uWmdTe5Bw=="],
 
     "@tscircuit/simple-3d-svg": ["@tscircuit/simple-3d-svg@0.0.41", "", { "dependencies": { "fast-xml-parser": "^5.2.5", "fflate": "^0.8.2" } }, "sha512-2iwhHhMLElq5t0fcC0Gr7cCpZhEOAKh+6NN0NIJ9YWUCcsB7UN8uYko7jqNTxDlYOe6E0ZYaDZWsQ3amOZ3dlw=="],
 
@@ -642,8 +712,6 @@
     "cli-spinners": ["cli-spinners@2.9.2", "", {}, "sha512-ywqV+5MmyL4E7ybXgKys4DugZbX0FC6LnwrhjuykIjnK9k8OQacQ7axGKnjDXWNhns0xot3bZI5h55H8yo9cJg=="],
 
     "clipanion": ["clipanion@4.0.0-rc.4", "", { "dependencies": { "typanion": "^3.8.0" } }, "sha512-CXkMQxU6s9GklO/1f714dkKBMu1lopS1WFF0B8o4AxPykR1hpozxSiUZ5ZUeBjfPgCWqbcNOtZVFhB8Lkfp1+Q=="],
-
-    "clipper2-ts": ["clipper2-ts@2.0.1-18", "", {}, "sha512-WuRO1ZHzyYTVHY78r4wVWVydvQ+1lx9qZ+DeZa/8zhvrxIgCVzElJ6lwSMGtUUKFPefhvfJsHZ5C9RNkgisCOQ=="],
 
     "cliui": ["cliui@8.0.1", "", { "dependencies": { "string-width": "^4.2.0", "strip-ansi": "^6.0.1", "wrap-ansi": "^7.0.0" } }, "sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ=="],
 
@@ -1337,6 +1405,16 @@
 
     "@flatten-js/interval-tree/tslib": ["tslib@2.9.1", "", {}, "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="],
 
+    "@stdlib/fs/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
+
+    "@stdlib/math/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
+
+    "@stdlib/random/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
+
+    "@stdlib/streams/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
+
+    "@stdlib/utils/debug": ["debug@2.6.9", "", { "dependencies": { "ms": "2.0.0" } }, "sha512-bC7ElrdJaJnPbAP+1EotYvqZsb3ecl5wi6Bfi6BJTUcNowp6cvspg0jXznRTKDjm/E7AdgFBVeAPVMNcKGsHMA=="],
+
     "@tscircuit/capacity-autorouter/@tscircuit/solver-utils": ["@tscircuit/solver-utils@0.0.23", "", { "peerDependencies": { "graphics-debug": "*", "typescript": "^5" } }, "sha512-IzkSXTxT3fYe2S03f9hPsgpQF1hH/oINA6Eiosmjf6erzM6v8+Aw8Fqj/eggzmmoQLfVvZDeC48PhkV2Tc7enw=="],
 
     "@tscircuit/circuit-json-schematic-placement-analysis/@tscircuit/circuit-json-util": ["@tscircuit/circuit-json-util@0.0.121", "", { "dependencies": { "@flatten-js/core": "^1.6.14", "parsel-js": "^1.1.2" }, "peerDependencies": { "circuit-json": "*", "transformation-matrix": "*", "zod": "3" } }, "sha512-taiMCW9mgYV5+VL4MvudI6QRV5jVsVtacRHgaDkP+90qkf+/00VdFVTUFK9sokO7O+WdOhn++7UlkR12RGzGqg=="],
@@ -1355,7 +1433,11 @@
 
     "@tscircuit/circuit-json-to-jlcpcb-quote/circuit-json-to-gerber": ["circuit-json-to-gerber@0.0.122", "", { "dependencies": { "@tscircuit/alphabet": "^0.0.25", "fast-json-stable-stringify": "^2.1.0", "polygon-clipping": "^0.15.7", "transformation-matrix": "^3.0.0" }, "peerDependencies": { "@tscircuit/circuit-json-util": "*", "circuit-json": "*", "tscircuit": "*", "typescript": "^5.0.0" }, "bin": { "circuit-to-gerber": "dist/cli.js" } }, "sha512-YCXDbl0GeYvbrR2UfkLxHPnpy68Dv/5feR9Jij2zGnROmjcjayUCuU3Bv0YuzVJu1RKamBpKqvJMb6sRD+XVmQ=="],
 
+    "@tscircuit/circuit-json-util/@flatten-js/core": ["@flatten-js/core@1.6.16", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-0BaLwUs30QOUSpF5aPpqWmve3Vl36yF2njEf7KkqldrKnH1gLXsfYrPva8VoqmLuW6098IF38rfyRKLcHB7nbQ=="],
+
     "@tscircuit/copper-pour-solver/@tscircuit/manifold-2d": ["@tscircuit/manifold-2d@0.0.6", "", {}, "sha512-kYny1hDwPHOwRfMQtbfLh0nvCQ7nM91kkHy7pnj1UrqM6rcgDymZVCZB7ib5Cx1aZFIs8xCCF7lA51tq+giDcw=="],
+
+    "@tscircuit/core/@flatten-js/core": ["@flatten-js/core@1.6.16", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-0BaLwUs30QOUSpF5aPpqWmve3Vl36yF2njEf7KkqldrKnH1gLXsfYrPva8VoqmLuW6098IF38rfyRKLcHB7nbQ=="],
 
     "@tscircuit/create-fdm-enclosure/@tscircuit/solver-utils": ["@tscircuit/solver-utils@0.0.19", "", { "peerDependencies": { "graphics-debug": "*", "typescript": "^5" } }, "sha512-UPUVgRRIrylSMJfKw7QwhSCvlODD+uAAwXc9jpOG06ipqteeeLRkj/HtHns31KQfLjRCSsGTvxMYBjmhaDDLGg=="],
 
@@ -1371,6 +1453,8 @@
 
     "@tscircuit/ibis-to-spice/fflate": ["fflate@0.8.2", "", {}, "sha512-cPJU47OaAoCbg0pBvzsgpTPhmhqI5eJjh/JIu8tPj5q+T7iLvW/JAYUqmE7KOB4R1ZyEhzBaIQpQpardBF5z8A=="],
 
+    "@tscircuit/image-utils/@flatten-js/core": ["@flatten-js/core@1.6.16", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-0BaLwUs30QOUSpF5aPpqWmve3Vl36yF2njEf7KkqldrKnH1gLXsfYrPva8VoqmLuW6098IF38rfyRKLcHB7nbQ=="],
+
     "@tscircuit/modelprinter/@tscircuit/mm": ["@tscircuit/mm@0.0.9", "", { "peerDependencies": { "typescript": "^5.0.0" } }, "sha512-hkvVwVEuKMsM8ac3cbDyYUHu1WWdz6LooeLg/N+CLYwFrMrY7OBbXXEPm1PWczg8ytu0MObqzkcM70/LCJhF6A=="],
 
     "@tscircuit/runframe/@tscircuit/core": ["@tscircuit/core@0.0.2293", "", { "dependencies": { "@dagrejs/dagre": "^2.0.4", "@flatten-js/core": "^1.6.2", "@jscad/modeling": "^2.13.0", "@lume/kiwi": "^0.4.3", "calculate-cell-boundaries": "^0.0.25", "calculate-packing": "^0.0.90", "css-select": "5.1.0", "format-si-unit": "^0.0.12", "gl-matrix": "^3.4.4", "jscad-fiber": "^0.0.93", "jscad-planner": "^0.0.21", "nanoid": "^5.0.7", "performance-now": "^2.1.0", "poppygl": "0.0.38", "react-reconciler": "^0.32.0", "svg-path-commander": "^2.1.11", "transformation-matrix": "^2.16.1", "zod": "^3.25.67" }, "peerDependencies": { "@tscircuit/cableprinter": "*", "@tscircuit/capacity-autorouter": "*", "@tscircuit/checks": "*", "@tscircuit/circuit-json-util": "*", "@tscircuit/create-fdm-enclosure": "*", "@tscircuit/footprinter": "*", "@tscircuit/infgrid-ijump-astar": "*", "@tscircuit/manifold-2d": "*", "@tscircuit/matchpack": "*", "@tscircuit/math-utils": "*", "@tscircuit/modelprinter": "*", "@tscircuit/props": "*", "@tscircuit/schematic-match-adapt": "*", "bpc-graph": "*", "circuit-json": "*", "circuit-json-to-bpc": "*", "circuit-json-to-connectivity-map": "*", "circuit-json-to-spice": "*", "schematic-symbols": "*", "spicets": "*", "typescript": "^5.0.0" } }, "sha512-IXDjigTUqhvRWTZZuBwftrs4dxGLSphzDiz1gQgH4OewaSmWol0LaDFvyvuBVLhYXXbUBAl8hU0U5Pvkgp2KtQ=="],
@@ -1378,6 +1462,14 @@
     "@tscircuit/runframe/@tscircuit/eval": ["@tscircuit/eval@0.0.1873", "", { "peerDependencies": { "@tscircuit/core": ">=0.0.1906", "circuit-json": "*", "typescript": "^5.0.0", "zod": "3" } }, "sha512-KI06jZMWz8lXhQy6U5glRYkQ7XRwxEW1vYcdz4bnE0L4eBC8iLhNc6XWxzAsJsMhrR4zAyeLcw+ynVqsNuVxbA=="],
 
     "@tscircuit/runframe/@tscircuit/solver-utils": ["@tscircuit/solver-utils@0.0.16", "", { "peerDependencies": { "graphics-debug": "*", "typescript": "^5" } }, "sha512-paeEsPt+NOrIdeEb1PQpoNGjl9bD5MfcDaBuhFkn7Hdsxez4cXhKUyxWj3WbJsZzq9nUDW3Utr/Dl3GD4UURZQ=="],
+
+    "@tscircuit/signal-integrity-pipeline/@tscircuit/circuit-json-util": ["@tscircuit/circuit-json-util@https://pkg.pr.new/tscircuit/circuit-json-util/@tscircuit/circuit-json-util@d22d831fdbacb9e130b288da4e0f9e06b57e203e", { "dependencies": { "@flatten-js/core": "^1.6.14", "parsel-js": "^1.1.2" }, "peerDependencies": { "circuit-json": "*", "transformation-matrix": "*", "zod": "3" } }, "sha512-rG71NacGmaQesytPyjeGeiSn6mDitBCwqVovlDZCdNYXFWqazOlQNac/AZ7ed+68mfnGAsQhgX6Wik0GzRFzig=="],
+
+    "@tscircuit/signal-integrity-pipeline/@tscircuit/solver-utils": ["@tscircuit/solver-utils@https://pkg.pr.new/tscircuit/solver-utils/@tscircuit/solver-utils@127f17012c7c391005254993864b26801f418249", { "peerDependencies": { "graphics-debug": "*", "react": "*", "typescript": "^5" }, "optionalPeers": ["react"] }, "sha512-cIgByXYWB7kZur0gpOW1JAwki0NENDJv0LvKZgag1PdCLTozlWZajnyfk/3OtKcazHEzRk5D5/pIYhDeGiHRig=="],
+
+    "@tscircuit/signal-integrity-pipeline/circuit-json-to-connectivity-map": ["circuit-json-to-connectivity-map@0.0.35", "", { "dependencies": { "@tscircuit/math-utils": "^0.0.9" }, "peerDependencies": { "typescript": "^5.9.3" } }, "sha512-+9qsZDxsKuzukIzg3gfUxusZWaZs+A4CZfgaULbIfjiIxaTrNY9MdLPBofFxVcNX37j6Hcymoc4oMJr4Uelqog=="],
+
+    "@tscircuit/signal-integrity-pipeline/graphics-debug": ["graphics-debug@0.0.101", "", { "dependencies": { "@react-hook/resize-observer": "^2.0.2", "@tscircuit/alphabet": "^0.0.25", "@types/react-router-dom": "^5.3.3", "fast-png": "^8.0.0", "polished": "^4.3.1", "react-router-dom": "^6.28.0", "react-supergrid": "^1.0.10", "svgson": "^5.3.1", "transformation-matrix": "^3.0.0", "use-mouse-matrix-transform": "^1.3.0" }, "peerDependencies": { "@resvg/resvg-js": "*", "@tscircuit/image-utils": "*", "typescript": "^5.0.0" }, "bin": { "gd": "dist/cli/cli.js", "graphics-debug": "dist/cli/cli.js" } }, "sha512-JCwS0XwgiairvopVLQ0ZKp7u+onqkhjWCvQfD8pT4mTmi1az3WfbvXzCk16Ke7u/VhHNwRAY/nVpo0IWUTcr8w=="],
 
     "@types/prompts/kleur": ["kleur@3.0.3", "", {}, "sha512-eTIzlVOSUR+JxdDFepEYcBMtZ9Qqdef+rnzWdRZuMbOywu5tO2w2N7rqjoANZ5k9vywhL6Br1VRjUIgTQx4E8w=="],
 
@@ -1513,6 +1605,8 @@
 
     "sucrase/commander": ["commander@4.1.1", "", {}, "sha512-NOKm8xhkzAjzFx8B2v5OAHT+u5pRQc2UCa2Vq9jYL/31o2wi9mxBA7LIFs3sV5VSC49z6pEhfbMULvShKj26WA=="],
 
+    "tscircuit/@flatten-js/core": ["@flatten-js/core@1.6.16", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-0BaLwUs30QOUSpF5aPpqWmve3Vl36yF2njEf7KkqldrKnH1gLXsfYrPva8VoqmLuW6098IF38rfyRKLcHB7nbQ=="],
+
     "tscircuit/@tscircuit/solver-utils": ["@tscircuit/solver-utils@0.0.16", "", { "peerDependencies": { "graphics-debug": "*", "typescript": "^5" } }, "sha512-paeEsPt+NOrIdeEb1PQpoNGjl9bD5MfcDaBuhFkn7Hdsxez4cXhKUyxWj3WbJsZzq9nUDW3Utr/Dl3GD4UURZQ=="],
 
     "tscircuit/calculate-elbow": ["calculate-elbow@0.0.12", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-UkGS4EhabJn1WR6+UyoWpcxhKMx6MxM7+rK+3G0JcaPLMiYlvv5pEuc91unC/nH7kLGHV9xsVavhr5jJ50o+HA=="],
@@ -1537,6 +1631,18 @@
 
     "yargs/string-width": ["string-width@4.2.3", "", { "dependencies": { "emoji-regex": "^8.0.0", "is-fullwidth-code-point": "^3.0.0", "strip-ansi": "^6.0.1" } }, "sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g=="],
 
+    "@stdlib/fs/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
+
+    "@stdlib/math/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
+
+    "@stdlib/random/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
+
+    "@stdlib/streams/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
+
+    "@stdlib/utils/debug/ms": ["ms@2.0.0", "", {}, "sha512-Tpp60P6IUJDTuOq/5Z8cdskzJujfwqfOTkrwIwj7IRISpnkJnT6SyJ4PCPnGMoFjC9ddhal5KVIYtAt97ix05A=="],
+
+    "@tscircuit/circuit-json-schematic-placement-analysis/@tscircuit/circuit-json-util/@flatten-js/core": ["@flatten-js/core@1.6.16", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-0BaLwUs30QOUSpF5aPpqWmve3Vl36yF2njEf7KkqldrKnH1gLXsfYrPva8VoqmLuW6098IF38rfyRKLcHB7nbQ=="],
+
     "@tscircuit/circuit-json-schematic-placement-analysis/circuit-json-to-connectivity-map/@tscircuit/math-utils": ["@tscircuit/math-utils@0.0.9", "", { "peerDependencies": { "typescript": "^5.0.0" } }, "sha512-sPzfXndijet8z29X6f5vnSZddiso2tRg7m6rB+268bVj60mxnxUMD14rKuMlLn6n84fMOpD/X7pRTZUfi6M+Tg=="],
 
     "@tscircuit/circuit-json-schematic-placement-analysis/circuit-to-svg/calculate-elbow": ["calculate-elbow@0.0.12", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-UkGS4EhabJn1WR6+UyoWpcxhKMx6MxM7+rK+3G0JcaPLMiYlvv5pEuc91unC/nH7kLGHV9xsVavhr5jJ50o+HA=="],
@@ -1549,6 +1655,14 @@
 
     "@tscircuit/fanout-solver/graphics-debug/transformation-matrix": ["transformation-matrix@3.1.0", "", {}, "sha512-oYubRWTi2tYFHAL2J8DLvPIqIYcYZ0fSOi2vmSy042Ho4jBW2ce6VP7QfD44t65WQz6bw5w1Pk22J7lcUpaTKA=="],
 
+    "@tscircuit/runframe/@tscircuit/core/@flatten-js/core": ["@flatten-js/core@1.6.16", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-0BaLwUs30QOUSpF5aPpqWmve3Vl36yF2njEf7KkqldrKnH1gLXsfYrPva8VoqmLuW6098IF38rfyRKLcHB7nbQ=="],
+
+    "@tscircuit/signal-integrity-pipeline/@tscircuit/circuit-json-util/@flatten-js/core": ["@flatten-js/core@1.6.16", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-0BaLwUs30QOUSpF5aPpqWmve3Vl36yF2njEf7KkqldrKnH1gLXsfYrPva8VoqmLuW6098IF38rfyRKLcHB7nbQ=="],
+
+    "@tscircuit/signal-integrity-pipeline/circuit-json-to-connectivity-map/@tscircuit/math-utils": ["@tscircuit/math-utils@0.0.9", "", { "peerDependencies": { "typescript": "^5.0.0" } }, "sha512-sPzfXndijet8z29X6f5vnSZddiso2tRg7m6rB+268bVj60mxnxUMD14rKuMlLn6n84fMOpD/X7pRTZUfi6M+Tg=="],
+
+    "@tscircuit/signal-integrity-pipeline/graphics-debug/transformation-matrix": ["transformation-matrix@3.1.0", "", {}, "sha512-oYubRWTi2tYFHAL2J8DLvPIqIYcYZ0fSOi2vmSy042Ho4jBW2ce6VP7QfD44t65WQz6bw5w1Pk22J7lcUpaTKA=="],
+
     "ansi-styles/color-convert/color-name": ["color-name@1.1.4", "", {}, "sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA=="],
 
     "bl/readable-stream/string_decoder": ["string_decoder@1.4.0", "", { "dependencies": { "safe-buffer": "~5.2.0" } }, "sha512-r8azg21Y67ckRmeG0hHol5CeDXMs4ZFkFT6eXMO39hX7khvJcopBcYTCeWZ0rQXkMoPh8lVdbjmsOMGL8krxRQ=="],
@@ -1556,6 +1670,8 @@
     "calculate-cell-boundaries/react-dom/scheduler": ["scheduler@0.23.2", "", { "dependencies": { "loose-envify": "^1.1.0" } }, "sha512-UOShsPwz7NrMUqhR6t0hWjFduvOzbtv7toDH1/hIrfRNIDBnnBWd0CwJTGvTpngVlmwGCdP9/Zl/tVrDqcuYzQ=="],
 
     "circuit-json-to-3d-png/poppygl/readable-stream": ["readable-stream@4.8.0", "", { "dependencies": { "abort-controller": "^3.0.0", "buffer": "^6.0.3", "events": "^3.3.0", "process": "^0.11.10", "string_decoder": "^1.3.0" } }, "sha512-2jhTTU3Eilp/2DMT71gbcoqC35eQHasMJH0RHkYxwlxIv3+FR6Y5xAFZIwEGLxKkjZYEFlsiMNIdwUqjK2lLHQ=="],
+
+    "circuit-json-to-connectivity-map/@tscircuit/circuit-json-util/@flatten-js/core": ["@flatten-js/core@1.6.16", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-0BaLwUs30QOUSpF5aPpqWmve3Vl36yF2njEf7KkqldrKnH1gLXsfYrPva8VoqmLuW6098IF38rfyRKLcHB7nbQ=="],
 
     "circuit-json-to-fdm-component-box/poppygl/readable-stream": ["readable-stream@4.8.0", "", { "dependencies": { "abort-controller": "^3.0.0", "buffer": "^6.0.3", "events": "^3.3.0", "process": "^0.11.10", "string_decoder": "^1.3.0" } }, "sha512-2jhTTU3Eilp/2DMT71gbcoqC35eQHasMJH0RHkYxwlxIv3+FR6Y5xAFZIwEGLxKkjZYEFlsiMNIdwUqjK2lLHQ=="],
 
