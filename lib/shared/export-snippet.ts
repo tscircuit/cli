@@ -42,6 +42,7 @@ import { convertModelUrlsToFileUrls } from "../../cli/build/convert-model-urls-t
 import { convertToKicadLibrary } from "./convert-to-kicad-library"
 import { importFromUserLand } from "./importFromUserLand"
 import { isCircuitJsonFile } from "./is-circuit-json-file"
+import { readLocalKicad3dModel } from "./read-local-kicad-3d-model"
 import { renderSystemSvg } from "./system-svg-assets"
 import type { ExplosionVideoOptions } from "./explosion-video-options"
 
@@ -453,7 +454,7 @@ export const exportSnippet = async ({
         projectName: outputBaseName,
         fetch: platformConfig?.platformFetch ?? globalThis.fetch,
         readFile: (modelPath) =>
-          fs.promises.readFile(path.resolve(projectDir, modelPath)),
+          readLocalKicad3dModel(modelPath, { baseDirs: [projectDir] }),
         onModelFile: ({ outputPath, content }) => {
           zip.file(outputPath, content)
         },

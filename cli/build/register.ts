@@ -633,6 +633,7 @@ export const registerBuild = (program: Command) => {
                 projectName,
                 writeFiles: shouldWriteKicadFiles,
                 platformConfig,
+                baseDirs: [path.dirname(filePath), projectDir],
               })
               kicadProjects.push({
                 ...project,
