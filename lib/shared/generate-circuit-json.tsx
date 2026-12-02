@@ -5,7 +5,7 @@ import type { PlatformConfig } from "@tscircuit/props"
 import type { AnyCircuitElement } from "circuit-json"
 import Debug from "debug"
 import { abbreviateStringifyObject } from "lib/utils/abbreviate-stringify-object"
-import { getVirtualFileSystemFromDirPath } from "make-vfs"
+import { getVirtualFileSystemFromDirPath } from "./make-vfs"
 import {
   AutorouterDiagnostics,
   type AutorouterDiagnosticsOptions,
