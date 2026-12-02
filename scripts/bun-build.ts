@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url"
 // @ts-ignore
 import tscircuitPackageJson from "tscircuit/package.json"
 
+const makeVfsShimPath = fileURLToPath(
+  new URL("../lib/shared/make-vfs.ts", import.meta.url),
+)
+
 const tscircuitPackageJsonDeps = Object.keys(tscircuitPackageJson.dependencies)
 
 const ALLOW_BUNDLING = [
@@ -28,6 +32,14 @@ const result = await Bun.build({
   outdir: "./dist",
   // The drawing renderer and simulation pipeline use newer Circuit JSON schemas.
   plugins: [
+    {
+      name: "replace-make-vfs",
+      setup(build) {
+        build.onResolve({ filter: /^make-vfs$/ }, () => ({
+          path: makeVfsShimPath,
+        }))
+      },
+    },
     {
       name: "bundled-circuit-json-schemas",
       setup(build) {
