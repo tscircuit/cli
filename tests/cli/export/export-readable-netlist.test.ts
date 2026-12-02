@@ -50,14 +50,18 @@ test("export readable-netlist", async () => {
       - C1 pin1 (+)
 
 
+    EMPTY NET PINS:
+      - R1 pin2
+      - C1 pin2 (-)
+
     COMPONENT_PINS:
     R1 (1kΩ res0402)
     - pin1(anode, pos, left): NETS(C1_pos)
-    - pin2(cathode, neg, right): NOT_CONNECTED
+    - pin2(cathode, neg, right): NETS(R1_neg)
 
     C1 (1000pF cap0402_nonpolarized)
     - pin1(pos, anode, left): NETS(C1_pos)
-    - pin2(neg, cathode, right): NOT_CONNECTED
+    - pin2(neg, cathode, right): NETS(C1_neg)
     "
   `)
 })
