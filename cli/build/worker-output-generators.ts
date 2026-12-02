@@ -114,12 +114,13 @@ export const writeGlbFromCircuitJson = async (
 export const writeStepFromCircuitJson = async (
   circuitJson: AnyCircuitElement[],
   stepOutputPath: string,
+  options?: { baseDirs?: string[] },
 ) => {
   const stepContent = await circuitJsonToStep(circuitJson, {
     exportMode: "pcb",
     includeComponents: true,
     includeExternalMeshes: true,
-    fsMap: await loadLocalStepModelFsMap(circuitJson),
+    fsMap: await loadLocalStepModelFsMap(circuitJson, options),
   })
 
   fs.mkdirSync(path.dirname(stepOutputPath), { recursive: true })
