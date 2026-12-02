@@ -1,12 +1,12 @@
-import type { Command } from "commander"
 import * as fs from "node:fs"
 import * as net from "node:net"
 import * as path from "node:path"
-import { parseAutorouterPhaseName } from "lib/shared/autorouter-diagnostics"
-import { resolveDevTarget } from "./resolve-dev-target"
+import type { Command } from "commander"
 import kleur from "kleur"
 import { DevServer } from "lib/dev/DevServer"
 import { getVersion } from "lib/getVersion"
+import { parseAutorouterPhaseName } from "lib/shared/autorouter-diagnostics"
+import { resolveDevTarget } from "./resolve-dev-target"
 
 const isPortAvailable = (port: number): Promise<boolean> => {
   return new Promise((resolve) => {
@@ -49,6 +49,10 @@ export const registerDev = (program: Command) => {
     .option("--kicad-pcm", "Enable KiCad PCM proxy server at /pcm/*")
     .option("--jscdn-dir <path>", "Serve prepared JS CDN packages at /jscdn/*")
     .option(
+      "--write-outputs",
+      "Write built Circuit JSON to dist/ on startup and file changes",
+    )
+    .option(
       "--autorouter-debug",
       "Log autorouting diagnostics emitted by the dev runframe",
     )
@@ -75,6 +79,7 @@ export const registerDev = (program: Command) => {
           port: string
           kicadPcm?: boolean
           jscdnDir?: string
+          writeOutputs?: boolean
           autorouterDebug?: boolean
           autorouterPhase?: string
           autorouterTimeout?: string
@@ -109,6 +114,7 @@ export const registerDev = (program: Command) => {
           projectDir,
           kicadPcm: options.kicadPcm,
           jscdnDir: options.jscdnDir,
+          writeOutputs: options.writeOutputs,
           autorouterDebug:
             options.autorouterDebug || autorouterPhase !== undefined,
           autorouterPhase,

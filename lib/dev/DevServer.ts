@@ -1,6 +1,8 @@
+import { type ChildProcess, spawn } from "node:child_process"
 import fs from "node:fs"
 import type http from "node:http"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 import * as chokidar from "chokidar"
 import Debug from "debug"
 import kleur from "kleur"
@@ -19,8 +21,26 @@ import { addPackage } from "lib/shared/add-package"
 import { pushSnippet } from "lib/shared/push-snippet"
 import { shouldIgnorePath } from "lib/shared/should-ignore-path"
 import type { TypedKyInstance } from "typed-ky"
-import { getPackageFilePaths } from "./get-package-file-paths"
 import { CoalescedFileSync } from "./coalesced-file-sync"
+import { getPackageFilePaths } from "./get-package-file-paths"
+
+const resolveCliMainEntrypoint = (): string => {
+  const currentDir = path.dirname(fileURLToPath(import.meta.url))
+  const candidates = [
+    path.resolve(currentDir, "../../cli/main.ts"),
+    path.resolve(currentDir, "../../dist/cli/main.js"),
+    path.resolve(currentDir, "../cli/main.js"),
+    path.resolve(currentDir, "./main.js"),
+  ]
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate
+    }
+  }
+  throw new Error(
+    "Unable to locate @tscircuit/cli main entrypoint for dev --write-outputs",
+  )
+}
 
 const debug = Debug("tscircuit:devserver")
 
@@ -100,6 +120,7 @@ export class DevServer {
   /** Whether to enable the KiCad PCM proxy server */
   kicadPcm: boolean
   jscdnDir?: string
+  writeOutputs: boolean
   autorouterDebug: boolean
   autorouterPhase?: string
 
@@ -128,6 +149,11 @@ export class DevServer {
   private uploadedNodeModules: Set<string> = new Set()
   private autorouterPhaseReached = false
   private syncedContents = new Map<string, Buffer>()
+  private isWritingOutputs = false
+  private writeOutputsQueued = false
+  private stopped = false
+  private currentWriteOutputsPromise: Promise<void> | null = null
+  private activeBuildProcess: ChildProcess | null = null
   private fileSync = new CoalescedFileSync(
     async (filePath) => {
       try {
@@ -148,6 +174,7 @@ export class DevServer {
     projectDir,
     kicadPcm,
     jscdnDir,
+    writeOutputs,
     autorouterDebug,
     autorouterPhase,
   }: {
@@ -156,6 +183,7 @@ export class DevServer {
     projectDir?: string
     kicadPcm?: boolean
     jscdnDir?: string
+    writeOutputs?: boolean
     autorouterDebug?: boolean
     autorouterPhase?: string
   }) {
@@ -164,6 +192,7 @@ export class DevServer {
     this.projectDir = projectDir ?? path.dirname(componentFilePath)
     this.kicadPcm = kicadPcm ?? false
     this.jscdnDir = jscdnDir
+    this.writeOutputs = writeOutputs ?? false
     this.autorouterDebug = autorouterDebug ?? false
     this.autorouterPhase = autorouterPhase?.trim() || undefined
     const projectConfig = loadProjectConfig(this.projectDir)
@@ -171,6 +200,100 @@ export class DevServer {
     this.fsKy = ky.create({
       prefixUrl: `http://localhost:${port}`,
     }) as any
+  }
+
+  private isDistRelPath(relativeFilePath: string): boolean {
+    const normalized = relativeFilePath.split(path.sep).join("/")
+    return normalized === "dist" || normalized.startsWith("dist/")
+  }
+
+  private shouldIgnoreRelPath(relativeFilePath: string): boolean {
+    if (this.writeOutputs && this.isDistRelPath(relativeFilePath)) {
+      return true
+    }
+    return shouldIgnorePath(relativeFilePath, this.ignoredFiles)
+  }
+
+  private runBuildOutputsSubprocess(): Promise<void> {
+    if (this.stopped || !fs.existsSync(this.componentFilePath)) {
+      return Promise.resolve()
+    }
+    const cliMainPath = resolveCliMainEntrypoint()
+    const isTsEntrypoint = cliMainPath.endsWith(".ts")
+    const runtimeArgs =
+      isTsEntrypoint && !process.versions.bun ? ["--import", "tsx"] : []
+    const args = [
+      ...runtimeArgs,
+      cliMainPath,
+      "build",
+      this.componentFilePath,
+      "--ignore-errors",
+      "--ignore-warnings",
+    ]
+    return new Promise((resolve) => {
+      const child = spawn(process.execPath, args, {
+        cwd: this.projectDir,
+        env: { ...process.env, TSCI_SKIP_SKILL_SETUP: "true" },
+        stdio: ["ignore", "pipe", "pipe"],
+      })
+      this.activeBuildProcess = child
+      let stderrOutput = ""
+      child.stdout?.on("data", (chunk: Buffer) => {
+        debug(chunk.toString("utf-8").trimEnd())
+      })
+      child.stderr?.on("data", (chunk: Buffer) => {
+        stderrOutput += chunk.toString("utf-8")
+      })
+      child.once("error", (err) => {
+        if (this.activeBuildProcess === child) {
+          this.activeBuildProcess = null
+        }
+        debug("dev --write-outputs subprocess failed to start:", err)
+        resolve()
+      })
+      child.once("close", (code) => {
+        if (this.activeBuildProcess === child) {
+          this.activeBuildProcess = null
+        }
+        if (code !== 0 && !this.stopped) {
+          debug(
+            `dev --write-outputs build exited with code ${code}: ${stderrOutput.trim()}`,
+          )
+        }
+        resolve()
+      })
+    })
+  }
+
+  private triggerWriteOutputs(): Promise<void> {
+    if (!this.writeOutputs || this.stopped) {
+      return Promise.resolve()
+    }
+    if (this.isWritingOutputs && this.currentWriteOutputsPromise) {
+      this.writeOutputsQueued = true
+      return this.currentWriteOutputsPromise
+    }
+
+    this.isWritingOutputs = true
+    const runLoop = (async () => {
+      try {
+        do {
+          this.writeOutputsQueued = false
+          if (this.stopped || !fs.existsSync(this.componentFilePath)) {
+            break
+          }
+          await this.runBuildOutputsSubprocess()
+        } while (this.writeOutputsQueued && !this.stopped)
+      } catch (error) {
+        console.error("Failed to write dev outputs:", error)
+      } finally {
+        this.isWritingOutputs = false
+        this.currentWriteOutputsPromise = null
+      }
+    })()
+
+    this.currentWriteOutputsPromise = runLoop
+    return runLoop
   }
 
   async start() {
@@ -237,7 +360,7 @@ export class DevServer {
       atomic: 100,
       ignored: (p) =>
         path.resolve(p) === process.execPath ||
-        shouldIgnorePath(path.relative(this.projectDir, p), this.ignoredFiles),
+        this.shouldIgnoreRelPath(path.relative(this.projectDir, p)),
     })
 
     this.filesystemWatcher.on("change", (filePath) =>
@@ -257,6 +380,7 @@ export class DevServer {
     )
 
     await this.upsertInitialFiles()
+    await this.triggerWriteOutputs()
   }
 
   async handleFileUpdatedEventFromServer(ev: FileUpdatedEvent) {
@@ -287,6 +411,10 @@ export class DevServer {
         Buffer.from(file.text_content ?? "", "utf-8"),
       )
     }
+
+    if (!this.isDistRelPath(ev.file_path)) {
+      void this.triggerWriteOutputs()
+    }
   }
 
   async handleFileDeletedEventFromServer(ev: FileDeletedEvent) {
@@ -295,6 +423,9 @@ export class DevServer {
     if (fs.existsSync(fullPath)) {
       debug(`Deleting file ${ev.file_path} from filesystem`)
       fs.unlinkSync(fullPath)
+      if (!this.isDistRelPath(ev.file_path)) {
+        void this.triggerWriteOutputs()
+      }
     }
   }
 
@@ -303,8 +434,8 @@ export class DevServer {
     // We've temporarily disabled upserting manual edits from filesystem changes
     // because it can be edited by the browser
     if (relativeFilePath.includes("manual-edits.json")) return
-    // Skip files inside the .git directory
-    if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
+    // Skip files inside ignored directories or dist outputs when writing outputs
+    if (this.shouldIgnoreRelPath(relativeFilePath)) return
     this.autorouterPhaseReached = false
 
     const filePayload = this.createFileUploadPayload(
@@ -327,6 +458,7 @@ export class DevServer {
       initiator: "filesystem_change",
       filePayload,
     })
+    void this.triggerWriteOutputs()
   }
 
   /**
@@ -373,7 +505,7 @@ export class DevServer {
   async handleFileRemovedFromFilesystem(absoluteFilePath: string) {
     const relativeFilePath = path.relative(this.projectDir, absoluteFilePath)
 
-    if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
+    if (this.shouldIgnoreRelPath(relativeFilePath)) return
     this.autorouterPhaseReached = false
 
     // Check if the path is empty or just whitespace
@@ -425,14 +557,15 @@ export class DevServer {
 
     debug(`Successfully deleted file ${relativeFilePath} from server`)
     this.syncedContents.delete(relativeFilePath)
+    void this.triggerWriteOutputs()
   }
   async handleFileRename(oldPath: string, newPath: string) {
     const oldRelativePath = path.relative(this.projectDir, oldPath)
     const newRelativePath = path.relative(this.projectDir, newPath)
 
     if (
-      shouldIgnorePath(oldRelativePath, this.ignoredFiles) ||
-      shouldIgnorePath(newRelativePath, this.ignoredFiles)
+      this.shouldIgnoreRelPath(oldRelativePath) ||
+      this.shouldIgnoreRelPath(newRelativePath)
     )
       return
     // First delete the old file from the file server
@@ -445,6 +578,7 @@ export class DevServer {
       initiator: "filesystem_change",
       filePayload,
     })
+    void this.triggerWriteOutputs()
 
     debug(`File renamed from ${oldRelativePath} to ${newRelativePath}`)
   }
@@ -458,6 +592,9 @@ export class DevServer {
 
     for (const filePath of filePaths) {
       const relativeFilePath = path.relative(this.projectDir, filePath)
+      if (this.writeOutputs && this.isDistRelPath(relativeFilePath)) {
+        continue
+      }
       const filePayload = this.createFileUploadPayload(
         filePath,
         relativeFilePath,
@@ -660,9 +797,13 @@ export class DevServer {
     })
   }
   async stop() {
+    this.stopped = true
+    this.writeOutputsQueued = false
     this.eventsWatcher?.stop()
     await this.filesystemWatcher?.close()
     await this.fileSync.stop()
+    this.activeBuildProcess?.kill()
+    await this.currentWriteOutputsPromise
     this.httpServer?.close()
   }
 
