@@ -149,7 +149,7 @@ test(
 
     expect(exitCode).toBe(1)
     expect(stderr.trim()).toMatchInlineSnapshot(
-      `"Choose the manufacturer to quote with: --circuithub. For an offline JLCPCB estimate, use \`tsci quote estimate\`."`,
+      `"Choose the manufacturer to quote with: --circuithub. For an offline estimate (JLCPCB, or CircuitHub with --circuithub), use \`tsci quote estimate\`."`,
     )
 
     const invalidQuantity = await runCommand(
