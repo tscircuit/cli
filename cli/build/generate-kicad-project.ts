@@ -52,9 +52,14 @@ export const generateKicadProject = async ({
     throw new Error(`Missing root KiCad schematic: ${schematicFileName}`)
   }
 
+  const pcbOptions = {
+    includeBuiltin3dModels: true,
+    rewriteUserModelPaths: true,
+    projectName: sanitizedProjectName,
+  }
   const pcbConverter = new CircuitJsonToKicadPcbConverter(
     circuitJson as AnyCircuitElement[],
-    { includeBuiltin3dModels: true, projectName: sanitizedProjectName },
+    pcbOptions,
   )
   pcbConverter.runUntilFinished()
   const pcbContent = pcbConverter.getOutputString()
