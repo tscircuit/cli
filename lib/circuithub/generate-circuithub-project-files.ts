@@ -32,6 +32,7 @@ export const generateCircuithubProjectFiles = ({
   const schConverter = new CircuitJsonToKicadSchConverter(elements)
   schConverter.runUntilFinished()
   const pcbConverter = new CircuitJsonToKicadPcbConverter(elements, {
+    includeBuiltin3dModels: false,
     projectName,
   })
   pcbConverter.runUntilFinished()

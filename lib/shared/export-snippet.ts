@@ -426,10 +426,15 @@ export const exportSnippet = async ({
     case "kicad_zip": {
       const schConverter = new CircuitJsonToKicadSchConverter(circuitJson)
       schConverter.runUntilFinished()
-      const pcbConverter = new CircuitJsonToKicadPcbConverter(circuitJson, {
+      const pcbOptions = {
         includeBuiltin3dModels: true,
+        rewriteUserModelPaths: true,
         projectName: outputBaseName,
-      })
+      }
+      const pcbConverter = new CircuitJsonToKicadPcbConverter(
+        circuitJson,
+        pcbOptions,
+      )
       pcbConverter.runUntilFinished()
       const proConverter = new CircuitJsonToKicadProConverter(circuitJson, {
         projectName: outputBaseName,
