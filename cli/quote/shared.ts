@@ -61,18 +61,18 @@ export const addQuoteOptions = (command: Command) =>
     )
     .option(
       "--assembled <count>",
-      "Number of PCBs to assemble, at most --quantity (default: 2, or --quantity if lower)",
+      "JLCPCB: number of PCBs to assemble, at most --quantity (default: 2, or --quantity if lower)",
       parsePositiveInteger("Assembled boards"),
     )
     .option(
       "--pcba <type>",
-      "PCB assembly service: auto (Economic when the board allows it), economic or standard",
+      "JLCPCB: assembly service, auto (Economic when the board allows it), economic or standard",
       parseChoice<PcbaType>("PCBA type", ["auto", "economic", "standard"]),
       "auto",
     )
     .option(
       "--finish <finish>",
-      "Surface finish: hasl_lead_free, hasl_leaded or enig",
+      "JLCPCB: surface finish, hasl_lead_free, hasl_leaded or enig",
       parseChoice<SurfaceFinish>("Surface finish", [
         "hasl_lead_free",
         "hasl_leaded",
@@ -82,18 +82,18 @@ export const addQuoteOptions = (command: Command) =>
     )
     .option(
       "--carrier <carrier>",
-      "Shipping carrier for the grand total: dhl or ups",
+      "JLCPCB: shipping carrier for the grand total, dhl or ups",
       parseChoice<ShippingCarrier>("Carrier", ["dhl", "ups"]),
       "dhl",
     )
     .option(
       "--shipping-cost <usd>",
-      "Exact shipping cost from JLCPCB's checkout (estimated if omitted)",
+      "JLCPCB: exact shipping cost from JLCPCB's checkout (estimated if omitted)",
       parseNonNegativeNumber("Shipping cost"),
     )
     .option(
       "--weight <kg>",
-      "Order weight from JLCPCB's quote page (estimated if omitted)",
+      "JLCPCB: order weight from JLCPCB's quote page (estimated if omitted)",
       parseNonNegativeNumber("Weight"),
     )
     .option("--json", "Output the quote as JSON")
