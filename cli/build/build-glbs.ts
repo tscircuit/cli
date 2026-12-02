@@ -60,7 +60,9 @@ export const buildGlbs = async ({
 
     try {
       console.log(`${prefix}Converting circuit to GLB...`)
-      const circuitJsonWithFileUrls = convertModelUrlsToFileUrls(circuitJson)
+      const circuitJsonWithFileUrls = convertModelUrlsToFileUrls(circuitJson, {
+        baseDirs: [path.dirname(build.sourcePath), outputDir],
+      })
       const glbBuffer = await convertCircuitJsonToGltf(
         circuitJsonWithFileUrls,
         getCircuitJsonToGltfOptions({ format: "glb" }),

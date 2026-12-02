@@ -99,8 +99,12 @@ export const writeSimulationSvgAssetsFromCircuitJson = (
 export const writeGlbFromCircuitJson = async (
   circuitJson: AnyCircuitElement[],
   glbOutputPath: string,
+  options?: { baseDirs?: string[] },
 ) => {
-  const circuitJsonWithFileUrls = convertModelUrlsToFileUrls(circuitJson)
+  const circuitJsonWithFileUrls = convertModelUrlsToFileUrls(
+    circuitJson,
+    options,
+  )
   const glbBuffer = await convertCircuitJsonToGltf(
     circuitJsonWithFileUrls,
     getCircuitJsonToGltfOptions({ format: "glb" }),
@@ -132,9 +136,10 @@ export const writeImageAssetsFromCircuitJson = async (
     outputDir: string
     imageFormats: BuildImageFormatSelection
     pcbSnapshotSettings?: PcbSnapshotSettings
+    baseDirs?: string[]
   },
 ) => {
-  const { outputDir, imageFormats, pcbSnapshotSettings } = options
+  const { outputDir, imageFormats, pcbSnapshotSettings, baseDirs } = options
   fs.mkdirSync(outputDir, { recursive: true })
   const hasSchematic = circuitJson.some((e) => e.type.startsWith("schematic_"))
   if (!hasSchematic) {
@@ -182,7 +187,7 @@ export const writeImageAssetsFromCircuitJson = async (
   )
 
   if (imageFormats.threeDPngs) {
-    const pngBuffer = await render3dThumbnail(circuitJson)
+    const pngBuffer = await render3dThumbnail(circuitJson, { baseDirs })
 
     fs.writeFileSync(path.join(outputDir, "3d.png"), Buffer.from(pngBuffer))
   }

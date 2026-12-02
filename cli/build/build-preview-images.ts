@@ -154,7 +154,9 @@ const generatePreviewAssets = async ({
 
     try {
       console.log(`${prefix}Generating 3D PNG...`)
-      const pngBuffer = await render3dThumbnail(circuitJson)
+      const pngBuffer = await render3dThumbnail(circuitJson, {
+        baseDirs: [path.dirname(build.sourcePath), outputDir],
+      })
       fs.writeFileSync(outputPath, Buffer.from(pngBuffer))
       console.log(`${prefix}Written 3d.png`)
     } catch (error) {

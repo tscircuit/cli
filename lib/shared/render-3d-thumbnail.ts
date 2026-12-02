@@ -4,13 +4,19 @@ import {
   getDefaultCameraForCircuitJson,
 } from "circuit-json-to-3d-png"
 import { renderGLTFToPNGFromGLB } from "poppygl"
+import { convertModelUrlsToFileUrls } from "../../cli/build/convert-model-urls-to-file-urls"
 
 export const render3dThumbnail = async (
   circuitJson: AnyCircuitElement[],
+  options?: { baseDirs?: string[] },
 ): Promise<Uint8Array> => {
+  const normalizedCircuitJson = convertModelUrlsToFileUrls(
+    circuitJson,
+    options,
+  ) as AnyCircuitElement[]
   const [glb, camera] = await Promise.all([
-    convertCircuitJsonTo3dGlb(circuitJson),
-    getDefaultCameraForCircuitJson(circuitJson),
+    convertCircuitJsonTo3dGlb(normalizedCircuitJson),
+    getDefaultCameraForCircuitJson(normalizedCircuitJson),
   ])
 
   // The wrapper's PNG renderer does not forward the realistic option.
