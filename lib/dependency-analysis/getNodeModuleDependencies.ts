@@ -23,11 +23,19 @@ function getAllDependencyPackages(projectDir: string): Set<string> {
     const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf-8"))
     const deps = packageJson.dependencies || {}
     const devDeps = packageJson.devDependencies || {}
+    const peerDeps = packageJson.peerDependencies || {}
+    const optionalDeps = packageJson.optionalDependencies || {}
 
     for (const packageName of Object.keys(deps)) {
       allPackages.add(packageName)
     }
     for (const packageName of Object.keys(devDeps)) {
+      allPackages.add(packageName)
+    }
+    for (const packageName of Object.keys(peerDeps)) {
+      allPackages.add(packageName)
+    }
+    for (const packageName of Object.keys(optionalDeps)) {
       allPackages.add(packageName)
     }
   } catch (error) {
@@ -181,26 +189,106 @@ export function resolveNodeModuleImport({
     : null
   const resolvedFiles: string[] = []
 
-  // If importing a subpath (e.g., "react/jsx-runtime" or "kicad-libraries/footprints/file.kicad_mod")
-  // This should work even without a package.json
+  // Helper to recursively extract runtime target paths from package.json "exports" entries
+  const extractExportTargets = (value: unknown): string[] => {
+    if (typeof value === "string") return [value]
+    if (Array.isArray(value)) {
+      return value.flatMap((item) => extractExportTargets(item))
+    }
+    if (value && typeof value === "object") {
+      const record = value as Record<string, unknown>
+      const orderedKeys = [
+        "import",
+        "browser",
+        "module",
+        "default",
+        "require",
+        ...Object.keys(record).filter(
+          (key) =>
+            ![
+              "types",
+              "typings",
+              "import",
+              "browser",
+              "module",
+              "default",
+              "require",
+            ].includes(key),
+        ),
+      ]
+      const targets: string[] = []
+      for (const key of orderedKeys) {
+        if (key === "types" || key === "typings") continue
+        if (key in record) {
+          targets.push(...extractExportTargets(record[key]))
+        }
+      }
+      return targets
+    }
+    return []
+  }
+
+  // If importing a subpath (e.g., "react/jsx-runtime" or "@tscircuit/eval/worker")
+  // Check package.json "exports" subpath mappings first, then fall back to direct file paths
   if (importPath !== packageName) {
     const subpath = importPath.slice(packageName.length + 1)
-    const possiblePaths = [
-      path.join(packageDir, subpath),
-      path.join(packageDir, `${subpath}.js`),
-      path.join(packageDir, `${subpath}.mjs`),
-      path.join(packageDir, `${subpath}.ts`),
-      path.join(packageDir, `${subpath}.tsx`),
-      path.join(packageDir, subpath, "index.js"),
-      path.join(packageDir, subpath, "index.mjs"),
-      path.join(packageDir, subpath, "index.ts"),
-      path.join(packageDir, subpath, "index.tsx"),
-    ]
+    if (
+      hasPackageJson &&
+      packageJson.exports &&
+      typeof packageJson.exports === "object" &&
+      !Array.isArray(packageJson.exports)
+    ) {
+      const exportsMap = packageJson.exports as Record<string, unknown>
+      const subpathKey = `./${subpath}`
+      const mappedTargets: string[] = []
+      if (subpathKey in exportsMap) {
+        mappedTargets.push(...extractExportTargets(exportsMap[subpathKey]))
+      } else {
+        for (const [pattern, targetValue] of Object.entries(exportsMap)) {
+          if (!pattern.startsWith("./") || !pattern.includes("*")) continue
+          const [prefix, suffix = ""] = pattern.split("*")
+          if (
+            subpathKey.startsWith(prefix) &&
+            subpathKey.endsWith(suffix) &&
+            subpathKey.length >= prefix.length + suffix.length
+          ) {
+            const wildcardMatch = subpathKey.slice(
+              prefix.length,
+              subpathKey.length - suffix.length,
+            )
+            for (const rawTarget of extractExportTargets(targetValue)) {
+              mappedTargets.push(rawTarget.replace(/\*/g, wildcardMatch))
+            }
+          }
+        }
+      }
+      for (const relTarget of mappedTargets) {
+        const fullTarget = path.join(packageDir, relTarget)
+        if (fs.existsSync(fullTarget) && fs.statSync(fullTarget).isFile()) {
+          resolvedFiles.push(fullTarget)
+          break
+        }
+      }
+    }
 
-    for (const p of possiblePaths) {
-      if (fs.existsSync(p) && fs.statSync(p).isFile()) {
-        resolvedFiles.push(p)
-        break
+    if (resolvedFiles.length === 0) {
+      const possiblePaths = [
+        path.join(packageDir, subpath),
+        path.join(packageDir, `${subpath}.js`),
+        path.join(packageDir, `${subpath}.mjs`),
+        path.join(packageDir, `${subpath}.ts`),
+        path.join(packageDir, `${subpath}.tsx`),
+        path.join(packageDir, subpath, "index.js"),
+        path.join(packageDir, subpath, "index.mjs"),
+        path.join(packageDir, subpath, "index.ts"),
+        path.join(packageDir, subpath, "index.tsx"),
+      ]
+
+      for (const p of possiblePaths) {
+        if (fs.existsSync(p) && fs.statSync(p).isFile()) {
+          resolvedFiles.push(p)
+          break
+        }
       }
     }
   }
@@ -211,34 +299,28 @@ export function resolveNodeModuleImport({
     return resolvedFiles
   }
 
-  // Helper to resolve potentially nested export values
-  // exports["."].import can be a string or an object like { types: "...", default: "..." }
-  const resolveExportValue = (value: unknown): string | undefined => {
-    if (typeof value === "string") return value
-    if (value && typeof value === "object" && "default" in value) {
-      const defaultVal = (value as Record<string, unknown>).default
-      if (typeof defaultVal === "string") return defaultVal
-      // Handle double-nested: { default: { types: "...", default: "..." } }
-      if (
-        defaultVal &&
-        typeof defaultVal === "object" &&
-        "default" in defaultVal
-      ) {
-        const nestedDefault = (defaultVal as Record<string, unknown>).default
-        if (typeof nestedDefault === "string") return nestedDefault
-      }
-    }
-    return undefined
-  }
+  const rootExports =
+    typeof packageJson.exports === "string" ||
+    Array.isArray(packageJson.exports)
+      ? extractExportTargets(packageJson.exports)
+      : packageJson.exports && typeof packageJson.exports === "object"
+        ? "." in packageJson.exports
+          ? extractExportTargets(
+              (packageJson.exports as Record<string, unknown>)["."],
+            )
+          : Object.keys(packageJson.exports).some((key) => key.startsWith("."))
+            ? []
+            : extractExportTargets(packageJson.exports)
+        : []
 
   // Main entry points from package.json
-  const entryPoints = [
-    packageJson.main,
-    packageJson.module,
-    resolveExportValue(packageJson.exports?.["."]?.default),
-    resolveExportValue(packageJson.exports?.["."]?.import),
-    resolveExportValue(packageJson.exports?.["."]?.require),
-  ].filter((entry): entry is string => typeof entry === "string")
+  const entryPoints = Array.from(
+    new Set(
+      [packageJson.main, packageJson.module, ...rootExports].filter(
+        (entry): entry is string => typeof entry === "string",
+      ),
+    ),
+  )
 
   for (const entry of entryPoints) {
     const entryPath = path.join(packageDir, entry)
@@ -493,16 +575,16 @@ export function getAllNodeModuleFilePaths(
 ): string[] {
   const allDependencyPackages = getAllDependencyPackages(projectDir)
 
-  // Early return if no dependencies are defined
-  if (allDependencyPackages.size === 0) {
-    return []
-  }
-
-  // Collect all node_modules dependencies from the entry file
+  // Collect all node_modules dependencies from the entry file (including transitive
+  // or hoisted packages imported by tscircuit.config.ts even when package.json is minimal)
   const dependencies = collectAllNodeModuleDependencies(
     entryFilePath,
     projectDir,
   )
+
+  if (allDependencyPackages.size === 0 && dependencies.size === 0) {
+    return []
+  }
 
   // Ensure all direct dependencies are included even if not imported
   for (const packageName of allDependencyPackages) {
