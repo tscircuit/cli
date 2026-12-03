@@ -13,10 +13,22 @@ export const registerAuthLogin = (program: Command) => {
     const sessionToken = getSessionToken()
     const tscircuitHandle = cliConfig.get("tscircuitHandle")
     if (sessionToken) {
-      const account = await fetchAccount()
+      const savedHandle = process.env.TSCIRCUIT_TOKEN
+        ? undefined
+        : tscircuitHandle?.trim() || undefined
+      const account = savedHandle ? null : await fetchAccount({ sessionToken })
+      const resolvedHandle =
+        savedHandle ||
+        account?.tscircuit_handle?.trim() ||
+        account?.account_id?.trim()
+      const accountDisplay = savedHandle
+        ? kleur.bold(`@${savedHandle}`)
+        : resolvedHandle
+          ? kleur.underline(`@${resolvedHandle}`)
+          : null
       console.log(
         kleur.yellow(
-          `Already logged in as ${tscircuitHandle ? kleur.bold(`@${tscircuitHandle}`) : kleur.underline(`@${account?.tscircuit_handle ?? account?.account_id}`)}! Use ${kleur.cyan("tsci logout")} to switch accounts.`,
+          `${accountDisplay ? `Already logged in as ${accountDisplay}` : "Already logged in"}! Use ${kleur.cyan("tsci logout")} to switch accounts.`,
         ),
       )
       return
