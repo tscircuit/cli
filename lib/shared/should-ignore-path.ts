@@ -28,7 +28,9 @@ export const shouldIgnorePath = (
 ): boolean => {
   const extraPatterns = configIgnored.map(normalizeIgnorePattern)
   return (
-    micromatch([relativePath], [...DEFAULT_IGNORED_PATTERNS, ...extraPatterns])
-      .length > 0
+    micromatch(
+      [relativePath.replaceAll("\\", "/")],
+      [...DEFAULT_IGNORED_PATTERNS, ...extraPatterns],
+    ).length > 0
   )
 }

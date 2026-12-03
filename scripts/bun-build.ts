@@ -1,5 +1,5 @@
-import { basename } from "node:path"
 import { cp } from "node:fs/promises"
+import { basename } from "node:path"
 import { fileURLToPath } from "node:url"
 // @ts-ignore
 import tscircuitPackageJson from "tscircuit/package.json"
@@ -22,6 +22,7 @@ const result = await Bun.build({
     "./cli/main.ts",
     "./cli/build/build.worker.ts",
     "./cli/snapshot/snapshot.worker.ts",
+    "./lib/dev/dev-output-writer.worker.ts",
     "./lib/index.ts",
   ],
   target: "node",
@@ -77,5 +78,3 @@ for (const output of outputs) {
     `${basename(output.path)} ${(output.size / 1024 / 1024).toFixed(2)} MB`,
   )
 }
-
-export {}
