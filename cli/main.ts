@@ -40,6 +40,7 @@ import { registerInspectFootprint } from "./inspect/footprint/register"
 import { registerInspect } from "./inspect/register"
 import { registerInstall } from "./install/register"
 import { registerPush } from "./push/register"
+import { registerPowerDesigner } from "./power-designer/register"
 import { registerQuoteCreate } from "./quote/create/register"
 import { registerQuoteEstimate } from "./quote/estimate/register"
 import { registerQuoteRefresh } from "./quote/refresh/register"
@@ -71,6 +72,7 @@ registerInit(program)
 registerDev(program)
 registerClone(program)
 registerPush(program)
+registerPowerDesigner(program)
 
 registerAuth(program)
 registerAuthAddProvider(program)
