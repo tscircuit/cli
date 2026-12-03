@@ -1,5 +1,5 @@
-import { z } from "zod"
-import { powerReferenceMetadataSchema, type PowerReference } from "./schema"
+import type { Package, PackageFile } from "@tscircuit/fake-snippets/schema"
+import { readPackagePowerMetadata } from "./read-package-power-metadata"
 
 export type RegistryRequest = (request: {
   route: string
@@ -7,30 +7,11 @@ export type RegistryRequest = (request: {
   body?: { query: string }
 }) => Promise<unknown>
 
-const packageName = z.string().regex(/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.-]+$/)
-const searchResponse = z.object({
-  packages: z.array(
-    z.object({
-      name: packageName,
-      last_built_release_id: z.string().uuid().nullish(),
-      is_public: z.boolean(),
-      is_private: z.boolean().nullish(),
-      is_unlisted: z.boolean().nullish(),
-    }),
-  ),
-})
-const referencesResponse = z.object({
-  reference_designs: z.array(
-    z.object({ name: packageName, package_release_id: z.string().uuid() }),
-  ),
-})
-const fileResponse = z.object({
-  package_file: z.object({ content_text: z.string() }),
-})
 type ChipName = string
+type PackageName = string
 type ReferenceListings = Map<
   ChipName,
-  Promise<z.infer<typeof referencesResponse>>
+  Promise<{ name: string; package_release_id: string }[]>
 >
 
 function getReferences(
@@ -42,28 +23,33 @@ function getReferences(
     listing = request({
       route: "datasheets/list_reference_designs",
       searchParams: { chip_name: chipName },
-    }).then((response) => referencesResponse.parse(response))
+    }).then(
+      (response) =>
+        (
+          response as {
+            reference_designs: { name: string; package_release_id: string }[]
+          }
+        ).reference_designs,
+    )
     listings.set(chipName, listing)
   }
   return listing
 }
 
 async function readMetadata(
-  { releaseId }: { releaseId: string },
+  { package_release_id }: { package_release_id: string },
   request: RegistryRequest,
 ) {
-  const response = fileResponse.parse(
-    await request({
-      route: "package_files/get",
-      searchParams: {
-        package_release_id: releaseId,
-        file_path: "dist/power-reference.json",
-      },
-    }),
-  )
-  return powerReferenceMetadataSchema.parse(
-    JSON.parse(response.package_file.content_text),
-  )
+  const response = (await request({
+    route: "package_files/get",
+    searchParams: {
+      package_release_id,
+      file_path: "dist/power-reference.json",
+    },
+  })) as { package_file: PackageFile }
+  if (typeof response.package_file.content_text !== "string")
+    throw new Error("Missing published package metadata")
+  return readPackagePowerMetadata(response.package_file.content_text)
 }
 
 /** Discover through registry search, then verify the existing public reference association.
@@ -80,19 +66,22 @@ export async function discoverPowerReferences({
   query?: string
   chip?: string
   isNotFound: (error: unknown) => boolean
-}): Promise<PowerReference[]> {
+}) {
   if (!query.trim()) throw new Error("Registry search query must not be empty")
   const listings: ReferenceListings = new Map()
   const candidates = chip
-    ? (
-        await getReferences({ chipName: chip, listings }, request)
-      ).reference_designs.map((reference) => ({
-        name: reference.name,
-        releaseId: reference.package_release_id,
-      }))
-    : searchResponse
-        .parse(await request({ route: "packages/search", body: { query } }))
-        .packages.filter(
+    ? (await getReferences({ chipName: chip, listings }, request)).map(
+        (reference) => ({
+          name: reference.name,
+          package_release_id: reference.package_release_id,
+        }),
+      )
+    : (
+        (await request({ route: "packages/search", body: { query } })) as {
+          packages: Package[]
+        }
+      ).packages
+        .filter(
           (pkg) =>
             pkg.is_public &&
             !pkg.is_private &&
@@ -101,10 +90,14 @@ export async function discoverPowerReferences({
         )
         .map((pkg) => ({
           name: pkg.name,
-          releaseId: pkg.last_built_release_id!,
+          package_release_id: pkg.last_built_release_id!,
         }))
-  const discovered: PowerReference[] = []
-  const unique = [...new Map(candidates.map((pkg) => [pkg.name, pkg])).values()]
+  const discovered = []
+  const unique = [
+    ...new Map<PackageName, (typeof candidates)[number]>(
+      candidates.map((pkg) => [pkg.name, pkg]),
+    ).values(),
+  ]
   for (let offset = 0; offset < unique.length; offset += 4) {
     const references = await Promise.all(
       unique.slice(offset, offset + 4).map(async (candidate) => {
@@ -117,19 +110,17 @@ export async function discoverPowerReferences({
         }
         const registered = (
           await getReferences({ chipName: metadata.chip, listings }, request)
-        ).reference_designs.find(
-          (reference) => reference.name === candidate.name,
-        )
+        ).find((reference) => reference.name === candidate.name)
         if (!registered) return null
-        if (registered.package_release_id !== candidate.releaseId)
+        if (registered.package_release_id !== candidate.package_release_id)
           metadata = await readMetadata(
-            { releaseId: registered.package_release_id },
+            { package_release_id: registered.package_release_id },
             request,
           )
         return {
           ...metadata,
           name: registered.name,
-          releaseId: registered.package_release_id,
+          package_release_id: registered.package_release_id,
         }
       }),
     )

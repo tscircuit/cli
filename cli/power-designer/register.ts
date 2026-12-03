@@ -2,7 +2,7 @@ import type { Command } from "commander"
 import { getRegistryApiKy } from "lib/registry-api/get-ky"
 import { discoverPowerReferences } from "lib/power-designer/discover"
 import { matchPowerReferences } from "lib/power-designer/match"
-import { powerRequirementsSchema } from "lib/power-designer/schema"
+import { validatePowerRequirements } from "lib/power-designer/power-requirements"
 
 export function registerPowerDesigner(program: Command) {
   program
@@ -32,12 +32,14 @@ export function registerPowerDesigner(program: Command) {
       }) => {
         let invalidRequirements = true
         try {
-          const requirements = powerRequirementsSchema.parse({
+          const requirements = {
             inputMinVolts: Number(options.vinMin),
             inputMaxVolts: Number(options.vinMax),
             outputVolts: Number(options.vout),
             maxLoadAmps: Number(options.load),
-          })
+          }
+          const error = validatePowerRequirements(requirements)
+          if (error) throw new Error(error)
           invalidRequirements = false
           const ky = getRegistryApiKy()
           const signal = AbortSignal.timeout(30_000)
