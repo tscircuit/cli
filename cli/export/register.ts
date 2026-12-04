@@ -23,6 +23,21 @@ import {
   type ExplosionVideoOptions,
 } from "lib/shared/explosion-video-options"
 
+export const getSpiceCsvOutputPath = (outputSpicePath: string): string => {
+  if (/\.spice\.cir$/i.test(outputSpicePath)) {
+    return outputSpicePath.replace(/\.spice\.cir$/i, ".csv")
+  }
+
+  const ext = path.extname(outputSpicePath)
+  if (ext.toLowerCase() === ".csv") {
+    return `${outputSpicePath.slice(0, -ext.length)}.sim.csv`
+  }
+
+  return ext
+    ? `${outputSpicePath.slice(0, -ext.length)}.csv`
+    : `${outputSpicePath}.csv`
+}
+
 export const registerExport = (program: Command) => {
   addPcbXRayOptions(program.command("export"))
     .description("Export tscircuit code to various formats")
@@ -143,10 +158,7 @@ export const registerExport = (program: Command) => {
 
             const csvContent = resultToCsv(result)
 
-            const outputCsvPath = outputSpicePath.replace(
-              /\.spice\.cir$/,
-              ".csv",
-            )
+            const outputCsvPath = getSpiceCsvOutputPath(outputSpicePath)
 
             await fs.writeFile(outputCsvPath, csvContent)
             console.log(
