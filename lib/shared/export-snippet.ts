@@ -534,10 +534,12 @@ export const exportSnippet = async ({
       outputContent = JSON.stringify(circuitJson, null, 2)
   }
   if (writeFile) {
-    await writeFileAsync(outputDestination, outputContent).catch((err) => {
+    try {
+      await writeFileAsync(outputDestination, outputContent)
+    } catch (err) {
       onError(`Error writing file: ${err}`)
       return onExit(1)
-    })
+    }
   }
 
   onSuccess({
