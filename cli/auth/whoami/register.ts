@@ -1,6 +1,6 @@
 import type { Command } from "commander"
 import { cliConfig, getSessionToken } from "lib/cli-config"
-import { fetchAccount } from "lib/registry-api/fetch-account"
+import { fetchAccountResult } from "lib/registry-api/fetch-account"
 import kleur from "kleur"
 
 const formatDate = (date: string | undefined): string | null => {
@@ -25,20 +25,45 @@ export const registerAuthWhoami = (program: Command) => {
         return
       }
 
-      const account = await fetchAccount()
+      const usingEnvToken = Boolean(process.env.TSCIRCUIT_TOKEN)
+      const accountResult = await fetchAccountResult()
+
+      if (accountResult.status === "error") {
+        const errorMessage =
+          accountResult.error instanceof Error
+            ? accountResult.error.message
+            : String(accountResult.error)
+        console.error(
+          kleur.red(`Could not fetch account details: ${errorMessage}`),
+        )
+        process.exitCode = 1
+        return
+      }
+
+      const account =
+        accountResult.status === "ok" ? accountResult.account : null
+      const cachedAccountId = usingEnvToken
+        ? undefined
+        : cliConfig.get("accountId")
+      const cachedSessionId = usingEnvToken
+        ? undefined
+        : cliConfig.get("sessionId")
+      const cachedHandle = usingEnvToken
+        ? undefined
+        : cliConfig.get("tscircuitHandle")
 
       console.log(kleur.bold().green("\nLogged in user:\n"))
       console.log(
-        `  ${kleur.cyan("TscHandle:")}    @${kleur.white(account?.tscircuit_handle ?? kleur.dim("(not set)"))}`,
+        `  ${kleur.cyan("TscHandle:")}    @${kleur.white((account ? account.tscircuit_handle : cachedHandle) ?? kleur.dim("(not set)"))}`,
       )
       console.log(
-        `  ${kleur.cyan("Account ID:")}   ${kleur.white(account?.account_id ?? cliConfig.get("accountId") ?? kleur.dim("(unknown)"))}`,
+        `  ${kleur.cyan("Account ID:")}   ${kleur.white(account?.account_id ?? cachedAccountId ?? kleur.dim("(unknown)"))}`,
       )
       console.log(
         `  ${kleur.cyan("Email:")}        ${kleur.white(account?.email ?? kleur.dim("(unknown)"))}`,
       )
       console.log(
-        `  ${kleur.cyan("Session ID:")}   ${kleur.white(cliConfig.get("sessionId") ?? kleur.dim("(unknown)"))}`,
+        `  ${kleur.cyan("Session ID:")}   ${kleur.white(cachedSessionId ?? kleur.dim("(unknown)"))}`,
       )
       console.log(
         `  ${kleur.cyan("Personal Org:")} ${kleur.white(account?.personal_org_id ?? kleur.dim("(unknown)"))}`,
