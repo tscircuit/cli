@@ -19,9 +19,10 @@ import {
   resolveAndLoadKicad3dModelFiles,
 } from "circuit-json-to-kicad"
 import {
-  convertCircuitJsonToPickAndPlaceCsv,
+  convertCircuitJsonToPickAndPlaceRows,
   populatePartOrientationMetadata,
-} from "circuit-json-to-pnp-csv"
+} from "@tscircuit/circuit-json-util"
+import { convertPickAndPlaceRowsToCsv } from "circuit-json-to-pnp-csv"
 import { convertCircuitJsonToReadableNetlist } from "circuit-json-to-readable-netlist"
 import { circuitJsonToStep } from "circuit-json-to-step"
 import { convertCircuitJsonToAssemblyStepFiles } from "./convert-circuit-json-to-assembly-step-files"
@@ -465,10 +466,11 @@ export const exportSnippet = async ({
           ...getPlatformConfigWithCliDefaults(platformConfig, { projectDir }),
           supplier: "jlcpcb",
         })
-        pnpCsv = convertCircuitJsonToPickAndPlaceCsv(prepared, {
+        const rows = convertCircuitJsonToPickAndPlaceRows(prepared, {
           supplier: "jlcpcb",
           onRotationWarning: ({ message }) => console.warn(message),
         })
+        pnpCsv = convertPickAndPlaceRowsToCsv(rows)
       } catch (error) {
         onError(
           `Error preparing JLCPCB placement: ${error instanceof Error ? error.message : String(error)}`,
