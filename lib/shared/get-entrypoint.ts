@@ -22,10 +22,27 @@ const ALLOWED_ENTRYPOINT_NAMES = Object.freeze([
 const MAX_SEARCH_DEPTH = 3
 const MAX_RESULTS = 100
 
-const isValidDirectory = (dirPath: string, projectDir: string): boolean => {
-  const resolvedDir = path.resolve(dirPath)
+const isWithinProjectDir = (
+  targetPath: string,
+  projectDir: string,
+): boolean => {
+  const resolvedTarget = path.resolve(targetPath)
   const resolvedProject = path.resolve(projectDir)
-  return resolvedDir.startsWith(resolvedProject) && !resolvedDir.includes("..")
+  const relative = path.relative(resolvedProject, resolvedTarget)
+  return (
+    relative === "" ||
+    (relative !== ".." &&
+      !relative.startsWith(`..${path.sep}`) &&
+      !path.isAbsolute(relative))
+  )
+}
+
+const isExistingFile = (filePath: string): boolean => {
+  try {
+    return fs.statSync(filePath).isFile()
+  } catch {
+    return false
+  }
 }
 
 const findEntrypointsRecursively = (
@@ -34,7 +51,7 @@ const findEntrypointsRecursively = (
   maxDepth: number = MAX_SEARCH_DEPTH,
   fileNames: readonly string[] = ALLOWED_ENTRYPOINT_NAMES,
 ): string[] => {
-  if (maxDepth <= 0 || !isValidDirectory(dir, projectDir)) {
+  if (maxDepth <= 0 || !isWithinProjectDir(dir, projectDir)) {
     return []
   }
 
@@ -48,7 +65,7 @@ const findEntrypointsRecursively = (
 
       if (entry.isFile() && fileNames.includes(entry.name)) {
         const filePath = path.resolve(dir, entry.name)
-        if (isValidDirectory(filePath, projectDir)) {
+        if (isWithinProjectDir(filePath, projectDir)) {
           results.push(filePath)
         }
       }
@@ -63,7 +80,7 @@ const findEntrypointsRecursively = (
         entry.name !== "node_modules"
       ) {
         const subdirPath = path.resolve(dir, entry.name)
-        if (isValidDirectory(subdirPath, projectDir)) {
+        if (isWithinProjectDir(subdirPath, projectDir)) {
           results.push(
             ...findEntrypointsRecursively(
               subdirPath,
@@ -96,15 +113,11 @@ const validateFilePath = (
 ): string | null => {
   const absolutePath = path.resolve(projectDir, filePath)
 
-  if (!absolutePath.startsWith(path.resolve(projectDir))) {
+  if (!isWithinProjectDir(absolutePath, projectDir)) {
     return null
   }
 
-  if (absolutePath.includes("..")) {
-    return null
-  }
-
-  return fs.existsSync(absolutePath) ? absolutePath : null
+  return isExistingFile(absolutePath) ? absolutePath : null
 }
 
 export const getEntrypoint = async ({
@@ -166,8 +179,8 @@ export const getEntrypoint = async ({
 
     const existingCommonEntrypoints = commonLocations.filter(
       (entrypoint) =>
-        fs.existsSync(entrypoint) &&
-        isValidDirectory(entrypoint, validatedProjectDir),
+        isExistingFile(entrypoint) &&
+        isWithinProjectDir(entrypoint, validatedProjectDir),
     )
 
     if (existingCommonEntrypoints.length > 1) {
@@ -191,8 +204,8 @@ export const getEntrypoint = async ({
 
     for (const entrypoint of possibleEntrypoints) {
       if (
-        fs.existsSync(entrypoint) &&
-        isValidDirectory(entrypoint, validatedProjectDir)
+        isExistingFile(entrypoint) &&
+        isWithinProjectDir(entrypoint, validatedProjectDir)
       ) {
         const relativePath = path.relative(validatedProjectDir, entrypoint)
         onSuccess(`Detected entrypoint: '${relativePath}'`)
