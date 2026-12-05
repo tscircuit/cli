@@ -205,18 +205,23 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
     this.clearWorkerTimeout(threadWorker)
     void threadWorker.worker.terminate().catch(() => undefined)
 
-    threadWorker.worker = new Worker(this.options.workerEntrypointPath)
     threadWorker.busy = false
     threadWorker.currentJob = null
     threadWorker.currentJobStartedAt = null
     threadWorker.currentStatus = null
 
+    if (this.stopped || !this.workers.includes(threadWorker)) {
+      return
+    }
+
+    threadWorker.worker = new Worker(this.options.workerEntrypointPath)
     this.attachWorkerHandlers(threadWorker)
   }
 
   private finishJob(
     threadWorker: ThreadWorker<TJob, TResult>,
     action: (job: QueuedJob<TJob, TResult>) => void,
+    dequeueNext = true,
   ): void {
     const job = threadWorker.currentJob
     if (!job) {
@@ -229,7 +234,9 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
     threadWorker.currentStatus = null
     threadWorker.busy = false
     action(job)
-    this.processQueue()
+    if (dequeueNext) {
+      this.processQueue()
+    }
   }
 
   private attachWorkerHandlers(
@@ -266,13 +273,20 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
     })
 
     worker.on("error", (error) => {
-      if (threadWorker.worker !== worker) {
+      if (
+        threadWorker.worker !== worker ||
+        !this.workers.includes(threadWorker)
+      ) {
         return
       }
 
-      this.finishJob(threadWorker, (job) => {
-        job.reject(error as Error)
-      })
+      this.finishJob(
+        threadWorker,
+        (job) => {
+          job.reject(error as Error)
+        },
+        false,
+      )
 
       this.options.onLog?.([
         `Worker error: ${error instanceof Error ? error.message : String(error)}`,
@@ -283,14 +297,21 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
     })
 
     worker.on("exit", (code) => {
-      if (threadWorker.worker !== worker) {
+      if (
+        threadWorker.worker !== worker ||
+        !this.workers.includes(threadWorker)
+      ) {
         return
       }
 
-      if (code !== 0) {
-        this.finishJob(threadWorker, (job) => {
-          job.reject(new Error(`Worker exited with code ${code}`))
-        })
+      if (code !== 0 || threadWorker.currentJob !== null) {
+        this.finishJob(
+          threadWorker,
+          (job) => {
+            job.reject(new Error(`Worker exited with code ${code}`))
+          },
+          false,
+        )
 
         this.replaceWorker(threadWorker)
         this.processQueue()
@@ -350,13 +371,14 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
 
   async terminate(): Promise<void> {
     this.stopHeartbeat()
+    const workersToTerminate = this.workers
+    this.workers = []
+    this.initialized = false
     await Promise.all(
-      this.workers.map((worker) => {
+      workersToTerminate.map((worker) => {
         this.clearWorkerTimeout(worker)
         return worker.worker.terminate()
       }),
     )
-    this.workers = []
-    this.initialized = false
   }
 }
