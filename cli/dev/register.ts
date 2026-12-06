@@ -68,6 +68,10 @@ export const registerDev = (program: Command) => {
       "--autorouter-dump-srj [mode]",
       "Accepted for parity with build; dev SRJ downloads are handled in the browser runframe",
     )
+    .option(
+      "--write-outputs",
+      "Write built outputs (such as dist/<board>/circuit.json) on startup and file changes",
+    )
     .action(
       async (
         file: string,
@@ -80,6 +84,7 @@ export const registerDev = (program: Command) => {
           autorouterTimeout?: string
           autorouterDebugDir?: string
           autorouterDumpSrj?: string | boolean
+          writeOutputs?: boolean
         },
       ) => {
         let port = parseInt(options.port)
@@ -112,6 +117,7 @@ export const registerDev = (program: Command) => {
           autorouterDebug:
             options.autorouterDebug || autorouterPhase !== undefined,
           autorouterPhase,
+          writeOutputs: options.writeOutputs,
         })
 
         await server.start()
@@ -133,6 +139,14 @@ export const registerDev = (program: Command) => {
         if (options.kicadPcm) {
           console.log(
             `\n  ${kleur.bold("➜ Auto-updating KiCad PCM Server:")} ${kleur.underline(kleur.cyan(`http://localhost:${port}/pcm/repository.json`))}\n`,
+          )
+        }
+
+        if (options.writeOutputs) {
+          console.log(
+            kleur.gray(
+              "Writing built outputs to dist/ on startup and file changes...",
+            ),
           )
         }
 

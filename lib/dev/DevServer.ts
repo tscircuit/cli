@@ -21,6 +21,7 @@ import { shouldIgnorePath } from "lib/shared/should-ignore-path"
 import type { TypedKyInstance } from "typed-ky"
 import { getPackageFilePaths } from "./get-package-file-paths"
 import { CoalescedFileSync } from "./coalesced-file-sync"
+import { DevOutputWriter } from "./dev-output-writer"
 
 const debug = Debug("tscircuit:devserver")
 
@@ -102,6 +103,7 @@ export class DevServer {
   jscdnDir?: string
   autorouterDebug: boolean
   autorouterPhase?: string
+  writeOutputs: boolean
 
   /**
    * The HTTP server that hosts the file server and event bus. You can use
@@ -128,6 +130,7 @@ export class DevServer {
   private uploadedNodeModules: Set<string> = new Set()
   private autorouterPhaseReached = false
   private syncedContents = new Map<string, Buffer>()
+  private outputWriter?: DevOutputWriter
   private fileSync = new CoalescedFileSync(
     async (filePath) => {
       try {
@@ -150,6 +153,7 @@ export class DevServer {
     jscdnDir,
     autorouterDebug,
     autorouterPhase,
+    writeOutputs,
   }: {
     port: number
     componentFilePath: string
@@ -158,6 +162,7 @@ export class DevServer {
     jscdnDir?: string
     autorouterDebug?: boolean
     autorouterPhase?: string
+    writeOutputs?: boolean
   }) {
     this.port = port
     this.componentFilePath = componentFilePath
@@ -166,6 +171,12 @@ export class DevServer {
     this.jscdnDir = jscdnDir
     this.autorouterDebug = autorouterDebug ?? false
     this.autorouterPhase = autorouterPhase?.trim() || undefined
+    this.writeOutputs = writeOutputs ?? false
+    if (this.writeOutputs) {
+      this.outputWriter = new DevOutputWriter({
+        componentFilePath: this.componentFilePath,
+      })
+    }
     const projectConfig = loadProjectConfig(this.projectDir)
     this.ignoredFiles = projectConfig?.ignoredFiles ?? []
     this.fsKy = ky.create({
@@ -237,7 +248,7 @@ export class DevServer {
       atomic: 100,
       ignored: (p) =>
         path.resolve(p) === process.execPath ||
-        shouldIgnorePath(path.relative(this.projectDir, p), this.ignoredFiles),
+        this.shouldIgnoreFilesystemPath(p),
     })
 
     this.filesystemWatcher.on("change", (filePath) =>
@@ -257,6 +268,7 @@ export class DevServer {
     )
 
     await this.upsertInitialFiles()
+    this.scheduleOutputsWrite()
   }
 
   async handleFileUpdatedEventFromServer(ev: FileUpdatedEvent) {
@@ -287,6 +299,7 @@ export class DevServer {
         Buffer.from(file.text_content ?? "", "utf-8"),
       )
     }
+    this.scheduleOutputsWrite()
   }
 
   async handleFileDeletedEventFromServer(ev: FileDeletedEvent) {
@@ -296,15 +309,18 @@ export class DevServer {
       debug(`Deleting file ${ev.file_path} from filesystem`)
       fs.unlinkSync(fullPath)
     }
+    this.scheduleOutputsWrite()
   }
 
   async handleFileChangedOnFilesystem(absoluteFilePath: string) {
+    if (this.shouldIgnoreFilesystemPath(absoluteFilePath)) return
     const relativeFilePath = path.relative(this.projectDir, absoluteFilePath)
     // We've temporarily disabled upserting manual edits from filesystem changes
     // because it can be edited by the browser
-    if (relativeFilePath.includes("manual-edits.json")) return
-    // Skip files inside the .git directory
-    if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
+    if (relativeFilePath.includes("manual-edits.json")) {
+      this.scheduleOutputsWrite()
+      return
+    }
     this.autorouterPhaseReached = false
 
     const filePayload = this.createFileUploadPayload(
@@ -327,6 +343,7 @@ export class DevServer {
       initiator: "filesystem_change",
       filePayload,
     })
+    this.scheduleOutputsWrite()
   }
 
   /**
@@ -373,7 +390,7 @@ export class DevServer {
   async handleFileRemovedFromFilesystem(absoluteFilePath: string) {
     const relativeFilePath = path.relative(this.projectDir, absoluteFilePath)
 
-    if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
+    if (this.shouldIgnoreFilesystemPath(absoluteFilePath)) return
     this.autorouterPhaseReached = false
 
     // Check if the path is empty or just whitespace
@@ -425,14 +442,15 @@ export class DevServer {
 
     debug(`Successfully deleted file ${relativeFilePath} from server`)
     this.syncedContents.delete(relativeFilePath)
+    this.scheduleOutputsWrite()
   }
   async handleFileRename(oldPath: string, newPath: string) {
     const oldRelativePath = path.relative(this.projectDir, oldPath)
     const newRelativePath = path.relative(this.projectDir, newPath)
 
     if (
-      shouldIgnorePath(oldRelativePath, this.ignoredFiles) ||
-      shouldIgnorePath(newRelativePath, this.ignoredFiles)
+      this.shouldIgnoreFilesystemPath(oldPath) ||
+      this.shouldIgnoreFilesystemPath(newPath)
     )
       return
     // First delete the old file from the file server
@@ -445,6 +463,7 @@ export class DevServer {
       initiator: "filesystem_change",
       filePayload,
     })
+    this.scheduleOutputsWrite()
 
     debug(`File renamed from ${oldRelativePath} to ${newRelativePath}`)
   }
@@ -663,7 +682,28 @@ export class DevServer {
     this.eventsWatcher?.stop()
     await this.filesystemWatcher?.close()
     await this.fileSync.stop()
+    await this.outputWriter?.stop()
     this.httpServer?.close()
+  }
+
+  private shouldIgnoreFilesystemPath(absoluteFilePath: string): boolean {
+    if (this.outputWriter?.isOutputPath(absoluteFilePath)) {
+      return true
+    }
+    if (
+      path.resolve(absoluteFilePath) === path.resolve(this.componentFilePath)
+    ) {
+      return false
+    }
+    return shouldIgnorePath(
+      path.relative(this.projectDir, absoluteFilePath),
+      this.ignoredFiles,
+    )
+  }
+
+  private scheduleOutputsWrite() {
+    if (!this.outputWriter) return
+    void this.outputWriter.scheduleBuild()
   }
 
   private createFileUploadPayload(
