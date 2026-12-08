@@ -24,7 +24,7 @@
     "@tscircuit/circuit-json-to-drawing": "https://jscdn.tscircuit.com/@tscircuit/circuit-json-to-drawing/0.0.8.tgz",
     "@tscircuit/circuit-json-to-jlcpcb-quote": "https://jscdn.tscircuit.com/@tscircuit/circuit-json-to-jlcpcb-quote/0.0.6.tgz",
     "@tscircuit/fake-snippets": "^0.0.229",
-    "@tscircuit/file-server": "^0.0.32",
+    "@tscircuit/file-server": "0.0.39",
     "@tscircuit/footprinter": "^0.0.451",
     "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.12/tscircuit-signal-integrity-pipeline-0.1.12.tgz",
     "@tscircuit/schematic-trace-solver": "^0.0.204",
@@ -86,8 +86,7 @@
     "tempy": "^3.1.0",
     "tscircuit": "0.0.3308-libonly",
     "tsx": "^4.7.1",
-    "typed-ky": "^0.0.4",
-    "winterspec": "0.0.107"
+    "typed-ky": "^0.0.4"
   },
   "peerDependencies": {
     "tscircuit": "*"
