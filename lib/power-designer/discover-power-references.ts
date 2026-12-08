@@ -7,28 +7,27 @@ import { readPackagePowerMetadata } from "./read-package-power-metadata"
 type ChipName = string
 type PackageName = string
 
-async function readMetadata(
+async function getPackagePowerMetadata(
   { package_release_id }: Pick<PackageFile, "package_release_id">,
   ky: KyInstance,
 ) {
-  const response = await ky
-    .get("package_files/get", {
-      searchParams: {
-        package_release_id,
-        file_path: "dist/power-reference.json",
-      },
-    })
-    .json<{ package_file: PackageFile }>()
-    .catch((error: unknown) => {
-      if (error instanceof Error && "status" in error && error.status === 404)
-        return null
-      throw error
-    })
-  if (!response) return null
-  const { package_file } = response
-  if (typeof package_file.content_text !== "string")
-    throw new Error("dist/power-reference.json must contain text")
-  return readPackagePowerMetadata(package_file.content_text)
+  try {
+    const { package_file } = await ky
+      .get("package_files/get", {
+        searchParams: {
+          package_release_id,
+          file_path: "dist/power-reference.json",
+        },
+      })
+      .json<{ package_file: PackageFile }>()
+    if (typeof package_file.content_text !== "string")
+      throw new Error("dist/power-reference.json must contain text")
+    return readPackagePowerMetadata(package_file.content_text)
+  } catch (error) {
+    if (error instanceof Error && "status" in error && error.status === 404)
+      return null
+    throw error
+  }
 }
 
 export async function discoverPowerReferences({
@@ -75,7 +74,7 @@ export async function discoverPowerReferences({
     const batch = unique.slice(offset, offset + 4)
     const outcomes = await Promise.allSettled(
       batch.map(async (candidate) => {
-        let metadata = await readMetadata(candidate, ky)
+        let metadata = await getPackagePowerMetadata(candidate, ky)
         if (!metadata) return null
         if (!listings.has(metadata.chip))
           listings.set(
@@ -87,7 +86,7 @@ export async function discoverPowerReferences({
         )
         if (!registered) return null
         if (registered.package_release_id !== candidate.package_release_id)
-          metadata = await readMetadata(
+          metadata = await getPackagePowerMetadata(
             { package_release_id: registered.package_release_id },
             ky,
           )

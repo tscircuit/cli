@@ -20,17 +20,15 @@ export function validatePowerRequirements(requirements: PowerRequirements) {
   return null
 }
 
-export function readPowerRequirements(published: Record<string, unknown>) {
+export function readPowerRequirements(published: PowerRequirements) {
   const requirements = {
-    inputMinVolts: Number(published.inputMinVolts),
-    inputMaxVolts: Number(published.inputMaxVolts),
-    outputVolts: Number(published.outputVolts),
-    maxLoadAmps: Number(published.maxLoadAmps),
+    inputMinVolts: published.inputMinVolts,
+    inputMaxVolts: published.inputMaxVolts,
+    outputVolts: published.outputVolts,
+    maxLoadAmps: published.maxLoadAmps,
   }
   if (
-    Object.keys(requirements).some(
-      (field) => typeof published[field] !== "number",
-    )
+    Object.values(requirements).some((quantity) => typeof quantity !== "number")
   )
     throw new Error("Published electrical limits must be numbers")
   const error = validatePowerRequirements(requirements)

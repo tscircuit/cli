@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import type { PackagePowerMetadata } from "lib/power-designer/read-package-power-metadata"
 import type { CliTestFixture } from "./get-cli-test-fixture"
 
 export function addPowerReference(
@@ -24,7 +25,7 @@ export function addPowerReference(
   release.package_release_id = randomUUID()
   pkg.last_built_release_id = release.package_release_id
   pkg.latest_package_release_id = release.package_release_id
-  const metadata = {
+  const metadata: PackagePowerMetadata = {
     version: 1,
     chip: "TEST-REGULATOR",
     datasheetUrl: "https://example.com/datasheet.pdf",

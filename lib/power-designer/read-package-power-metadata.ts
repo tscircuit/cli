@@ -1,32 +1,44 @@
-import { readPowerRequirements } from "./power-requirements"
+import {
+  readPowerRequirements,
+  type PowerRequirements,
+} from "./power-requirements"
 
-function readObject(published: unknown): Record<string, unknown> {
-  if (!published || typeof published !== "object" || Array.isArray(published))
-    throw new Error("Expected a published JSON object")
-  return published as Record<string, unknown>
+export interface PackagePowerMetadata extends PowerRequirements {
+  version: 1
+  chip: string
+  datasheetUrl: string
+  sourceUrl: string
+  repository?: { url: string; path: string }
+  configurations: (PowerRequirements & {
+    values: Record<string, string | number | boolean>
+    circuitJsonPath: string
+    sourcePath?: string
+  })[]
 }
 
-function readHttpUrl(published: unknown) {
+function readHttpUrl(url: string) {
   if (
-    typeof published !== "string" ||
-    !["http:", "https:"].includes(new URL(published).protocol)
+    typeof url !== "string" ||
+    !["http:", "https:"].includes(new URL(url).protocol)
   )
     throw new Error("Expected an HTTP or HTTPS URL")
-  return published
+  return url
 }
 
-function readArtifactPath(published: unknown) {
+function readArtifactPath(artifactPath: string) {
   if (
-    typeof published !== "string" ||
-    !/^dist\/[a-zA-Z0-9_./-]+$/.test(published) ||
-    published.split("/").includes("..")
+    typeof artifactPath !== "string" ||
+    !/^dist\/[a-zA-Z0-9_./-]+$/.test(artifactPath) ||
+    artifactPath.split("/").includes("..")
   )
     throw new Error("Expected a release artifact path")
-  return published
+  return artifactPath
 }
 
 export function readPackagePowerMetadata(content_text: string) {
-  const published = readObject(JSON.parse(content_text))
+  const published = JSON.parse(content_text) as PackagePowerMetadata
+  if (!published || typeof published !== "object" || Array.isArray(published))
+    throw new Error("Expected a published JSON object")
   const { chip, configurations } = published
   if (
     published.version !== 1 ||
@@ -36,18 +48,21 @@ export function readPackagePowerMetadata(content_text: string) {
     !configurations.length
   )
     throw new Error("Invalid published power metadata")
-  const repository =
-    published.repository === undefined
-      ? undefined
-      : readObject(published.repository)
-  if (repository && typeof repository.path !== "string")
+  const { repository } = published
+  if (
+    repository !== undefined &&
+    (!repository ||
+      typeof repository !== "object" ||
+      Array.isArray(repository) ||
+      typeof repository.path !== "string")
+  )
     throw new Error("Expected a repository source path")
   return {
     ...readPowerRequirements(published),
     chip,
     datasheetUrl: readHttpUrl(published.datasheetUrl),
     sourceUrl: readHttpUrl(published.sourceUrl),
-    ...(repository && typeof repository.path === "string"
+    ...(repository
       ? {
           repository: {
             url: readHttpUrl(repository.url),
@@ -55,10 +70,18 @@ export function readPackagePowerMetadata(content_text: string) {
           },
         }
       : {}),
-    configurations: configurations.map((configuration: unknown) => {
-      const variant = readObject(configuration)
-      const values = readObject(variant.values)
+    configurations: configurations.map((configuration) => {
       if (
+        !configuration ||
+        typeof configuration !== "object" ||
+        Array.isArray(configuration)
+      )
+        throw new Error("Expected a published configuration object")
+      const { values } = configuration
+      if (
+        !values ||
+        typeof values !== "object" ||
+        Array.isArray(values) ||
         Object.values(values).some(
           (quantity) =>
             typeof quantity !== "string" &&
@@ -68,12 +91,12 @@ export function readPackagePowerMetadata(content_text: string) {
       )
         throw new Error("Invalid published configuration values")
       return {
-        ...readPowerRequirements(variant),
+        ...readPowerRequirements(configuration),
         values,
-        circuitJsonPath: readArtifactPath(variant.circuitJsonPath),
-        ...(variant.sourcePath === undefined
+        circuitJsonPath: readArtifactPath(configuration.circuitJsonPath),
+        ...(configuration.sourcePath === undefined
           ? {}
-          : { sourcePath: readArtifactPath(variant.sourcePath) }),
+          : { sourcePath: readArtifactPath(configuration.sourcePath) }),
       }
     }),
   }
