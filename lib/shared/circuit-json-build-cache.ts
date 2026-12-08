@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { createHash } from "node:crypto"
+import type { PlatformConfig } from "@tscircuit/props"
 import type { AnyCircuitElement } from "circuit-json"
 
 type SourceProjectMetadataWithFilesystemHash = Extract<
@@ -32,6 +33,20 @@ const IGNORED_DIRECTORY_NAMES = new Set([
   "build",
   ".git",
 ])
+
+/** Platform config flags that leave part of the circuit out of the build. */
+const PARTIAL_BUILD_PLATFORM_CONFIG_FLAGS = [
+  "pcbDisabled",
+  "schematicDisabled",
+  "routingDisabled",
+  "partsEngineDisabled",
+  "analogSimulationDisabled",
+  "drcChecksDisabled",
+  "netlistDrcChecksDisabled",
+  "pinSpecificationDrcChecksDisabled",
+  "placementDrcChecksDisabled",
+  "routingDrcChecksDisabled",
+] as const satisfies ReadonlyArray<keyof PlatformConfig>
 
 const isPathInside = (childPath: string, parentPath: string) => {
   const relative = path.relative(parentPath, childPath)
@@ -128,15 +143,28 @@ const getSourceFilePaths = (projectDir: string) => {
   return sourceFilePaths
 }
 
+const normalizeRelativePath = (projectDir: string, targetPath: string) =>
+  path.relative(projectDir, targetPath).split(path.sep).join("/")
+
+/**
+ * Hashes the project's source files together with the entry file they are
+ * built from. Entry files can share a build output path (`index.tsx` and
+ * `index.circuit.tsx` both build to `dist/index/circuit.json`), so a build of
+ * one must not match the hash of the other.
+ */
 export const getSourceFilesystemMd5Hash = (filePath: string) => {
   const projectDir = findCircuitProjectDir(filePath)
   const hash = createHash("md5")
 
+  const entryRelativePath = normalizeRelativePath(
+    projectDir,
+    path.resolve(filePath),
+  )
+  hash.update(`${Buffer.byteLength(entryRelativePath)}:`)
+  hash.update(entryRelativePath)
+
   for (const sourceFilePath of getSourceFilePaths(projectDir)) {
-    const relativePath = path
-      .relative(projectDir, sourceFilePath)
-      .split(path.sep)
-      .join("/")
+    const relativePath = normalizeRelativePath(projectDir, sourceFilePath)
     const content = fs.readFileSync(sourceFilePath)
 
     hash.update(`${Buffer.byteLength(relativePath)}:`)
@@ -147,6 +175,22 @@ export const getSourceFilesystemMd5Hash = (filePath: string) => {
 
   return hash.digest("hex")
 }
+
+/**
+ * A build is complete when nothing was switched off and no props were injected,
+ * so every command generates the same circuit JSON from the same sources. Only
+ * complete builds get the source filesystem hash; any other build is never
+ * reused in place of generating again.
+ */
+export const isCompleteCircuitJsonBuild = ({
+  platformConfig,
+  injectedProps,
+}: {
+  platformConfig?: PlatformConfig
+  injectedProps?: Record<string, unknown>
+}) =>
+  !injectedProps &&
+  !PARTIAL_BUILD_PLATFORM_CONFIG_FLAGS.some((flag) => platformConfig?.[flag])
 
 /** Adds the hash used to decide whether a build matches the current sources. */
 export const addSourceFilesystemHash = (

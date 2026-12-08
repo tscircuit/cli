@@ -17,6 +17,7 @@ import { rethrowWithProjectSetupHint } from "./rethrow-with-project-setup-hint"
 import {
   addSourceFilesystemHash,
   getSourceFilesystemMd5Hash,
+  isCompleteCircuitJsonBuild,
 } from "./circuit-json-build-cache"
 import {
   SolverDiagnostics,
@@ -203,10 +204,12 @@ export async function generateCircuitJson({
     records = await runner.getCircuitJson()
   }
 
-  const circuitJson = addSourceFilesystemHash(
-    records,
-    currentSourceFilesystemMd5Hash,
-  )
+  const circuitJson = isCompleteCircuitJsonBuild({
+    platformConfig,
+    injectedProps,
+  })
+    ? addSourceFilesystemHash(records, currentSourceFilesystemMd5Hash)
+    : records
   await autorouterDiagnostics.finalize(circuitJson)
 
   // Save the circuit JSON to a file if requested

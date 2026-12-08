@@ -81,7 +81,7 @@ test(
 )
 
 test(
-  "repro: export reuses the build of another entry file with the same output directory",
+  "export does not reuse the build of another entry file with the same output directory",
   async () => {
     const { tmpDir, runCommand } = await getCliTestFixture()
     const exportOutputPath = path.join(tmpDir, "index.circuit.circuit.json")
@@ -100,19 +100,17 @@ test(
     )
     expect(exportResult.exitCode).toBe(0)
 
-    // Capture the bug as an expected result so this repro can merge green.
-    // index.circuit.tsx contains R2; the stacked fix changes this expectation.
     expect(
       getSourceComponentName(
         JSON.parse(fs.readFileSync(exportOutputPath, "utf-8")),
       ),
-    ).toBe("R1")
+    ).toBe("R2")
   },
   { timeout: 30_000 },
 )
 
 test(
-  "repro: export reuses a build made with --disable-pcb",
+  "export does not reuse a build made with --disable-pcb",
   async () => {
     const { tmpDir, runCommand } = await getCliTestFixture()
     const circuitPath = path.join(tmpDir, "partial.circuit.tsx")
@@ -130,14 +128,12 @@ test(
     const exportedCircuitJson: unknown[] = JSON.parse(
       fs.readFileSync(exportOutputPath, "utf-8"),
     )
-    // Capture the bug as an expected result so this repro can merge green.
-    // The export does not disable the PCB, so R1 should have its two pads;
-    // the stacked fix changes this expectation.
+    // The export does not disable the PCB, so R1 has its two pads.
     expect(
       exportedCircuitJson.filter(
         (element: any) => element.type === "pcb_smtpad",
       ),
-    ).toHaveLength(0)
+    ).toHaveLength(2)
   },
   { timeout: 30_000 },
 )
