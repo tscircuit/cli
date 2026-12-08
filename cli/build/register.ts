@@ -497,6 +497,17 @@ export const registerBuild = (program: Command) => {
           projectDir,
         })
 
+        // Other commands reuse this build instead of generating the circuit
+        // themselves. That is only correct when they would generate the same
+        // circuit, so a build with part of the circuit disabled or with
+        // injected props is not reusable.
+        const isReusableBuild =
+          !resolvedOptions?.disablePcb &&
+          !resolvedOptions?.routingDisabled &&
+          !resolvedOptions?.disablePartsEngine &&
+          !resolvedOptions?.ignorePlacementDrc &&
+          !injectedProps
+
         // Prepare build options for reuse
         const {
           selection: imageFormatSelection,
@@ -513,6 +524,7 @@ export const registerBuild = (program: Command) => {
           platformConfig,
           profile: resolvedOptions?.profile,
           injectedProps,
+          isReusableBuild,
           generatePreviewAssets: false,
           imageFormats: imageFormatSelection,
           pcbSnapshotSettings: resolvedOptions?.showCourtyards

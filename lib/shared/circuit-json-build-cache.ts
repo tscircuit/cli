@@ -1,7 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
 import { createHash } from "node:crypto"
-import type { PlatformConfig } from "@tscircuit/props"
 import type { AnyCircuitElement } from "circuit-json"
 
 type SourceProjectMetadataWithFilesystemHash = Extract<
@@ -33,20 +32,6 @@ const IGNORED_DIRECTORY_NAMES = new Set([
   "build",
   ".git",
 ])
-
-/** Platform config flags that leave part of the circuit out of the build. */
-const PARTIAL_BUILD_PLATFORM_CONFIG_FLAGS = [
-  "pcbDisabled",
-  "schematicDisabled",
-  "routingDisabled",
-  "partsEngineDisabled",
-  "analogSimulationDisabled",
-  "drcChecksDisabled",
-  "netlistDrcChecksDisabled",
-  "pinSpecificationDrcChecksDisabled",
-  "placementDrcChecksDisabled",
-  "routingDrcChecksDisabled",
-] as const satisfies ReadonlyArray<keyof PlatformConfig>
 
 const isPathInside = (childPath: string, parentPath: string) => {
   const relative = path.relative(parentPath, childPath)
@@ -175,22 +160,6 @@ export const getSourceFilesystemMd5Hash = (filePath: string) => {
 
   return hash.digest("hex")
 }
-
-/**
- * A build is full when nothing was switched off and no props were injected, so
- * every command generates the same circuit JSON from the same sources. Only
- * full builds get the source filesystem hash; a partial build is never reused
- * in place of generating again.
- */
-export const isFullCircuitJsonBuild = ({
-  platformConfig,
-  injectedProps,
-}: {
-  platformConfig?: PlatformConfig
-  injectedProps?: Record<string, unknown>
-}) =>
-  !injectedProps &&
-  !PARTIAL_BUILD_PLATFORM_CONFIG_FLAGS.some((flag) => platformConfig?.[flag])
 
 /** Adds the hash used to decide whether a build matches the current sources. */
 export const addSourceFilesystemHash = (

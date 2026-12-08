@@ -29,6 +29,7 @@ type BuildJob = {
       platformConfig?: PlatformConfig
       profile?: boolean
       injectedProps?: Record<string, unknown>
+      isReusableBuild?: boolean
       autorouterDiagnostics?: AutorouterDiagnosticsOptions
       solverDiagnostics?: SolverDiagnosticsOptions
       generatePreviewAssets?: boolean
@@ -76,6 +77,7 @@ export async function buildFilesWithWorkerPool(options: {
       platformConfig?: PlatformConfig
       profile?: boolean
       injectedProps?: Record<string, unknown>
+      isReusableBuild?: boolean
       autorouterDiagnostics?: AutorouterDiagnosticsOptions
       solverDiagnostics?: SolverDiagnosticsOptions
       generatePreviewAssets?: boolean
