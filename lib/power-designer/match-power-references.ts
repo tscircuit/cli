@@ -1,4 +1,4 @@
-import type { discoverPowerReferences } from "./discover"
+import type { discoverPowerReferences } from "./discover-power-references"
 import {
   validatePowerRequirements,
   type PowerRequirements,
@@ -8,7 +8,7 @@ export function matchPowerReferences({
   references,
   requirements,
 }: {
-  references: Awaited<ReturnType<typeof discoverPowerReferences>>
+  references: Awaited<ReturnType<typeof discoverPowerReferences>>["references"]
   requirements: PowerRequirements
 }) {
   const error = validatePowerRequirements(requirements)

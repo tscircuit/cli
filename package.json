@@ -86,7 +86,8 @@
     "tempy": "^3.1.0",
     "tscircuit": "0.0.3308-libonly",
     "tsx": "^4.7.1",
-    "typed-ky": "^0.0.4"
+    "typed-ky": "^0.0.4",
+    "winterspec": "0.0.107"
   },
   "peerDependencies": {
     "tscircuit": "*"

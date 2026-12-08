@@ -14,7 +14,7 @@ export function validatePowerRequirements(requirements: PowerRequirements) {
       requirements.maxLoadAmps,
     ].some((quantity) => !Number.isFinite(quantity) || quantity <= 0)
   )
-    return "Enter a positive number in every field."
+    return "Input voltages, output voltage and load must be positive finite numbers."
   if (requirements.inputMinVolts > requirements.inputMaxVolts)
     return "Input minimum must be less than or equal to input maximum."
   return null
