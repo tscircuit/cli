@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { writeFile } from "node:fs/promises"
+import { mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
@@ -169,4 +169,143 @@ test("inspect footprint reports a missing file as a missing file", async () => {
 
   expect(exitCode).toBe(1)
   expect(stderr).toContain("File not found")
+
+  const windowsDriveResult = await runCommand(
+    "tsci inspect footprint C:/nonexistent/missing.kicad_mod",
+  )
+  expect(windowsDriveResult.exitCode).toBe(1)
+  expect(windowsDriveResult.stderr).toContain("File not found")
+  expect(windowsDriveResult.stderr).not.toContain("Unknown footprint library")
+}, 30_000)
+
+test("inspect footprint resolves custom footprintLibraryMap from tscircuit.config.ts", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+  await writeFile(
+    path.join(tmpDir, "package.json"),
+    JSON.stringify({ name: "custom-footprint-lib-test", type: "module" }),
+  )
+  await writeFile(
+    path.join(tmpDir, "tscircuit.config.ts"),
+    `
+export default {
+  platformConfig: {
+    footprintLibraryMap: {
+      customLib: async (footprintName: string) => ({
+        footprintCircuitJson:
+          footprintName === "two_pad"
+            ? [
+                {
+                  type: "pcb_smtpad",
+                  pcb_smtpad_id: "pad_1",
+                  shape: "rect",
+                  layer: "top",
+                  x: -0.6,
+                  y: 0,
+                  width: 0.5,
+                  height: 0.6,
+                  port_hints: ["1"],
+                },
+                {
+                  type: "pcb_smtpad",
+                  pcb_smtpad_id: "pad_2",
+                  shape: "rect",
+                  layer: "top",
+                  x: 0.6,
+                  y: 0,
+                  width: 0.5,
+                  height: 0.6,
+                  port_hints: ["2"],
+                },
+              ]
+            : undefined,
+      }),
+    },
+  },
+}
+`,
+  )
+
+  const directResult = await runCommand(
+    "tsci inspect footprint customlib:two_pad --json",
+  )
+  expect(directResult.stderr).toBe("")
+  expect(directResult.exitCode).toBe(0)
+  const directInspection = JSON.parse(directResult.stdout)
+  expect(directInspection.source).toBe("footprint_library")
+  expect(directInspection.sourceDescription).toBe("customLib footprint library")
+  expect(directInspection.padCounts).toEqual({
+    smtpad: 2,
+    plated_hole: 0,
+    hole: 0,
+  })
+
+  const componentPath = path.join(tmpDir, "custom-part.tsx")
+  await writeFile(
+    componentPath,
+    `
+export default (props: any) => (
+  <chip {...props} footprint="customLib:two_pad" pinLabels={{ pin1: "IN", pin2: "OUT" }} />
+)
+`,
+  )
+  const componentResult = await runCommand(
+    `tsci inspect footprint ${componentPath} --json`,
+  )
+  expect(componentResult.stderr).toBe("")
+  expect(componentResult.exitCode).toBe(0)
+  const componentInspection = JSON.parse(componentResult.stdout)
+  expect(componentInspection.pads.map((pad: any) => pad.pin)).toEqual([
+    ["1", "IN"],
+    ["2", "OUT"],
+  ])
+}, 60_000)
+
+test("inspect footprint and convert accept built dist circuit.json files", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+  const distDir = path.join(tmpDir, "dist", "part")
+  await mkdir(distDir, { recursive: true })
+  const circuitJsonPath = path.join(distDir, "circuit.json")
+  await writeFile(
+    circuitJsonPath,
+    JSON.stringify([
+      {
+        type: "pcb_smtpad",
+        pcb_smtpad_id: "pad_1",
+        shape: "rect",
+        layer: "top",
+        x: -0.65,
+        y: 0,
+        width: 0.55,
+        height: 0.7,
+        port_hints: ["1"],
+      },
+      {
+        type: "pcb_smtpad",
+        pcb_smtpad_id: "pad_2",
+        shape: "rect",
+        layer: "top",
+        x: 0.65,
+        y: 0,
+        width: 0.55,
+        height: 0.7,
+        port_hints: ["2"],
+      },
+    ]),
+  )
+
+  const inspectResult = await runCommand(
+    `tsci inspect footprint ${circuitJsonPath} --json`,
+  )
+  expect(inspectResult.stderr).toBe("")
+  expect(inspectResult.exitCode).toBe(0)
+  const inspection = JSON.parse(inspectResult.stdout)
+  expect(inspection.source).toBe("file")
+  expect(inspection.padCounts).toEqual({ smtpad: 2, plated_hole: 0, hole: 0 })
+
+  const convertResult = await runCommand(
+    `tsci convert ${circuitJsonPath} --footprinter`,
+  )
+  expect(convertResult.stderr).toBe("")
+  expect(convertResult.exitCode).toBe(0)
+  expect(convertResult.stdout).toContain("Copper IoU:")
 }, 30_000)

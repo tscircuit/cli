@@ -2,6 +2,7 @@ import { fp as bundledFp } from "@tscircuit/footprinter"
 import type { AnyCircuitElement } from "circuit-json"
 import { loadCircuitJsonForFootprinter } from "cli/convert/load-circuit-json-for-footprinter"
 import { resolve as resolveModule } from "import-meta-resolve"
+import { loadRuntimeProjectConfig } from "lib/project-config"
 import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
 import fs from "node:fs"
@@ -26,6 +27,7 @@ export interface LoadedFootprint {
 type FootprinterModule = { fp: typeof bundledFp }
 
 const FILE_EXTENSIONS = [".tsx", ".ts", ".jsx", ".js", ".json", ".kicad_mod"]
+const WINDOWS_DRIVE_PATH_PATTERN = /^[a-z]:[\\/]/i
 const LIBRARY_FOOTPRINT_PATTERN = /^([a-z][a-z0-9_-]*):(.+)$/i
 
 /**
@@ -61,12 +63,25 @@ const loadLibraryFootprint = async ({
   footprintName: string
   projectDir: string
 }): Promise<LoadedFootprint> => {
-  const platformConfig = getPlatformConfigWithCliDefaults(undefined, {
-    projectDir,
-  })
+  const projectConfig = await loadRuntimeProjectConfig(projectDir)
+  const platformConfig = getPlatformConfigWithCliDefaults(
+    projectConfig?.platformConfig,
+    {
+      projectDir,
+    },
+  )
   const footprintLibraryMap = (platformConfig.footprintLibraryMap ??
     {}) as Record<string, unknown>
-  const resolver = footprintLibraryMap[library]
+  const matchedLibraryEntry =
+    typeof footprintLibraryMap[library] === "function"
+      ? ([library, footprintLibraryMap[library]] as const)
+      : Object.entries(footprintLibraryMap).find(
+          ([key, value]) =>
+            key.toLowerCase() === library.toLowerCase() &&
+            typeof value === "function",
+        )
+  const canonicalLibrary = matchedLibraryEntry?.[0] ?? library.toLowerCase()
+  const resolver = matchedLibraryEntry?.[1]
   if (typeof resolver !== "function") {
     const available = Object.keys(footprintLibraryMap)
       .filter((key) => typeof footprintLibraryMap[key] === "function")
@@ -79,12 +94,12 @@ const loadLibraryFootprint = async ({
     footprintCircuitJson?: AnyCircuitElement[]
   }
   if (!Array.isArray(result?.footprintCircuitJson)) {
-    throw new Error(`The "${library}:" library returned no footprint`)
+    throw new Error(`The "${canonicalLibrary}:" library returned no footprint`)
   }
   return {
     input,
     kind: "footprint_library",
-    sourceDescription: `${library} footprint library`,
+    sourceDescription: `${canonicalLibrary} footprint library`,
     circuitJson: result.footprintCircuitJson,
   }
 }
@@ -105,6 +120,10 @@ export const loadFootprintForInspection = async (
     }
   }
 
+  if (WINDOWS_DRIVE_PATH_PATTERN.test(input)) {
+    throw new Error(`File not found: ${inputPath}`)
+  }
+
   const projectDir = findCircuitProjectDir(
     path.join(process.cwd(), "index.tsx"),
   )
@@ -113,7 +132,7 @@ export const loadFootprintForInspection = async (
   if (libraryMatch) {
     return loadLibraryFootprint({
       input,
-      library: libraryMatch[1]!.toLowerCase(),
+      library: libraryMatch[1]!,
       footprintName: libraryMatch[2]!,
       projectDir,
     })
