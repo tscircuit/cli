@@ -5,7 +5,7 @@ import { temporaryDirectory } from "tempy"
 import {
   getCircuitJsonBuildOutputPath,
   getSourceFilesystemMd5Hash,
-  isCompleteCircuitJsonBuild,
+  isFullCircuitJsonBuild,
 } from "lib/shared/circuit-json-build-cache"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
 
@@ -60,22 +60,22 @@ test("source filesystem hash differs for entry files that share a build output p
   )
 })
 
-test("a build is complete only with nothing disabled and no injected props", () => {
+test("a build is full only with nothing disabled and no injected props", () => {
   const platformConfig = getPlatformConfigWithCliDefaults()
 
-  expect(isCompleteCircuitJsonBuild({ platformConfig })).toBe(true)
+  expect(isFullCircuitJsonBuild({ platformConfig })).toBe(true)
   expect(
-    isCompleteCircuitJsonBuild({
+    isFullCircuitJsonBuild({
       platformConfig: { ...platformConfig, pcbDisabled: true },
     }),
   ).toBe(false)
   expect(
-    isCompleteCircuitJsonBuild({
+    isFullCircuitJsonBuild({
       platformConfig: { ...platformConfig, placementDrcChecksDisabled: true },
     }),
   ).toBe(false)
   expect(
-    isCompleteCircuitJsonBuild({
+    isFullCircuitJsonBuild({
       platformConfig,
       injectedProps: { name: "R1" },
     }),

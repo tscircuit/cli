@@ -17,7 +17,7 @@ import { rethrowWithProjectSetupHint } from "./rethrow-with-project-setup-hint"
 import {
   addSourceFilesystemHash,
   getSourceFilesystemMd5Hash,
-  isCompleteCircuitJsonBuild,
+  isFullCircuitJsonBuild,
 } from "./circuit-json-build-cache"
 import {
   SolverDiagnostics,
@@ -204,7 +204,7 @@ export async function generateCircuitJson({
     records = await runner.getCircuitJson()
   }
 
-  const circuitJson = isCompleteCircuitJsonBuild({
+  const circuitJson = isFullCircuitJsonBuild({
     platformConfig,
     injectedProps,
   })

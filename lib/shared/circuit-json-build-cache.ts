@@ -177,12 +177,12 @@ export const getSourceFilesystemMd5Hash = (filePath: string) => {
 }
 
 /**
- * A build is complete when nothing was switched off and no props were injected,
- * so every command generates the same circuit JSON from the same sources. Only
- * complete builds get the source filesystem hash; any other build is never
- * reused in place of generating again.
+ * A build is full when nothing was switched off and no props were injected, so
+ * every command generates the same circuit JSON from the same sources. Only
+ * full builds get the source filesystem hash; a partial build is never reused
+ * in place of generating again.
  */
-export const isCompleteCircuitJsonBuild = ({
+export const isFullCircuitJsonBuild = ({
   platformConfig,
   injectedProps,
 }: {
