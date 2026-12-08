@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "chip": "TPS5430",
+  "configurations": [
+    {
+      "inputMinVolts": 10,
+      "inputMaxVolts": 24,
+      "outputVolts": 3.3,
+      "maxLoadAmps": 2,
+      "values": {
+        "outputVoltage": 3.3
+      },
+      "circuitJsonPath": "dist/3v3/circuit.json",
+      "sourcePath": "dist/3v3/index.tsx"
+    },
+    {
+      "inputMinVolts": 10,
+      "inputMaxVolts": 35,
+      "outputVolts": 5,
+      "maxLoadAmps": 3,
+      "values": {
+        "outputVoltage": 5
+      },
+      "circuitJsonPath": "dist/5v/circuit.json",
+      "sourcePath": "dist/5v/index.tsx"
+    }
+  ]
+}

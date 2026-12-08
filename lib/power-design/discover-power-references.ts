@@ -1,6 +1,7 @@
 import type { Package, PackageFile } from "@tscircuit/fake-snippets/schema"
 import type { KyInstance } from "ky"
 import { getRegistryApiKy } from "lib/registry-api/get-ky"
+import { getPackageFileText } from "lib/registry-api/get-package-file-text"
 import { listDatasheetReferenceDesigns } from "lib/registry-api/list-datasheet-reference-designs"
 import { readPackagePowerMetadata } from "./read-package-power-metadata"
 
@@ -12,17 +13,11 @@ async function getPackagePowerMetadata(
   ky: KyInstance,
 ) {
   try {
-    const { package_file } = await ky
-      .get("package_files/get", {
-        searchParams: {
-          package_release_id,
-          file_path: "dist/power-reference.json",
-        },
-      })
-      .json<{ package_file: PackageFile }>()
-    if (typeof package_file.content_text !== "string")
-      throw new Error("dist/power-reference.json must contain text")
-    return readPackagePowerMetadata(package_file.content_text)
+    const content_text = await getPackageFileText(
+      { package_release_id, file_path: "dist/power-reference.json" },
+      ky,
+    )
+    return readPackagePowerMetadata(content_text)
   } catch (error) {
     if (error instanceof Error && "status" in error && error.status === 404)
       return null
@@ -104,8 +99,7 @@ export async function discoverPowerReferences({
         continue
       }
       errors.push({
-        package_name: batch[index]!.name,
-        package_release_id: batch[index]!.package_release_id,
+        reference_name: batch[index]!.name,
         error_code: "reference_unavailable",
         message:
           outcome.reason instanceof Error

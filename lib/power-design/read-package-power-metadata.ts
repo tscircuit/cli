@@ -3,26 +3,14 @@ import {
   type PowerRequirements,
 } from "./power-requirements"
 
-export interface PackagePowerMetadata extends PowerRequirements {
+export interface PackagePowerMetadata {
   version: 1
   chip: string
-  datasheetUrl: string
-  sourceUrl: string
-  repository?: { url: string; path: string }
   configurations: (PowerRequirements & {
     values: Record<string, string | number | boolean>
     circuitJsonPath: string
     sourcePath?: string
   })[]
-}
-
-function readHttpUrl(url: string) {
-  if (
-    typeof url !== "string" ||
-    !["http:", "https:"].includes(new URL(url).protocol)
-  )
-    throw new Error("Expected an HTTP or HTTPS URL")
-  return url
 }
 
 function readArtifactPath(artifactPath: string) {
@@ -36,7 +24,12 @@ function readArtifactPath(artifactPath: string) {
 }
 
 export function readPackagePowerMetadata(content_text: string) {
-  const published = JSON.parse(content_text) as PackagePowerMetadata
+  let published: PackagePowerMetadata
+  try {
+    published = JSON.parse(content_text) as PackagePowerMetadata
+  } catch {
+    throw new Error("Invalid published reference metadata JSON")
+  }
   if (!published || typeof published !== "object" || Array.isArray(published))
     throw new Error("Expected a published JSON object")
   const { chip, configurations } = published
@@ -48,28 +41,8 @@ export function readPackagePowerMetadata(content_text: string) {
     !configurations.length
   )
     throw new Error("Invalid published power metadata")
-  const { repository } = published
-  if (
-    repository !== undefined &&
-    (!repository ||
-      typeof repository !== "object" ||
-      Array.isArray(repository) ||
-      typeof repository.path !== "string")
-  )
-    throw new Error("Expected a repository source path")
   return {
-    ...readPowerRequirements(published),
     chip,
-    datasheetUrl: readHttpUrl(published.datasheetUrl),
-    sourceUrl: readHttpUrl(published.sourceUrl),
-    ...(repository
-      ? {
-          repository: {
-            url: readHttpUrl(repository.url),
-            path: repository.path,
-          },
-        }
-      : {}),
     configurations: configurations.map((configuration) => {
       if (
         !configuration ||
