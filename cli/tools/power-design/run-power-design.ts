@@ -1,9 +1,7 @@
 import { discoverPowerReferences } from "lib/power-design/discover-power-references"
 import { matchPowerReferences } from "lib/power-design/match-power-references"
-import {
-  assertNewOutputDirectory,
-  downloadReferenceCircuits,
-} from "lib/power-design/download-reference-circuits"
+import { assertNewOutputDirectory } from "lib/power-design/assert-new-output-directory"
+import { downloadReferenceCircuits } from "lib/power-design/download-reference-circuits"
 import { formatReferenceCircuits } from "./format-reference-circuits"
 import { validatePowerRequirements } from "lib/power-design/power-requirements"
 

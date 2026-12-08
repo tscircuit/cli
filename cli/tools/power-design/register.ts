@@ -25,7 +25,7 @@ export function registerToolsPowerDesign(program: Command) {
     .option("--json", "Print saved circuit paths and operating limits as JSON")
     .addHelpText(
       "after",
-      '\nDownloads the published Circuit JSON and configured TSX when available.\nThe output directory must not already exist. No-match creates no files.\nSearches public reference circuits using the text query "power reference".\n--chip is optional and uses the chip-reference lookup instead of text search.\n',
+      '\nWrites full Circuit JSON and configured TSX files locally when available.\nStdout reports saved paths, or --json metadata; file contents are on disk.\nThe output directory must not already exist. No-match creates no files.\nSearches public reference circuits using the text query "power reference".\n--chip is optional and uses the chip-reference lookup instead of text search.\n',
     )
     .action(runPowerDesign)
 }

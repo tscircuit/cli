@@ -39,7 +39,8 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
                               JSON
     -h, --help                display help for command
 
-  Downloads the published Circuit JSON and configured TSX when available.
+  Writes full Circuit JSON and configured TSX files locally when available.
+  Stdout reports saved paths, or --json metadata; file contents are on disk.
   The output directory must not already exist. No-match creates no files.
   Searches public reference circuits using the text query "power reference".
   --chip is optional and uses the chip-reference lookup instead of text search.

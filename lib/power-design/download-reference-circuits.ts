@@ -1,18 +1,11 @@
-import { existsSync } from "node:fs"
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { getRegistryApiKy } from "lib/registry-api/get-ky"
 import { getReferenceCircuitFiles } from "./get-reference-circuit-files"
 import type { matchPowerReferences } from "./match-power-references"
+import { assertNewOutputDirectory } from "./assert-new-output-directory"
 
 type OutputFilePath = string
-
-export function assertNewOutputDirectory(outputDir: string) {
-  if (existsSync(path.resolve(outputDir)))
-    throw new Error(
-      `Destination already exists: ${outputDir}. Choose another --output directory.`,
-    )
-}
 
 export async function downloadReferenceCircuits({
   matches,
