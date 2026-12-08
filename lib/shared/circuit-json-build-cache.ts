@@ -128,8 +128,8 @@ const getSourceFilePaths = (projectDir: string) => {
   return sourceFilePaths
 }
 
-const normalizeRelativePath = (projectDir: string, targetPath: string) =>
-  path.relative(projectDir, targetPath).split(path.sep).join("/")
+const getProjectRelativePath = (projectDir: string, filePath: string) =>
+  path.relative(projectDir, filePath).split(path.sep).join("/")
 
 /**
  * Hashes the project's source files together with the entry file they are
@@ -141,7 +141,7 @@ export const getSourceFilesystemMd5Hash = (filePath: string) => {
   const projectDir = findCircuitProjectDir(filePath)
   const hash = createHash("md5")
 
-  const entryRelativePath = normalizeRelativePath(
+  const entryRelativePath = getProjectRelativePath(
     projectDir,
     path.resolve(filePath),
   )
@@ -149,7 +149,7 @@ export const getSourceFilesystemMd5Hash = (filePath: string) => {
   hash.update(entryRelativePath)
 
   for (const sourceFilePath of getSourceFilePaths(projectDir)) {
-    const relativePath = normalizeRelativePath(projectDir, sourceFilePath)
+    const relativePath = getProjectRelativePath(projectDir, sourceFilePath)
     const content = fs.readFileSync(sourceFilePath)
 
     hash.update(`${Buffer.byteLength(relativePath)}:`)
