@@ -1,16 +1,13 @@
-import fs from "node:fs"
 import path from "node:path"
 import {
+  type JlcpcbQuote,
   convertCircuitJsonToJlcpcbQuote,
   formatJlcpcbQuote,
-  type JlcpcbQuote,
   parseCircuitJson,
 } from "@tscircuit/circuit-json-to-jlcpcb-quote"
 import kleur from "kleur"
 import { getEntrypoint } from "lib/shared/get-entrypoint"
-import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
-import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
-import type { QuoteOptions } from "../shared"
+import { type QuoteOptions, loadQuoteCircuitJson } from "../shared"
 
 /** Messages go to stderr so `--json` keeps stdout parseable. */
 const logToStderr = (message: string) => console.error(message)
@@ -20,12 +17,8 @@ const logToStderr = (message: string) => console.error(message)
  * way other commands do (reusing a current `tsci build`). The quote package
  * has its own circuit-json version, so the elements are checked into its type.
  */
-const loadCircuitJson = async (filePath: string) => {
-  const circuitJson: unknown = isCircuitJsonFile(filePath)
-    ? JSON.parse(await fs.promises.readFile(filePath, "utf-8"))
-    : (await getOrGenerateCircuitJson({ filePath })).circuitJson
-  return parseCircuitJson(circuitJson)
-}
+const loadCircuitJson = async (filePath: string) =>
+  parseCircuitJson(await loadQuoteCircuitJson(filePath))
 
 /**
  * Estimate what JLCPCB will charge for a board: fabrication, additional fees
