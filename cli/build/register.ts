@@ -497,11 +497,12 @@ export const registerBuild = (program: Command) => {
           projectDir,
         })
 
-        // Other commands reuse this build instead of generating the circuit
-        // themselves. That is only correct when they would generate the same
-        // circuit, so a build with part of the circuit disabled or with
-        // injected props is not reusable.
-        const isReusableBuild =
+        // Other commands reuse a build that has the current source filesystem
+        // hash instead of generating the circuit themselves. That is only
+        // correct when they would generate the same circuit, so the hash is
+        // left out of a build with part of the circuit disabled or with
+        // injected props.
+        const includeSourceFilesystemHash =
           !resolvedOptions?.disablePcb &&
           !resolvedOptions?.routingDisabled &&
           !resolvedOptions?.disablePartsEngine &&
@@ -524,7 +525,7 @@ export const registerBuild = (program: Command) => {
           platformConfig,
           profile: resolvedOptions?.profile,
           injectedProps,
-          isReusableBuild,
+          includeSourceFilesystemHash,
           generatePreviewAssets: false,
           imageFormats: imageFormatSelection,
           pcbSnapshotSettings: resolvedOptions?.showCourtyards

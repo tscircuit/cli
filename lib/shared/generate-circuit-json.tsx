@@ -49,7 +49,7 @@ type GenerateCircuitJsonOptions = {
   saveToFile?: boolean
   platformConfig?: PlatformConfig
   injectedProps?: Record<string, unknown>
-  isReusableBuild?: boolean
+  includeSourceFilesystemHash?: boolean
   onAsyncEffectStatus?: (asyncEffectName: string) => void
   autorouterDiagnostics?: AutorouterDiagnosticsOptions
   solverDiagnostics?: SolverDiagnosticsOptions
@@ -70,7 +70,7 @@ export async function generateCircuitJson({
   saveToFile = false,
   platformConfig,
   injectedProps,
-  isReusableBuild = true,
+  includeSourceFilesystemHash = true,
   onAsyncEffectStatus,
   autorouterDiagnostics: autorouterDiagnosticsOptions,
   solverDiagnostics: solverDiagnosticsOptions,
@@ -205,10 +205,14 @@ export async function generateCircuitJson({
     records = await runner.getCircuitJson()
   }
 
-  // Other commands reuse a build only when it carries the current hash.
-  const circuitJson = isReusableBuild
-    ? addSourceFilesystemHash(records, currentSourceFilesystemMd5Hash)
-    : records
+  // Other commands reuse a build only when it has the current hash.
+  let circuitJson = records
+  if (includeSourceFilesystemHash) {
+    circuitJson = addSourceFilesystemHash(
+      records,
+      currentSourceFilesystemMd5Hash,
+    )
+  }
   await autorouterDiagnostics.finalize(circuitJson)
 
   // Save the circuit JSON to a file if requested

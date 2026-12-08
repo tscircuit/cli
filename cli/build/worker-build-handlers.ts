@@ -78,7 +78,7 @@ export const handleBuildFile = async (
             projectDir,
             platformConfig: platformConfigWithCliDefaults,
             injectedProps: options?.injectedProps,
-            isReusableBuild: options?.isReusableBuild,
+            includeSourceFilesystemHash: options?.includeSourceFilesystemHash,
             autorouterDiagnostics: options?.autorouterDiagnostics
               ? {
                   ...options.autorouterDiagnostics,
