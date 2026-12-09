@@ -40,3 +40,11 @@ test("getIssueTypeCountLines sorts by count, then type", () => {
     "  1  pcb_via_clearance_error",
   ])
 })
+
+test("getIssueTypeCountLines says how many issues of a type were not logged", () => {
+  expect(getIssueTypeCountLines(issues, { maxLoggedPerType: 2 })).toEqual([
+    "  3  pcb_trace_error (1 not shown)",
+    "  1  pcb_autorouting_error",
+    "  1  pcb_via_clearance_error",
+  ])
+})

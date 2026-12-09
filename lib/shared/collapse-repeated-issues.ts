@@ -32,8 +32,15 @@ export function collapseRepeatedIssues(
   return { issuesToLog, omittedLines }
 }
 
-/** One line per issue type, most frequent first, e.g. "  506  pcb_trace_error". */
-export function getIssueTypeCountLines(issues: CircuitJsonIssue[]): string[] {
+/**
+ * One line per issue type, most frequent first, e.g. "  506  pcb_trace_error".
+ * With `maxLoggedPerType`, a type that had more issues than were logged also
+ * says how many were left out, e.g. "  506  pcb_trace_error (496 not shown)".
+ */
+export function getIssueTypeCountLines(
+  issues: CircuitJsonIssue[],
+  { maxLoggedPerType }: { maxLoggedPerType?: number } = {},
+): string[] {
   const countByType = new Map<string, number>()
   for (const issue of issues) {
     const issueType = getIssueType(issue)
@@ -43,8 +50,11 @@ export function getIssueTypeCountLines(issues: CircuitJsonIssue[]): string[] {
   const width = String(Math.max(0, ...countByType.values())).length
   return [...countByType]
     .sort(([typeA, a], [typeB, b]) => b - a || typeA.localeCompare(typeB))
-    .map(
-      ([issueType, count]) =>
-        `  ${String(count).padStart(width)}  ${issueType}`,
-    )
+    .map(([issueType, count]) => {
+      const line = `  ${String(count).padStart(width)}  ${issueType}`
+      if (maxLoggedPerType === undefined || count <= maxLoggedPerType) {
+        return line
+      }
+      return `${line} (${count - maxLoggedPerType} not shown)`
+    })
 }

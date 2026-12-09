@@ -9,6 +9,7 @@ import {
   collapseRepeatedIssues,
   getIssueTypeCountLines,
 } from "lib/shared/collapse-repeated-issues"
+import { getWarningSummaryLines } from "lib/shared/get-warning-summary-lines"
 import { writeBuildErrorsFile } from "lib/shared/write-build-errors-file"
 import { generateCircuitJson } from "lib/shared/generate-circuit-json"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
@@ -93,14 +94,19 @@ export const buildFile = async (
     )
 
     if (!options?.ignoreWarnings) {
-      const { issuesToLog, omittedLines } = collapseRepeatedIssues(
+      const { issuesToLog } = collapseRepeatedIssues(
         filteredDiagnostics.warnings,
       )
       for (const warn of issuesToLog) {
         const msg = warn.message || JSON.stringify(warn)
         console.log(kleur.yellow(msg))
       }
-      for (const line of omittedLines) console.log(kleur.yellow(line))
+      const warningSummaryLines = getWarningSummaryLines(
+        filteredDiagnostics.warnings,
+        // `tsci check` resolves its file from the working directory
+        { circuitJsonPath: path.relative(process.cwd(), output) },
+      )
+      for (const line of warningSummaryLines) console.log(kleur.yellow(line))
     }
 
     if (!options?.ignoreErrors) {
