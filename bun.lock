@@ -521,7 +521,8 @@
 
     "@tscircuit/modelprinter": ["@tscircuit/modelprinter@0.0.37", "", { "dependencies": { "@tscircuit/mm": "^0.0.9" }, "peerDependencies": { "zod": "^3.25.67" } }, "sha512-YEe/fgWIFeAANAfMDaqAuy4gkEWbH8CqMQo/B9BvbshQti2hYJOcgX2LhJCVowK4/vXJhJMzMHeGHI3fT9jLqQ=="],
 
-    "@tscircuit/props": ["@tscircuit/props@0.0.747", "", { "peerDependencies": { "circuit-json": "*", "react": "*", "zod": "*" } }, "sha512-TwN0j7uTvYuQngD7OVwlEggfJm+n4k1KIsD5YCAeOtqfiiWb5HuY0km5vDAAehyEa9UXnw8SXo+e3PuiYKtfyw=="],
+    "@tscircuit/ngspice-spice-engine": ["@tscircuit/ngspice-spice-engine@0.0.30", "", { "peerDependencies": { "@tscircuit/props": "*", "circuit-json": "*", "spicets": "*", "typescript": "^5" } }, "sha512-CAhp/KVqzRXkdvy2Ue3Kx++ng45J5JErh+NqpY6qVjL6MDBYlzH6RxXPxkL/oBhBzLukDXavX1YXzQFiJYSWCA=="],
+    "@tscircuit/props": ["@tscircuit/props@0.0.751", "", { "peerDependencies": { "circuit-json": "*", "react": "*", "zod": "*" } }, "sha512-zbyaPOCC/q4pldNpTsJKI1JfRulNVh4Tgr53xlV0T3/nPYhWuEhstFNl41fVXZEx/JCY6COM8jW0LVS1tyqZeA=="],
 
     "@tscircuit/runframe": ["@tscircuit/runframe@0.0.3380", "", { "dependencies": { "@tscircuit/core": "^0.0.2293", "@tscircuit/eval": "0.0.1887", "@tscircuit/solver-utils": "^0.0.16", "debug": "^4.4.0", "format-si-unit": "^0.0.12", "schematic-symbols": "^0.0.251" } }, "sha512-IBA1uuF3cuRBOBTC4m04H7m3ZkVeXopPks7c7b0V1JZG0AXSPFotSfiQUHCtAdNIWd5XdTvxef02kYDAdh6HTg=="],
 
@@ -1605,11 +1606,8 @@
 
     "tscircuit/@flatten-js/core": ["@flatten-js/core@1.7.0", "", { "dependencies": { "@flatten-js/interval-tree": "^2.0.0" } }, "sha512-JnNt6G6ogqv6UPi+xmMSX62EC1ntFoM7PB1iNRsXoNnh9pYzAV6hmytzELNmXzQku2QNaEkE1eJmsK1JdcQuCQ=="],
 
-    "tscircuit/@tscircuit/core": ["@tscircuit/core@0.0.2514", "", { "dependencies": { "@dagrejs/dagre": "^2.0.4", "@flatten-js/core": "1.7.0", "@jscad/modeling": "^2.13.0", "@lume/kiwi": "^0.4.3", "calculate-cell-boundaries": "^0.0.25", "calculate-packing": "^0.0.90", "css-select": "5.1.0", "format-si-unit": "^0.0.12", "gl-matrix": "^3.4.4", "jscad-fiber": "^0.0.93", "jscad-planner": "^0.0.21", "nanoid": "^5.0.7", "performance-now": "^2.1.0", "poppygl": "0.0.38", "react-reconciler": "^0.32.0", "svg-path-commander": "^2.1.11", "transformation-matrix": "^2.16.1", "zod": "^3.25.67" }, "peerDependencies": { "@tscircuit/cableprinter": "*", "@tscircuit/capacity-autorouter": "*", "@tscircuit/checks": "*", "@tscircuit/circuit-json-util": "*", "@tscircuit/create-fdm-enclosure": "*", "@tscircuit/footprinter": "*", "@tscircuit/infgrid-ijump-astar": "*", "@tscircuit/manifold-2d": "*", "@tscircuit/matchpack": "*", "@tscircuit/math-utils": "*", "@tscircuit/modelprinter": "*", "@tscircuit/props": "*", "@tscircuit/schematic-match-adapt": "*", "bpc-graph": "*", "circuit-json": "*", "circuit-json-to-bpc": "*", "circuit-json-to-connectivity-map": "*", "circuit-json-to-spice": "*", "schematic-symbols": "*", "spicets": "*", "typescript": "^5.0.0" } }, "sha512-ahlN++irTf2IQYRKydNGAwqOuhkpW6AqU5EhK2AKkNl43SJEaViQDtzw3HgNTBh3Cp1iLxxxEJmly/rY7PGISA=="],
 
-    "tscircuit/@tscircuit/ngspice-spice-engine": ["@tscircuit/ngspice-spice-engine@0.0.30", "", { "peerDependencies": { "@tscircuit/props": "*", "circuit-json": "*", "spicets": "*", "typescript": "^5" } }, "sha512-CAhp/KVqzRXkdvy2Ue3Kx++ng45J5JErh+NqpY6qVjL6MDBYlzH6RxXPxkL/oBhBzLukDXavX1YXzQFiJYSWCA=="],
 
-    "tscircuit/@tscircuit/props": ["@tscircuit/props@0.0.751", "", { "peerDependencies": { "circuit-json": "*", "react": "*", "zod": "*" } }, "sha512-zbyaPOCC/q4pldNpTsJKI1JfRulNVh4Tgr53xlV0T3/nPYhWuEhstFNl41fVXZEx/JCY6COM8jW0LVS1tyqZeA=="],
 
     "tscircuit/@tscircuit/solver-utils": ["@tscircuit/solver-utils@0.0.16", "", { "peerDependencies": { "graphics-debug": "*", "typescript": "^5" } }, "sha512-paeEsPt+NOrIdeEb1PQpoNGjl9bD5MfcDaBuhFkn7Hdsxez4cXhKUyxWj3WbJsZzq9nUDW3Utr/Dl3GD4UURZQ=="],
 
