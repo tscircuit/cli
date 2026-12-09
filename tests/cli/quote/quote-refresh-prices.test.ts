@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import type { JlcpcbQuote } from "@tscircuit/circuit-json-to-jlcpcb-quote"
 import path from "node:path"
 import { getCliTestFixture } from "tests/fixtures/get-cli-test-fixture"
 
@@ -17,6 +18,8 @@ test("board quotes use the saved staff session only for a requested live price r
     <board width="20mm" height="20mm">
       <chip name="U1" footprint="soic8" manufacturerPartNumber="INA240A1DR"
         supplierPartNumbers={{ lcsc: ["C2060769"] }} />
+      <chip name="U2" footprint="sot23_6" manufacturerPartNumber="USBLC6-2SC6"
+        supplierPartNumbers={{ lcsc: ["C7519"] }} />
     </board>
   )`,
   )
@@ -24,34 +27,39 @@ test("board quotes use the saved staff session only for a requested live price r
     "tsci quote estimate board.circuit.tsx --quantity 30 --assembled 30 --json"
   const ordinary = await runCommand(command)
   expect(ordinary.exitCode).toBe(0)
-  expect(JSON.parse(ordinary.stdout).bom[0].part.unitPrice).toBe(0.7049)
-  const live = await runCommand(`${command} --refresh-prices`)
+  const bomParts = (stdout: string) => {
+    const { bom }: JlcpcbQuote = JSON.parse(stdout)
+    return Object.fromEntries(bom.map(({ part }) => [part.lcsc, part]))
+  }
+  expect(bomParts(ordinary.stdout).C2060769.unitPrice).toBe(0.7049)
+  const live = await runCommand(`${command} --refresh-price c2060769`)
   expect(live.exitCode).toBe(0)
   expect(live.stdout + live.stderr).not.toContain(token)
-  expect(JSON.parse(live.stdout).bom[0].part.priceTiers).toContainEqual({
+  expect(bomParts(live.stdout).C2060769.priceTiers).toContainEqual({
     fromQuantity: 30,
     unitPrice: 4.2372,
   })
+  expect(bomParts(live.stdout).C7519.unitPrice).toBe(0.12)
+  const absent = await runCommand(`${command} --refresh-price C999`)
+  expect(absent.exitCode).toBe(1)
+  expect(absent.stderr).toContain("No BOM line matched C999")
   const lines = await Bun.file(path.join(tmpDir, "quote-requests.jsonl")).text()
   const requests = lines
     .trim()
     .split("\n")
     .map((line) => JSON.parse(line))
-  expect(requests.filter((r) => r.path === "/components/list.json")).toEqual([
+  expect(requests.filter((r) => r.refresh || r.authenticated)).toEqual([
     {
       path: "/components/list.json",
-      method: "GET",
-      refresh: false,
-      authenticated: false,
-    },
-    {
-      path: "/components/list.json",
+      lcsc: "C2060769",
       method: "POST",
       refresh: true,
       authenticated: true,
     },
   ])
-  expect(requests.filter((r) => r.authenticated)).toHaveLength(1)
+  expect(
+    requests.filter((r) => r.lcsc === "C7519" && r.method === "GET"),
+  ).toHaveLength(3)
 }, 90_000)
 
 test("a signed-out staff refresh explains how to sign in before loading a board", async () => {
@@ -60,8 +68,16 @@ test("a signed-out staff refresh explains how to sign in before loading a board"
     env: { TSCIRCUIT_TOKEN: undefined },
   })
   const result = await runCommand(
-    "tsci quote estimate missing.circuit.json --refresh-prices",
+    "tsci quote estimate missing.circuit.json --refresh-price C2060769",
   )
   expect(result.exitCode).toBe(1)
   expect(result.stderr).toContain("tsci auth login")
+  const missingId = await runCommand("tsci quote estimate --refresh-price")
+  expect(missingId.exitCode).toBe(1)
+  expect(missingId.stderr).toContain("argument missing")
+  const invalid = await runCommand(
+    "tsci quote estimate --refresh-price INA240A1DR",
+  )
+  expect(invalid.exitCode).toBe(1)
+  expect(invalid.stderr).toContain("Expected one LCSC part number")
 }, 30_000)

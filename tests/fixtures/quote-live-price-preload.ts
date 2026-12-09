@@ -9,11 +9,13 @@ globalThis.fetch = Object.assign(
     if (url.origin !== "https://jlcsearch.tscircuit.com")
       return upstreamFetch(input, init)
     const refresh = url.searchParams.get("refresh_price") === "true"
+    const lcsc = url.searchParams.get("search")
     const authorization = request.headers.get("authorization")
     appendFileSync(
       "quote-requests.jsonl",
       JSON.stringify({
         path: url.pathname,
+        lcsc,
         method: request.method,
         refresh,
         authenticated: authorization !== null,
@@ -23,6 +25,18 @@ globalThis.fetch = Object.assign(
       return Response.json({}, { status: 404 })
     if (url.pathname !== "/components/list.json")
       throw new Error("Unexpected part request")
+    if (lcsc === "C7519") {
+      return Response.json({
+        components: [
+          {
+            lcsc: 7519,
+            mfr: "USBLC6-2SC6",
+            package: "SOT-23-6",
+            price: "1-:0.12",
+          },
+        ],
+      })
+    }
     if (
       refresh &&
       (authorization !== `Bearer ${expectedToken}` ||

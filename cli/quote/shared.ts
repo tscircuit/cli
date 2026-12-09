@@ -7,7 +7,7 @@ export type ShippingCarrier = "dhl" | "ups"
 
 export interface QuoteOptions {
   assembly: boolean
-  refreshPrices?: boolean
+  refreshPrice?: string
   quantity: number
   assembled?: number
   pcba: PcbaType
@@ -34,6 +34,19 @@ const parseNonNegativeNumber = (label: string) => (text: string) => {
   return amount
 }
 
+const parseLcscNumber = (text: string) => {
+  const lcsc = text.trim().toUpperCase()
+  if (
+    !/^C[1-9]\d*$/.test(lcsc) ||
+    !Number.isSafeInteger(Number(lcsc.slice(1)))
+  ) {
+    throw new InvalidArgumentError(
+      "Expected one LCSC part number, e.g. C2060769.",
+    )
+  }
+  return lcsc
+}
+
 const parseChoice =
   <Choice extends string>(label: string, choices: Choice[]) =>
   (text: string): Choice => {
@@ -56,9 +69,11 @@ export const addQuoteOptions = (command: Command) =>
     .option("--no-assembly", "Quote the bare PCB without assembly")
     .addOption(
       new Option(
-        "--refresh-prices",
-        "JLCPCB: refetch live part prices using your signed-in tscircuit staff session",
-      ).conflicts("circuithub"),
+        "--refresh-price <lcsc>",
+        "JLCPCB: refresh the price of one BOM part using your staff session",
+      )
+        .argParser(parseLcscNumber)
+        .conflicts("circuithub"),
     )
     .option(
       "--quantity <count>",

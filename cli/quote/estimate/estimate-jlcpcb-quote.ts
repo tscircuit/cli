@@ -54,10 +54,12 @@ export const estimateJlcpcbQuoteForFile = async ({
       `Cannot assemble ${options.assembled} boards from ${options.quantity} PCBs; --assembled must not exceed --quantity`,
     )
   }
-  const priceFetch =
-    options.assembly && options.refreshPrices
-      ? createLivePriceFetch(getSessionToken())
-      : undefined
+  if (options.refreshPrice && !options.assembly) {
+    throw new Error("--refresh-price requires an assembled board quote.")
+  }
+  const priceFetch = options.refreshPrice
+    ? createLivePriceFetch(options.refreshPrice, getSessionToken())
+    : undefined
   const filePath = await getEntrypoint({
     filePath: file,
     onSuccess: (message) => logToStderr(kleur.gray(message)),
@@ -86,6 +88,14 @@ export const estimateJlcpcbQuoteForFile = async ({
           )
       : undefined,
   })
+  if (
+    options.refreshPrice &&
+    !quote.bom.some(({ part }) => part.lcsc === options.refreshPrice)
+  ) {
+    throw new Error(
+      `No BOM line matched ${options.refreshPrice} for a price refresh.`,
+    )
+  }
   if (options.json) {
     console.log(JSON.stringify(quote, null, 2))
   } else {

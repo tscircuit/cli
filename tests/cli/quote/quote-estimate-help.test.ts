@@ -23,13 +23,13 @@ test(
     expect(
       flag.slice(0, flag.indexOf("-h, --help")).trim(),
     ).toMatchInlineSnapshot(`
-      "--circuithub           Estimate CircuitHub's assembled-board prices instead
-                               (no account or network needed). Uses --quantity and
-                               --json; the JLCPCB options don't apply"
+      "--circuithub            Estimate CircuitHub's assembled-board prices instead
+                                (no account or network needed). Uses --quantity and
+                                --json; the JLCPCB options don't apply"
     `)
     for (const option of [
       "--assembled",
-      "--refresh-prices",
+      "--refresh-price <lcsc>",
       "--pcba",
       "--finish",
       "--carrier",
