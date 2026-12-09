@@ -3,14 +3,14 @@ import { addReferenceCircuit } from "tests/fixtures/add-reference-circuit"
 import { getCliTestFixture } from "tests/fixtures/get-cli-test-fixture"
 import { getProjectFileSnapshot } from "tests/fixtures/get-project-file-snapshot"
 
-test("power-design JSON describes the saved 5 V configuration", async () => {
+test("power-design downloads a chip reference with JSON output", async () => {
   // Files
   const fixture = await getCliTestFixture()
   await addReferenceCircuit(fixture)
 
   // Command
   const command =
-    "tsci tools power-design --vin-min 10 --vin-max 35 --vout 5 --load 3 --output references --json"
+    "tsci tools power-design --chip TPS5430 --vin-min 10 --vin-max 35 --vout 5 --load 3 --output references --json"
   const result = await fixture.runCommand(command)
 
   // Output

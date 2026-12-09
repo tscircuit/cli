@@ -7,9 +7,6 @@
       "inputMaxVolts": 24,
       "outputVolts": 3.3,
       "maxLoadAmps": 2,
-      "values": {
-        "outputVoltage": 3.3
-      },
       "circuitJsonPath": "dist/3v3/circuit.json",
       "sourcePath": "dist/3v3/index.tsx"
     },
