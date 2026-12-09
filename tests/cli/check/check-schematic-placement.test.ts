@@ -14,7 +14,9 @@ export default () => (
 )
 `
 
-const misalignedPinPairsCircuitJson = [
+const getTwoConnectedChipsCircuitJson = ({
+  secondChipSchY,
+}: { secondChipSchY: number }) => [
   {
     type: "source_component",
     source_component_id: "source_component_1",
@@ -39,7 +41,7 @@ const misalignedPinPairsCircuitJson = [
     type: "schematic_component",
     schematic_component_id: "schematic_component_2",
     source_component_id: "source_component_2",
-    center: { x: 3, y: 1 },
+    center: { x: 3, y: secondChipSchY },
     size: { width: 2, height: 1 },
     rotation: 0,
   },
@@ -68,7 +70,7 @@ const misalignedPinPairsCircuitJson = [
     schematic_port_id: "schematic_port_3",
     schematic_component_id: "schematic_component_2",
     source_port_id: "source_port_3",
-    center: { x: 2, y: 1.1 },
+    center: { x: 2, y: secondChipSchY + 0.1 },
     facing_direction: "left",
     pin_number: 1,
     display_pin_label: "SCL",
@@ -78,7 +80,7 @@ const misalignedPinPairsCircuitJson = [
     schematic_port_id: "schematic_port_4",
     schematic_component_id: "schematic_component_2",
     source_port_id: "source_port_4",
-    center: { x: 2, y: 0.9 },
+    center: { x: 2, y: secondChipSchY - 0.1 },
     facing_direction: "left",
     pin_number: 2,
     display_pin_label: "SDA",
@@ -87,14 +89,16 @@ const misalignedPinPairsCircuitJson = [
     type: "schematic_trace",
     schematic_trace_id: "schematic_trace_1",
     source_trace_id: "source_trace_1",
-    edges: [{ from: { x: -2, y: 0.1 }, to: { x: 2, y: 1.1 } }],
+    edges: [{ from: { x: -2, y: 0.1 }, to: { x: 2, y: secondChipSchY + 0.1 } }],
     junctions: [],
   },
   {
     type: "schematic_trace",
     schematic_trace_id: "schematic_trace_2",
     source_trace_id: "source_trace_2",
-    edges: [{ from: { x: -2, y: -0.1 }, to: { x: 2, y: 0.9 } }],
+    edges: [
+      { from: { x: -2, y: -0.1 }, to: { x: 2, y: secondChipSchY - 0.1 } },
+    ],
     junctions: [],
   },
 ]
@@ -115,7 +119,7 @@ test("tsci check schematic-placement prints schematic placement analysis", async
       `tsci check schematic-placement ${circuitPath}`,
     )
 
-    expect(exitCode).toBe(0)
+    expect(exitCode).toBe(1)
     expect(stderr).toBe("")
     expect(stdout.trim()).toContain(expected)
     expect(stdout).toContain("<SchematicBoxPositions>")
@@ -126,10 +130,37 @@ test("tsci check schematic-placement prints schematic placement analysis", async
   }
 }, 20_000)
 
-test("tsci check schematic-placement reports a better vertical pin alignment", async () => {
+test("tsci check schematic-placement reports a better vertical pin alignment and exits nonzero", async () => {
   const { runCommand, tmpDir } = await getCliTestFixture()
   const circuitPath = path.join(tmpDir, "misaligned-pins.circuit.json")
-  await writeFile(circuitPath, JSON.stringify(misalignedPinPairsCircuitJson))
+  await writeFile(
+    circuitPath,
+    JSON.stringify(getTwoConnectedChipsCircuitJson({ secondChipSchY: 1 })),
+  )
+
+  const expectedReport = await checkSchematicPlacement(circuitPath)
+
+  const { stdout, stderr, exitCode } = await runCommand(
+    `tsci check schematic-placement ${circuitPath}`,
+  )
+
+  expect(exitCode).toBe(1)
+  expect(stderr).toBe("")
+  expect(stdout.trim()).toBe(expectedReport)
+  expect(stdout).toContain("<SchematicBoxPositions>")
+  expect(stdout).toContain("<SchematicPlacementIssues>")
+  expect(stdout).toContain(
+    '<ComponentPinsWouldAlignWithVerticalShift firstComponentName="U1" secondComponentName="U2" targetComponentName="U2" deltaSchY="-1" newSchY="0" currentlyAlignedPinCount="0" alignedPinCount="2"',
+  )
+})
+
+test("tsci check schematic-placement exits zero when no issues are reported", async () => {
+  const { runCommand, tmpDir } = await getCliTestFixture()
+  const circuitPath = path.join(tmpDir, "aligned-pins.circuit.json")
+  await writeFile(
+    circuitPath,
+    JSON.stringify(getTwoConnectedChipsCircuitJson({ secondChipSchY: 0 })),
+  )
 
   const { stdout, stderr, exitCode } = await runCommand(
     `tsci check schematic-placement ${circuitPath}`,
@@ -137,7 +168,5 @@ test("tsci check schematic-placement reports a better vertical pin alignment", a
 
   expect(exitCode).toBe(0)
   expect(stderr).toBe("")
-  expect(stdout).toContain(
-    '<ComponentPinsWouldAlignWithVerticalShift firstComponentName="U1" secondComponentName="U2" targetComponentName="U2" deltaSchY="-1" newSchY="0" currentlyAlignedPinCount="0" alignedPinCount="2"',
-  )
+  expect(stdout.trim()).toBe("")
 })

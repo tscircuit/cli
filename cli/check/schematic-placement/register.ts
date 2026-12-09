@@ -4,7 +4,7 @@ import type { AnyCircuitElement, CircuitJson } from "circuit-json"
 import type { Command } from "commander"
 import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
 
-export const checkSchematicPlacement = async (file?: string) => {
+export const getCheckSchematicPlacementResult = async (file?: string) => {
   const resolvedInputFilePath = await resolveCheckInputFilePath(file)
   const circuitJson = (await getCircuitJsonForCheck({
     filePath: resolvedInputFilePath,
@@ -16,8 +16,18 @@ export const checkSchematicPlacement = async (file?: string) => {
     allowPrebuiltCircuitJson: true,
   })) as AnyCircuitElement[]
 
-  return analyzeSchematicPlacement(circuitJson as CircuitJson).getString()
+  const schematicPlacementAnalysis = analyzeSchematicPlacement(
+    circuitJson as CircuitJson,
+  )
+
+  return {
+    output: schematicPlacementAnalysis.getString(),
+    hasIssues: schematicPlacementAnalysis.getIssues().length > 0,
+  }
 }
+
+export const checkSchematicPlacement = async (file?: string) =>
+  (await getCheckSchematicPlacementResult(file)).output
 
 export const registerCheckSchematicPlacement = (program: Command) => {
   program.commands
@@ -27,8 +37,10 @@ export const registerCheckSchematicPlacement = (program: Command) => {
     .argument("[file]", "Path to the entry file")
     .action(async (file?: string) => {
       try {
-        const output = await checkSchematicPlacement(file)
+        const { output, hasIssues } =
+          await getCheckSchematicPlacementResult(file)
         console.log(output)
+        if (hasIssues) process.exitCode = 1
       } catch (error) {
         console.error(error instanceof Error ? error.message : String(error))
         process.exit(1)
