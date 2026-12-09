@@ -34,7 +34,7 @@ const parseNonNegativeNumber = (label: string) => (text: string) => {
   return amount
 }
 
-const parseLcscNumber = (text: string) => {
+export const parseLcscNumber = (text: string) => {
   const lcsc = text.trim().toUpperCase()
   if (
     !/^C[1-9]\d*$/.test(lcsc) ||

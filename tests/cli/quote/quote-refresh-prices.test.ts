@@ -3,6 +3,46 @@ import type { JlcpcbQuote } from "@tscircuit/circuit-json-to-jlcpcb-quote"
 import path from "node:path"
 import { getCliTestFixture } from "tests/fixtures/get-cli-test-fixture"
 
+test("refresh-price reads one part from an empty project directory", async () => {
+  const { tmpDir, registryDb, runCommand } = await getCliTestFixture({
+    loggedIn: true,
+    skipSkillSetup: true,
+    env: { TSCIRCUIT_TOKEN: undefined },
+    preload: path.resolve("tests/fixtures/quote-live-price-preload.ts"),
+  })
+  const token = registryDb.accounts[0].account_id
+  await Bun.write(path.join(tmpDir, "fixture-session-token"), token)
+  const command = "tsci quote refresh-price c2060769"
+  const result = await runCommand(command)
+  expect(result.exitCode).toBe(0)
+  expect(result.stdout).toContain("C2060769")
+  expect(result.stdout).toContain("30+ pcs   $4.2372 each")
+  const json = await runCommand(`${command} --json`)
+  expect(json.exitCode).toBe(0)
+  expect(JSON.parse(json.stdout)).toMatchObject({
+    lcsc: 2060769,
+    price_source: "jlcpcb_website",
+    price: "1-29:4.8621,30-:4.2372",
+  })
+  expect(
+    result.stdout + result.stderr + json.stdout + json.stderr,
+  ).not.toContain(token)
+  const requests = (
+    await Bun.file(path.join(tmpDir, "quote-requests.jsonl")).text()
+  )
+    .trim()
+    .split("\n")
+    .map((s) => JSON.parse(s))
+  const refreshRequest = {
+    path: "/components/list.json",
+    lcsc: "C2060769",
+    method: "POST",
+    refresh: true,
+    authenticated: true,
+  }
+  expect(requests).toEqual([refreshRequest, refreshRequest])
+}, 60_000)
+
 test("board quotes use the saved staff session only for a requested live price refresh", async () => {
   const { tmpDir, registryDb, runCommand } = await getCliTestFixture({
     loggedIn: true,
@@ -72,6 +112,9 @@ test("a signed-out staff refresh explains how to sign in before loading a board"
   )
   expect(result.exitCode).toBe(1)
   expect(result.stderr).toContain("tsci auth login")
+  const standalone = await runCommand("tsci quote refresh-price C2060769")
+  expect(standalone.exitCode).toBe(1)
+  expect(standalone.stderr).toContain("tsci auth login")
   const missingId = await runCommand("tsci quote estimate --refresh-price")
   expect(missingId.exitCode).toBe(1)
   expect(missingId.stderr).toContain("argument missing")

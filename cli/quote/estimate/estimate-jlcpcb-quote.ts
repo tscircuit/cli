@@ -7,10 +7,10 @@ import {
   parseCircuitJson,
 } from "@tscircuit/circuit-json-to-jlcpcb-quote"
 import kleur from "kleur"
-import { getSessionToken } from "lib/cli-config"
 import { getEntrypoint } from "lib/shared/get-entrypoint"
 import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
 import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
+import { getPriceRefreshToken } from "../refresh-jlcpcb-part-price"
 import type { QuoteOptions } from "../shared"
 import { createLivePriceFetch } from "./live-price-fetch"
 
@@ -58,7 +58,7 @@ export const estimateJlcpcbQuoteForFile = async ({
     throw new Error("--refresh-price requires an assembled board quote.")
   }
   const priceFetch = options.refreshPrice
-    ? createLivePriceFetch(options.refreshPrice, getSessionToken())
+    ? createLivePriceFetch(options.refreshPrice, getPriceRefreshToken())
     : undefined
   const filePath = await getEntrypoint({
     filePath: file,
