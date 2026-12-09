@@ -116,6 +116,45 @@ test("convert kicad_mod to tsx", async () => {
   expect(tsx).toContain("export const R_01005_0402Metric")
 })
 
+test.each([
+  ["Mounting-Slot", "Mounting_Slot"],
+  ["2.54mm-Slot", "_2_54mm_Slot"],
+  ["class", "_class"],
+  ["A\u088F", "A_"],
+])("convert %s.kicad_mod with a valid TSX export name", async (stem, name) => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+  const modPath = path.join(tmpDir, `${stem}.kicad_mod`)
+  await writeFile(modPath, kicadMod)
+
+  const { exitCode, stderr } = await runCommand(`tsci convert ${modPath}`)
+
+  expect(exitCode).toBe(0)
+  expect(stderr).toBe("")
+  const tsx = await readFile(path.join(tmpDir, `${stem}.tsx`), "utf-8")
+  expect(() =>
+    new Bun.Transpiler({ loader: "tsx" }).transformSync(tsx),
+  ).not.toThrow()
+  expect(tsx).toContain(`export const ${name} =`)
+})
+
+test("convert a kicad_mod using the explicit component name", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+  const modPath = path.join(tmpDir, "Mounting-Slot.kicad_mod")
+  await writeFile(modPath, kicadMod)
+
+  const { exitCode, stderr } = await runCommand(
+    `tsci convert ${modPath} --name MountingSlot`,
+  )
+
+  expect(exitCode).toBe(0)
+  expect(stderr).toBe("")
+  const tsx = await readFile(path.join(tmpDir, "MountingSlot.tsx"), "utf-8")
+  expect(() =>
+    new Bun.Transpiler({ loader: "tsx" }).transformSync(tsx),
+  ).not.toThrow()
+  expect(tsx).toContain("export const MountingSlot =")
+})
+
 test("convert kicad_mod to a footprinter string", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   const modPath = path.join(tmpDir, "R_01005_0402Metric.kicad_mod")
