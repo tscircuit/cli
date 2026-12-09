@@ -78,7 +78,9 @@ export const buildFile = async (
 
     fs.mkdirSync(path.dirname(output), { recursive: true })
     archiveCircuitJsonBuild({ projectDir, outputPath: output })
-    fs.writeFileSync(output, JSON.stringify(circuitJson, null, 2))
+    const tempOutputPath = `${output}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`
+    fs.writeFileSync(tempOutputPath, JSON.stringify(circuitJson, null, 2))
+    fs.renameSync(tempOutputPath, output)
     console.log(`Circuit JSON written to ${path.relative(projectDir, output)}`)
 
     const diagnostics = analyzeCircuitJson(circuitJson)

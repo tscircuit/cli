@@ -17,10 +17,12 @@ import { EventsWatcher } from "lib/server/EventsWatcher"
 import { createHttpServer } from "lib/server/createHttpServer"
 import { addPackage } from "lib/shared/add-package"
 import { pushSnippet } from "lib/shared/push-snippet"
+import { getCircuitJsonOutputDirName } from "lib/shared/circuit-json-build-cache"
 import { shouldIgnorePath } from "lib/shared/should-ignore-path"
 import type { TypedKyInstance } from "typed-ky"
 import { getPackageFilePaths } from "./get-package-file-paths"
 import { CoalescedFileSync } from "./coalesced-file-sync"
+import { DevOutputWriter } from "./dev-output-writer"
 
 const debug = Debug("tscircuit:devserver")
 
@@ -99,6 +101,8 @@ export class DevServer {
 
   /** Whether to enable the KiCad PCM proxy server */
   kicadPcm: boolean
+  /** Whether to write build outputs (e.g. dist/<board>/circuit.json) during dev */
+  writeOutputs: boolean
   jscdnDir?: string
   autorouterDebug: boolean
   autorouterPhase?: string
@@ -128,6 +132,7 @@ export class DevServer {
   private uploadedNodeModules: Set<string> = new Set()
   private autorouterPhaseReached = false
   private syncedContents = new Map<string, Buffer>()
+  private outputWriter?: DevOutputWriter
   private fileSync = new CoalescedFileSync(
     async (filePath) => {
       try {
@@ -147,6 +152,7 @@ export class DevServer {
     componentFilePath,
     projectDir,
     kicadPcm,
+    writeOutputs,
     jscdnDir,
     autorouterDebug,
     autorouterPhase,
@@ -155,6 +161,7 @@ export class DevServer {
     componentFilePath: string
     projectDir?: string
     kicadPcm?: boolean
+    writeOutputs?: boolean
     jscdnDir?: string
     autorouterDebug?: boolean
     autorouterPhase?: string
@@ -163,6 +170,7 @@ export class DevServer {
     this.componentFilePath = componentFilePath
     this.projectDir = projectDir ?? path.dirname(componentFilePath)
     this.kicadPcm = kicadPcm ?? false
+    this.writeOutputs = writeOutputs ?? false
     this.jscdnDir = jscdnDir
     this.autorouterDebug = autorouterDebug ?? false
     this.autorouterPhase = autorouterPhase?.trim() || undefined
@@ -171,6 +179,28 @@ export class DevServer {
     this.fsKy = ky.create({
       prefixUrl: `http://localhost:${port}`,
     }) as any
+    if (this.writeOutputs) {
+      this.outputWriter = new DevOutputWriter({
+        getComponentFilePath: () => this.componentFilePath,
+        getOutputPath: () => this.getOutputCircuitJsonPath(),
+        projectDir: this.projectDir,
+      })
+    }
+  }
+
+  getOutputCircuitJsonPath(): string {
+    const relative = path.relative(this.projectDir, this.componentFilePath)
+    const outputDirName = getCircuitJsonOutputDirName(relative)
+    return path.join(this.projectDir, "dist", outputDirName, "circuit.json")
+  }
+
+  async waitForOutputs(): Promise<void> {
+    await this.outputWriter?.waitForIdle()
+  }
+
+  private isGeneratedOutputPath(relativeFilePath: string): boolean {
+    const normalized = relativeFilePath.replaceAll("\\", "/")
+    return normalized === "dist" || normalized.startsWith("dist/")
   }
 
   async start() {
@@ -235,9 +265,14 @@ export class DevServer {
       ignoreInitial: true,
       // Fold editor unlink/recreate saves into a change before batching saves.
       atomic: 100,
-      ignored: (p) =>
-        path.resolve(p) === process.execPath ||
-        shouldIgnorePath(path.relative(this.projectDir, p), this.ignoredFiles),
+      ignored: (p) => {
+        if (path.resolve(p) === process.execPath) return true
+        const relativePath = path.relative(this.projectDir, p)
+        if (this.writeOutputs && this.isGeneratedOutputPath(relativePath)) {
+          return true
+        }
+        return shouldIgnorePath(relativePath, this.ignoredFiles)
+      },
     })
 
     this.filesystemWatcher.on("change", (filePath) =>
@@ -287,6 +322,8 @@ export class DevServer {
         Buffer.from(file.text_content ?? "", "utf-8"),
       )
     }
+
+    this.outputWriter?.scheduleBuild()
   }
 
   async handleFileDeletedEventFromServer(ev: FileDeletedEvent) {
@@ -295,14 +332,21 @@ export class DevServer {
     if (fs.existsSync(fullPath)) {
       debug(`Deleting file ${ev.file_path} from filesystem`)
       fs.unlinkSync(fullPath)
+      this.outputWriter?.scheduleBuild()
     }
   }
 
   async handleFileChangedOnFilesystem(absoluteFilePath: string) {
     const relativeFilePath = path.relative(this.projectDir, absoluteFilePath)
+    if (this.writeOutputs && this.isGeneratedOutputPath(relativeFilePath)) {
+      return
+    }
     // We've temporarily disabled upserting manual edits from filesystem changes
     // because it can be edited by the browser
-    if (relativeFilePath.includes("manual-edits.json")) return
+    if (relativeFilePath.includes("manual-edits.json")) {
+      this.outputWriter?.scheduleBuild()
+      return
+    }
     // Skip files inside the .git directory
     if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
     this.autorouterPhaseReached = false
@@ -327,6 +371,7 @@ export class DevServer {
       initiator: "filesystem_change",
       filePayload,
     })
+    this.outputWriter?.scheduleBuild()
   }
 
   /**
@@ -373,6 +418,9 @@ export class DevServer {
   async handleFileRemovedFromFilesystem(absoluteFilePath: string) {
     const relativeFilePath = path.relative(this.projectDir, absoluteFilePath)
 
+    if (this.writeOutputs && this.isGeneratedOutputPath(relativeFilePath)) {
+      return
+    }
     if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
     this.autorouterPhaseReached = false
 
@@ -425,12 +473,16 @@ export class DevServer {
 
     debug(`Successfully deleted file ${relativeFilePath} from server`)
     this.syncedContents.delete(relativeFilePath)
+    this.outputWriter?.scheduleBuild()
   }
   async handleFileRename(oldPath: string, newPath: string) {
     const oldRelativePath = path.relative(this.projectDir, oldPath)
     const newRelativePath = path.relative(this.projectDir, newPath)
 
     if (
+      (this.writeOutputs &&
+        (this.isGeneratedOutputPath(oldRelativePath) ||
+          this.isGeneratedOutputPath(newRelativePath))) ||
       shouldIgnorePath(oldRelativePath, this.ignoredFiles) ||
       shouldIgnorePath(newRelativePath, this.ignoredFiles)
     )
@@ -447,6 +499,7 @@ export class DevServer {
     })
 
     debug(`File renamed from ${oldRelativePath} to ${newRelativePath}`)
+    this.outputWriter?.scheduleBuild()
   }
 
   async upsertInitialFiles() {
@@ -454,7 +507,10 @@ export class DevServer {
       json: {},
     })
 
-    const filePaths = getPackageFilePaths(this.projectDir, this.ignoredFiles)
+    const filePaths = getPackageFilePaths(
+      this.projectDir,
+      this.writeOutputs ? [...this.ignoredFiles, "dist/**"] : this.ignoredFiles,
+    )
 
     for (const filePath of filePaths) {
       const relativeFilePath = path.relative(this.projectDir, filePath)
@@ -478,6 +534,8 @@ export class DevServer {
       },
       throwHttpErrors: false,
     })
+
+    this.outputWriter?.scheduleBuild({ immediate: true })
   }
 
   private async uploadInitialNodeModules() {
@@ -663,6 +721,7 @@ export class DevServer {
     this.eventsWatcher?.stop()
     await this.filesystemWatcher?.close()
     await this.fileSync.stop()
+    await this.outputWriter?.stop()
     this.httpServer?.close()
   }
 
@@ -700,6 +759,7 @@ export class DevServer {
       )
 
       await postEvent("PACKAGE_INSTALLED")
+      this.outputWriter?.scheduleBuild()
     } catch (err) {
       console.error(`Failed to install ${full_package_name}:`, err)
 
