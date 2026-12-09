@@ -14,7 +14,7 @@ export async function addReferenceCircuit(
     is_unassociated = false,
   }: {
     name?: string
-    files?: Record<string, string | null>
+    files?: Record<string, string | Buffer | null>
     is_private?: boolean
     is_unlisted?: boolean
     is_unbuilt?: boolean
@@ -49,24 +49,36 @@ export async function addReferenceCircuit(
     recursive: true,
     withFileTypes: true,
   })
+  const publishedFiles: Record<string, string | Buffer | null> = {}
   for (const entry of entries) {
     if (!entry.isFile()) continue
     const relativePath = path
       .relative(fixtureDir, path.join(entry.parentPath, entry.name))
       .split(path.sep)
       .join("/")
-    const file_path = `dist/${relativePath}`
-    if (files[file_path] === null) continue
+    publishedFiles[`dist/${relativePath}`] = await readFile(
+      path.join(fixtureDir, relativePath),
+      "utf8",
+    )
+  }
+  for (const [file_path, content] of Object.entries({
+    ...publishedFiles,
+    ...files,
+  })) {
+    if (content === null) continue
     fixture.registryDb.addPackageFile({
       package_release_id: release.package_release_id,
       file_path,
-      content_text:
-        files[file_path] ??
-        (await readFile(path.join(fixtureDir, relativePath), "utf8")),
-      is_text: true,
-      content_mimetype: file_path.endsWith(".json")
-        ? "application/json"
-        : "text/plain",
+      ...(typeof content === "string"
+        ? { content_text: content }
+        : { content_bytes: content }),
+      is_text: typeof content === "string",
+      content_mimetype:
+        typeof content !== "string"
+          ? "application/octet-stream"
+          : file_path.endsWith(".json")
+            ? "application/json"
+            : "text/plain",
       created_at: "2026-01-01T00:00:00.000Z",
     })
   }

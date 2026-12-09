@@ -7,7 +7,7 @@ export interface PackagePowerMetadata {
   version: 1
   chip: string
   configurations: (PowerRequirements & {
-    values: Record<string, string | number | boolean>
+    values?: Record<string, string | number | boolean>
     circuitJsonPath: string
     sourcePath?: string
   })[]
@@ -52,15 +52,16 @@ export function readPackagePowerMetadata(content_text: string) {
         throw new Error("Expected a published configuration object")
       const { values } = configuration
       if (
-        !values ||
-        typeof values !== "object" ||
-        Array.isArray(values) ||
-        Object.values(values).some(
-          (quantity) =>
-            typeof quantity !== "string" &&
-            typeof quantity !== "boolean" &&
-            !(typeof quantity === "number" && Number.isFinite(quantity)),
-        )
+        values !== undefined &&
+        (!values ||
+          typeof values !== "object" ||
+          Array.isArray(values) ||
+          Object.values(values).some(
+            (quantity) =>
+              typeof quantity !== "string" &&
+              typeof quantity !== "boolean" &&
+              !(typeof quantity === "number" && Number.isFinite(quantity)),
+          ))
       )
         throw new Error("Invalid published configuration values")
       return {

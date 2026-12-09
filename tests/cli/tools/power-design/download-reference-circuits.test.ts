@@ -29,17 +29,17 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
   Downloaded 2 reference circuits:
 
   TPS5430: 10–24 V input → 3.3 V, up to 2 A
-    TSX: power-designs/another-author/buck-reference/3v3/index.tsx
-    Circuit JSON: power-designs/another-author/buck-reference/3v3/circuit.json
+    TSX: power-designs/another-author/buck-reference/dist/3v3/index.tsx
+    Circuit JSON: power-designs/another-author/buck-reference/dist/3v3/circuit.json
 
   TPS5430: 10–24 V input → 3.3 V, up to 2 A
-    TSX: power-designs/testuser/buck-reference/3v3/index.tsx
-    Circuit JSON: power-designs/testuser/buck-reference/3v3/circuit.json
+    TSX: power-designs/testuser/buck-reference/dist/3v3/index.tsx
+    Circuit JSON: power-designs/testuser/buck-reference/dist/3v3/circuit.json
 
   stderr:
 
   files:
-  --- power-designs/another-author/buck-reference/3v3/circuit.json ---
+  --- power-designs/another-author/buck-reference/dist/3v3/circuit.json ---
   [
     {
       "type": "source_component",
@@ -50,7 +50,7 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
     }
   ]
 
-  --- power-designs/another-author/buck-reference/3v3/index.tsx ---
+  --- power-designs/another-author/buck-reference/dist/3v3/index.tsx ---
   export default () => (
     <board width="20mm" height="10mm">
       <schematicsheet name="Power" />
@@ -60,7 +60,7 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
     </board>
   )
 
-  --- power-designs/testuser/buck-reference/3v3/circuit.json ---
+  --- power-designs/testuser/buck-reference/dist/3v3/circuit.json ---
   [
     {
       "type": "source_component",
@@ -71,7 +71,7 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
     }
   ]
 
-  --- power-designs/testuser/buck-reference/3v3/index.tsx ---
+  --- power-designs/testuser/buck-reference/dist/3v3/index.tsx ---
   export default () => (
     <board width="20mm" height="10mm">
       <schematicsheet name="Power" />

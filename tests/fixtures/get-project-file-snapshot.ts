@@ -14,10 +14,10 @@ export async function getProjectFileSnapshot(tmpDir: string) {
       .split(path.sep)
       .join("/")
     if (relativePath.startsWith(".config/")) continue
-    files[relativePath] = await readFile(
-      path.join(tmpDir, relativePath),
-      "utf8",
-    )
+    const contents = await readFile(path.join(tmpDir, relativePath))
+    files[relativePath] = contents.includes(0)
+      ? `base64: ${contents.toString("base64")}\n`
+      : contents.toString("utf8")
   }
   return (
     Object.entries(files)

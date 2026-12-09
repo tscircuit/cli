@@ -26,7 +26,7 @@ export async function downloadReferenceCircuits({
   if (!matches.length) return { reference_circuits, errors }
   const destination = path.resolve(outputDir)
   const ky = getRegistryApiKy().extend({ signal: AbortSignal.timeout(30_000) })
-  const artifacts = new Map<OutputFilePath, string>()
+  const artifacts = new Map<OutputFilePath, Buffer>()
   for (let offset = 0; offset < matches.length; offset += 4) {
     const batch = matches.slice(offset, offset + 4)
     const outcomes = await Promise.allSettled(
@@ -46,13 +46,11 @@ export async function downloadReferenceCircuits({
         })
         continue
       }
-      for (const { file_path, content_text } of outcome.value.files) {
-        if (
-          artifacts.has(file_path) &&
-          artifacts.get(file_path) !== content_text
-        )
+      for (const { file_path, content } of outcome.value.files) {
+        const previousContent = artifacts.get(file_path)
+        if (previousContent && !previousContent.equals(content))
           throw new Error(`Conflicting published artifacts: ${file_path}`)
-        artifacts.set(file_path, content_text)
+        artifacts.set(file_path, content)
       }
       reference_circuits.push(outcome.value.circuit)
     }
@@ -63,12 +61,12 @@ export async function downloadReferenceCircuits({
     path.join(path.dirname(destination), ".power-design-"),
   )
   try {
-    for (const [file_path, content_text] of artifacts) {
+    for (const [file_path, content] of artifacts) {
       const stagedPath = path.resolve(stagingDir, file_path)
       if (!stagedPath.startsWith(`${stagingDir}${path.sep}`))
         throw new Error("Artifact path is outside the output directory")
       await mkdir(path.dirname(stagedPath), { recursive: true })
-      await writeFile(stagedPath, content_text, { flag: "wx" })
+      await writeFile(stagedPath, content, { flag: "wx" })
     }
     assertNewOutputDirectory(outputDir)
     await rename(stagingDir, destination)

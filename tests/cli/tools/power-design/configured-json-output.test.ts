@@ -36,8 +36,8 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
         "configuration": {
           "outputVoltage": 5
         },
-        "source_file": "references/testuser/buck-reference/5v/index.tsx",
-        "circuit_json_file": "references/testuser/buck-reference/5v/circuit.json",
+        "source_file": "references/testuser/buck-reference/dist/5v/index.tsx",
+        "circuit_json_file": "references/testuser/buck-reference/dist/5v/circuit.json",
         "reference_url": "https://tscircuit.com/testuser/buck-reference?package_release_id=10000000-0000-4000-8000-000000000008&preview_file=dist%2F5v%2Fcircuit.json#schematic"
       }
     ]
@@ -46,7 +46,7 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
   stderr:
 
   files:
-  --- references/testuser/buck-reference/5v/circuit.json ---
+  --- references/testuser/buck-reference/dist/5v/circuit.json ---
   [
     {
       "type": "source_component",
@@ -57,7 +57,7 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
     }
   ]
 
-  --- references/testuser/buck-reference/5v/index.tsx ---
+  --- references/testuser/buck-reference/dist/5v/index.tsx ---
   export default () => (
     <board width="20mm" height="10mm">
       <schematicsheet name="Power" />
