@@ -26,7 +26,7 @@
     "@tscircuit/fake-snippets": "^0.0.229",
     "@tscircuit/file-server": "^0.0.32",
     "@tscircuit/footprinter": "^0.0.451",
-    "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.12/tscircuit-signal-integrity-pipeline-0.1.12.tgz",
+    "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.27/tscircuit-signal-integrity-pipeline-0.1.27.tgz",
     "@tscircuit/schematic-trace-solver": "^0.0.204",
     "@types/bun": "^1.2.2",
     "@types/configstore": "^6.0.2",
