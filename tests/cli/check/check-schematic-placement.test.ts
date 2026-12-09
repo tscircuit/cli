@@ -116,7 +116,7 @@ const singleChipCircuitJson = [
   },
 ]
 
-test("tsci check schematic-placement prints schematic placement analysis", async () => {
+test("tsci check schematic-placement prints schematic placement analysis and exits 1", async () => {
   const { runCommand } = await getCliTestFixture()
   const circuitPath = path.join(
     process.cwd(),
