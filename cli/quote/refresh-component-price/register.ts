@@ -8,7 +8,7 @@ import { getQuoteCommand, parseLcscNumber } from "../shared"
 
 export const registerQuoteComponentRefreshPrice = (program: Command) => {
   getQuoteCommand(program)
-    .command("refresh-price")
+    .command("refresh-component-price")
     .description(
       "Refresh JLCPCB price tiers for one LCSC part using your staff session",
     )

@@ -3,7 +3,7 @@ import type { JlcpcbQuote } from "@tscircuit/circuit-json-to-jlcpcb-quote"
 import path from "node:path"
 import { getCliTestFixture } from "tests/fixtures/get-cli-test-fixture"
 
-test("refresh-price reads one part from an empty project directory", async () => {
+test("refresh-component-price refreshes one part from an empty project directory", async () => {
   const { tmpDir, registryDb, runCommand } = await getCliTestFixture({
     loggedIn: true,
     skipSkillSetup: true,
@@ -12,7 +12,7 @@ test("refresh-price reads one part from an empty project directory", async () =>
   })
   const token = registryDb.accounts[0].account_id
   await Bun.write(path.join(tmpDir, "fixture-session-token"), token)
-  const command = "tsci quote refresh-price c2060769"
+  const command = "tsci quote refresh-component-price c2060769"
   const result = await runCommand(command)
   expect(result.exitCode).toBe(0)
   expect(result.stdout).toContain("C2060769")
@@ -112,7 +112,9 @@ test("a signed-out staff refresh explains how to sign in before loading a board"
   )
   expect(result.exitCode).toBe(1)
   expect(result.stderr).toContain("tsci auth login")
-  const standalone = await runCommand("tsci quote refresh-price C2060769")
+  const standalone = await runCommand(
+    "tsci quote refresh-component-price C2060769",
+  )
   expect(standalone.exitCode).toBe(1)
   expect(standalone.stderr).toContain("tsci auth login")
   const missingId = await runCommand("tsci quote estimate --refresh-price")
