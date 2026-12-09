@@ -1,4 +1,4 @@
-import { type Command, InvalidArgumentError } from "commander"
+import { type Command, InvalidArgumentError, Option } from "commander"
 import kleur from "kleur"
 
 export type PcbaType = "auto" | "economic" | "standard"
@@ -54,9 +54,11 @@ export const addQuoteOptions = (command: Command) =>
     .argument("[file]", "Path to the source file or circuit JSON to quote")
     .option("--assembly", "Include PCB assembly in the quote", true)
     .option("--no-assembly", "Quote the bare PCB without assembly")
-    .option(
-      "--refresh-prices",
-      "JLCPCB: refetch live part prices using your signed-in tscircuit staff session",
+    .addOption(
+      new Option(
+        "--refresh-prices",
+        "JLCPCB: refetch live part prices using your signed-in tscircuit staff session",
+      ).conflicts("circuithub"),
     )
     .option(
       "--quantity <count>",
