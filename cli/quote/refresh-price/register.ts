@@ -6,7 +6,7 @@ import {
 } from "../refresh-jlcpcb-part-price"
 import { getQuoteCommand, parseLcscNumber } from "../shared"
 
-export const registerQuoteRefreshPrice = (program: Command) => {
+export const registerQuoteComponentRefreshPrice = (program: Command) => {
   getQuoteCommand(program)
     .command("refresh-price")
     .description(

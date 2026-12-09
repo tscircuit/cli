@@ -43,7 +43,7 @@ import { registerPush } from "./push/register"
 import { registerQuoteCreate } from "./quote/create/register"
 import { registerQuoteEstimate } from "./quote/estimate/register"
 import { registerQuoteRefresh } from "./quote/refresh/register"
-import { registerQuoteRefreshPrice } from "./quote/refresh-price/register"
+import { registerQuoteComponentRefreshPrice } from "./quote/refresh-price/register"
 import { registerQuote } from "./quote/register"
 import { registerReportAutorouter } from "./report/autorouter/register"
 import { registerReport } from "./report/register"
@@ -116,7 +116,7 @@ registerQuote(program)
 registerQuoteEstimate(program)
 registerQuoteCreate(program)
 registerQuoteRefresh(program)
-registerQuoteRefreshPrice(program)
+registerQuoteComponentRefreshPrice(program)
 
 registerRegistry(program)
 registerRegistryPackages(program)
