@@ -22,6 +22,11 @@ export const registerQuoteEstimate = (program: Command) => {
         options: QuoteOptions & { circuithub?: boolean },
       ) => {
         try {
+          if (options.circuithub && options.refreshPrices) {
+            throw new Error(
+              "--refresh-prices is only available for JLCPCB estimates.",
+            )
+          }
           const quote = options.circuithub
             ? await estimateCircuithubQuoteForFile({ file, options })
             : await estimateJlcpcbQuoteForFile({ file, options })

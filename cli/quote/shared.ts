@@ -7,6 +7,7 @@ export type ShippingCarrier = "dhl" | "ups"
 
 export interface QuoteOptions {
   assembly: boolean
+  refreshPrices?: boolean
   quantity: number
   assembled?: number
   pcba: PcbaType
@@ -53,6 +54,10 @@ export const addQuoteOptions = (command: Command) =>
     .argument("[file]", "Path to the source file or circuit JSON to quote")
     .option("--assembly", "Include PCB assembly in the quote", true)
     .option("--no-assembly", "Quote the bare PCB without assembly")
+    .option(
+      "--refresh-prices",
+      "JLCPCB: refetch live part prices using your signed-in tscircuit staff session",
+    )
     .option(
       "--quantity <count>",
       "Number of PCBs to quote",

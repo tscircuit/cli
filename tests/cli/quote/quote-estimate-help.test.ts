@@ -29,6 +29,7 @@ test(
     `)
     for (const option of [
       "--assembled",
+      "--refresh-prices",
       "--pcba",
       "--finish",
       "--carrier",

@@ -7,10 +7,12 @@ import {
   parseCircuitJson,
 } from "@tscircuit/circuit-json-to-jlcpcb-quote"
 import kleur from "kleur"
+import { getSessionToken } from "lib/cli-config"
 import { getEntrypoint } from "lib/shared/get-entrypoint"
 import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
 import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
 import type { QuoteOptions } from "../shared"
+import { createLivePriceFetch } from "./live-price-fetch"
 
 /** Messages go to stderr so `--json` keeps stdout parseable. */
 const logToStderr = (message: string) => console.error(message)
@@ -52,6 +54,10 @@ export const estimateJlcpcbQuoteForFile = async ({
       `Cannot assemble ${options.assembled} boards from ${options.quantity} PCBs; --assembled must not exceed --quantity`,
     )
   }
+  const priceFetch =
+    options.assembly && options.refreshPrices
+      ? createLivePriceFetch(getSessionToken())
+      : undefined
   const filePath = await getEntrypoint({
     filePath: file,
     onSuccess: (message) => logToStderr(kleur.gray(message)),
@@ -72,6 +78,7 @@ export const estimateJlcpcbQuoteForFile = async ({
     shippingCost: options.shippingCost,
     shippingWeightKg: options.weight,
     unresolvedParts: "exclude",
+    fetch: priceFetch,
     onProgress: showProgress
       ? ({ completedLines, totalLines }) =>
           process.stderr.write(
