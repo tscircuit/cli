@@ -133,8 +133,6 @@ export const handleBuildFile = async (
       }
       const warningSummaryLines = getWarningSummaryLines(
         filteredDiagnostics.warnings,
-        // `tsci check` resolves its file from the working directory
-        { circuitJsonPath: path.relative(process.cwd(), outputPath) },
       )
       for (const line of warningSummaryLines) workerLog(line)
     }
