@@ -10,9 +10,7 @@ import kleur from "kleur"
 import { getEntrypoint } from "lib/shared/get-entrypoint"
 import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
 import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
-import { getPriceRefreshToken } from "../refresh-jlcpcb-part-price"
 import type { QuoteOptions } from "../shared"
-import { createLivePriceFetch } from "./live-price-fetch"
 
 /** Messages go to stderr so `--json` keeps stdout parseable. */
 const logToStderr = (message: string) => console.error(message)
@@ -63,9 +61,6 @@ export const estimateJlcpcbQuoteForFile = async ({
   if (!filePath) return null
 
   const circuitJson = await loadCircuitJson(filePath)
-  const priceFetch = options.refreshPrice
-    ? await createLivePriceFetch(options.refreshPrice, getPriceRefreshToken())
-    : undefined
   const showProgress = !options.json && process.stderr.isTTY
   const quote = await convertCircuitJsonToJlcpcbQuote({
     circuitJson,
@@ -77,7 +72,6 @@ export const estimateJlcpcbQuoteForFile = async ({
     shippingCost: options.shippingCost,
     shippingWeightKg: options.weight,
     unresolvedParts: "exclude",
-    fetch: priceFetch,
     onProgress: showProgress
       ? ({ completedLines, totalLines }) =>
           process.stderr.write(

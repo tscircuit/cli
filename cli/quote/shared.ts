@@ -1,4 +1,4 @@
-import { type Command, InvalidArgumentError, Option } from "commander"
+import { type Command, InvalidArgumentError } from "commander"
 import kleur from "kleur"
 
 export type PcbaType = "auto" | "economic" | "standard"
@@ -7,7 +7,6 @@ export type ShippingCarrier = "dhl" | "ups"
 
 export interface QuoteOptions {
   assembly: boolean
-  refreshPrice?: string
   quantity: number
   assembled?: number
   pcba: PcbaType
@@ -34,19 +33,6 @@ const parseNonNegativeNumber = (label: string) => (text: string) => {
   return amount
 }
 
-export const parseLcscNumber = (text: string) => {
-  const lcsc = text.trim().toUpperCase()
-  if (
-    !/^C[1-9]\d*$/.test(lcsc) ||
-    !Number.isSafeInteger(Number(lcsc.slice(1)))
-  ) {
-    throw new InvalidArgumentError(
-      "Expected one LCSC part number, e.g. C2060769.",
-    )
-  }
-  return lcsc
-}
-
 const parseChoice =
   <Choice extends string>(label: string, choices: Choice[]) =>
   (text: string): Choice => {
@@ -67,14 +53,6 @@ export const addQuoteOptions = (command: Command) =>
     .argument("[file]", "Path to the source file or circuit JSON to quote")
     .option("--assembly", "Include PCB assembly in the quote", true)
     .option("--no-assembly", "Quote the bare PCB without assembly")
-    .addOption(
-      new Option(
-        "--refresh-price <lcsc>",
-        "JLCPCB: refresh one LCSC part's price using your staff session",
-      )
-        .argParser(parseLcscNumber)
-        .conflicts("circuithub"),
-    )
     .option(
       "--quantity <count>",
       "Number of PCBs to quote",

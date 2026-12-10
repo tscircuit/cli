@@ -1,22 +1,13 @@
 import { getSessionToken } from "lib/cli-config"
 
-export const jlcsearch = "https://jlcsearch.tscircuit.com"
-
-export const getPriceRefreshToken = () => {
+export const refreshJlcpcbPartPrice = async (lcsc: string) => {
   const sessionToken = getSessionToken()
   if (!sessionToken) {
     throw new Error(
       "Run `tsci auth login` or set TSCIRCUIT_TOKEN to refresh JLCPCB prices.",
     )
   }
-  return sessionToken
-}
-
-export const refreshJlcpcbPartPrice = async (
-  lcsc: string,
-  sessionToken: string,
-) => {
-  const url = new URL("/components/list.json", jlcsearch)
+  const url = new URL("https://jlcsearch.tscircuit.com/components/list.json")
   url.search = new URLSearchParams({
     search: lcsc,
     full: "true",
