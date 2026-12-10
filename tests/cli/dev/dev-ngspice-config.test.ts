@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import * as fs from "node:fs"
 import * as os from "node:os"
 import * as path from "node:path"
+import { pathToFileURL } from "node:url"
 import { CircuitRunner } from "@tscircuit/eval"
 import { DevServer } from "cli/dev/DevServer"
 import getPort from "get-port"
@@ -89,20 +90,157 @@ test("prepare-dev-file-payload unit transforms handle package.json, top-level aw
       .transformed,
   ).toBe(false)
 
+  // Top-level const, named export const, and plain `using` must NOT be mistaken for `await using`
+  const topLevelConstWithAwaitString = `const s = "await foo"\nexport default { s }`
+  expect(
+    transformConfigModuleTopLevelAwait(
+      topLevelConstWithAwaitString,
+      "tscircuit.config.ts",
+    ),
+  ).toEqual({
+    content: topLevelConstWithAwaitString,
+    transformed: false,
+  })
+
+  const namedExportConstConfig = `export const config = {\n  projectEntrypoint: "index.circuit.tsx",\n}`
+  expect(
+    transformConfigModuleTopLevelAwait(
+      namedExportConstConfig,
+      "tscircuit.config.ts",
+    ),
+  ).toEqual({
+    content: namedExportConstConfig,
+    transformed: false,
+  })
+
+  const plainUsingConfig = `using res = getDisposableResource()\nexport default { ok: Boolean(res) }`
+  expect(
+    transformConfigModuleTopLevelAwait(plainUsingConfig, "tscircuit.config.ts"),
+  ).toEqual({
+    content: plainUsingConfig,
+    transformed: false,
+  })
+
+  // Actual top-level `await using` and top-level `await` still transform properly
+  const awaitUsingConfig = `await using res = getAsyncDisposableResource()\nexport default { ok: Boolean(res) }`
+  const transformedAwaitUsing = transformConfigModuleTopLevelAwait(
+    awaitUsingConfig,
+    "tscircuit.config.ts",
+  )
+  expect(transformedAwaitUsing.transformed).toBe(true)
+  expect(transformedAwaitUsing.content).toContain("export default (async () =>")
+  expect(transformedAwaitUsing.content).toContain(
+    "await using res = getAsyncDisposableResource()",
+  )
+
+  const topLevelAwaitConfig = `export default {\n  engine: await createEngine(),\n}`
+  expect(
+    transformConfigModuleTopLevelAwait(
+      topLevelAwaitConfig,
+      "tscircuit.config.ts",
+    ).transformed,
+  ).toBe(true)
+
   // Local and bare literal dynamic imports remain untouched
   const localDynamic = `const load = () => import("./local-helper.js")`
   expect(rewriteDynamicUrlImports(localDynamic, "helper.js").transformed).toBe(
     false,
   )
 
-  // Dynamic URL expression and two-argument import(url, options) are rewritten
+  // Dynamic URL expression and two-argument import(url, options) use hoisted helper and preserve options
   const blobDynamic = `const loadOne = (u) => import(u)\nconst loadTwo = (u, opts) => import(u, opts)`
   const rewritten = rewriteDynamicUrlImports(blobDynamic, "engine.js")
   expect(rewritten.transformed).toBe(true)
+  expect(rewritten.content).toContain(
+    "const loadOne = (u) => __tsci_dynamic_import(u)",
+  )
+  expect(rewritten.content).toContain(
+    "const loadTwo = (u, opts) => __tsci_dynamic_import(u, opts)",
+  )
+  expect(rewritten.content).toContain(
+    "function __tsci_dynamic_import(__tsci_spec, __tsci_opts)",
+  )
   expect(rewritten.content).toContain('Function("u", "return import(u)")')
   expect(rewritten.content).toContain(
     'Function("u", "o", "return import(u, o)")',
   )
+  expect(rewritten.content).toContain("import(__tsci_spec, __tsci_opts)")
+
+  // Collision-safe helper naming when __tsci_dynamic_import already appears in source
+  const collidingSource = `const __tsci_dynamic_import = "taken"\nexport const load = (u) => import(u)`
+  const rewrittenColliding = rewriteDynamicUrlImports(
+    collidingSource,
+    "colliding.js",
+  )
+  expect(rewrittenColliding.transformed).toBe(true)
+  expect(rewrittenColliding.content).toContain("__tsci_dynamic_import_1(u)")
+  expect(rewrittenColliding.content).toContain(
+    "function __tsci_dynamic_import_1(__tsci_spec, __tsci_opts)",
+  )
+})
+
+test("rewriteDynamicUrlImports preserves ASI in semicolon-less JS and forwards import options at runtime", async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "tsci-asi-import-"))
+  try {
+    const jsonFilePath = path.join(tmpDir, "fallback.json")
+    fs.writeFileSync(
+      jsonFilePath,
+      JSON.stringify({ fallbackAttr: "forwarded" }),
+    )
+    const fallbackFileUrl = pathToFileURL(jsonFilePath).href
+
+    const semicolonLessSource = `const received = []
+let resolveDone
+const donePromise = new Promise((resolve) => {
+  resolveDone = resolve
+})
+function log(mod) {
+  received.push(mod.answer)
+  return mod.answer
+}
+const dataJsUrl = "data:text/javascript," + encodeURIComponent("export const answer = 42")
+const dataJsonUrl = "data:application/json," + encodeURIComponent(JSON.stringify({ tagged: "ok" }))
+const nonBlobSpec = ${JSON.stringify(fallbackFileUrl)}
+const handler = log
+import(dataJsUrl).then((mod) => {
+  resolveDone(handler(mod))
+})
+const jsAnswer = await donePromise
+const jsonMod = await import(dataJsonUrl, { with: { type: "json" } })
+const fallbackJsonMod = await import(nonBlobSpec, { with: { type: "json" } })
+return {
+  jsAnswer,
+  received,
+  tagged: jsonMod.default.tagged,
+  fallbackAttr: fallbackJsonMod.default.fallbackAttr,
+}
+`
+    const rewritten = rewriteDynamicUrlImports(semicolonLessSource, "asi.js")
+    expect(rewritten.transformed).toBe(true)
+    expect(rewritten.content).toContain(
+      "const handler = log\n__tsci_dynamic_import(dataJsUrl)",
+    )
+
+    const AsyncFunction = Object.getPrototypeOf(async () => {})
+      .constructor as new (
+      body: string,
+    ) => () => Promise<{
+      jsAnswer: number
+      received: number[]
+      tagged: string
+      fallbackAttr: string
+    }>
+    const runRewritten = new AsyncFunction(rewritten.content)
+    const result = await runRewritten()
+    expect(result).toEqual({
+      jsAnswer: 42,
+      received: [42],
+      tagged: "ok",
+      fallbackAttr: "forwarded",
+    })
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true })
+  }
 })
 
 test("DevServer resolves undeclared tscircuit-bundled ngspice import, top-level await in tscircuit.config.ts, and runtime blob import end-to-end", async () => {
@@ -253,21 +391,26 @@ export default {
     expect(graphs.length).toBe(1)
     expect(graphs[0]?.voltage_levels).toEqual([0, 2.5, 5])
 
-    // Verify server-side FILE_UPDATED events for transformed files never overwrite user files on disk
-    await devServer.handleFileUpdatedEventFromServer({
-      event_id: "test-ev-1",
-      event_type: "FILE_UPDATED",
-      file_path: "package.json",
-      created_at: new Date().toISOString(),
-      initiator: "browser_edit",
-    })
-    await devServer.handleFileUpdatedEventFromServer({
-      event_id: "test-ev-2",
-      event_type: "FILE_UPDATED",
-      file_path: "tscircuit.config.ts",
-      created_at: new Date().toISOString(),
-      initiator: "browser_edit",
-    })
+    // Verify server-side FILE_UPDATED events (with or without leading ./) never overwrite transformed or node_modules files on disk
+    const rawNgspiceDist = fs.readFileSync(
+      path.join(ngspiceDir, "dist", "index.js"),
+      "utf-8",
+    )
+    for (const [idx, serverPath] of [
+      "package.json",
+      "./package.json",
+      "tscircuit.config.ts",
+      "./tscircuit.config.ts",
+      "./node_modules/@tscircuit/ngspice-spice-engine/dist/index.js",
+    ].entries()) {
+      await devServer.handleFileUpdatedEventFromServer({
+        event_id: `test-ev-${idx}`,
+        event_type: "FILE_UPDATED",
+        file_path: serverPath,
+        created_at: new Date().toISOString(),
+        initiator: "browser_edit",
+      })
+    }
 
     expect(fs.readFileSync(path.join(tmpDir, "package.json"), "utf-8")).toBe(
       rawPackageJson,
@@ -275,6 +418,9 @@ export default {
     expect(
       fs.readFileSync(path.join(tmpDir, "tscircuit.config.ts"), "utf-8"),
     ).toBe(rawConfigContent)
+    expect(
+      fs.readFileSync(path.join(ngspiceDir, "dist", "index.js"), "utf-8"),
+    ).toBe(rawNgspiceDist)
   } finally {
     await runner?.kill()
     await clearServerFiles(devServer)
