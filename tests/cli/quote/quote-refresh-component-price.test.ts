@@ -18,21 +18,18 @@ test("the standalone command and board quote refresh just the selected part", as
       if (url.pathname !== "/components/list.json") {
         return new Response(null, { status: 404 })
       }
-      if (lcsc === "C2060769") {
-        if (
-          request.method !== "POST" ||
-          url.searchParams.get("refresh_price") !== "true"
-        ) {
-          return new Response(null, { status: 400 })
-        }
+      if (lcsc === "C2060769" || lcsc === "C1234") {
+        const refreshed =
+          request.method === "POST" &&
+          url.searchParams.get("refresh_price") === "true"
         return Response.json({
           components: [
             {
-              lcsc: 2060769,
+              lcsc: Number(lcsc.slice(1)),
               mfr: "INA240A1DR",
               package: "SOIC-8",
-              price: "1-29:4.8621,30-:4.2372",
-              price_source: "jlcpcb_website",
+              price: refreshed ? "1-29:4.8621,30-:4.2372" : "1-:0.7049",
+              ...(refreshed && { price_source: "jlcpcb_website" }),
             },
           ],
         })
@@ -78,9 +75,9 @@ test("the standalone command and board quote refresh just the selected part", as
     </board>
   )`,
   )
-  const estimate = await runCommand(
-    "tsci quote estimate board.circuit.tsx --quantity 30 --assembled 30 --refresh-price C2060769 --json",
-  )
+  const estimateCommand =
+    "tsci quote estimate board.circuit.tsx --quantity 30 --assembled 30 --json --refresh-price"
+  const estimate = await runCommand(`${estimateCommand} C2060769`)
   expect(estimate.exitCode).toBe(0)
   const { bom }: JlcpcbQuote = JSON.parse(estimate.stdout)
   const parts = Object.fromEntries(bom.map(({ part }) => [part.lcsc, part]))
@@ -90,4 +87,17 @@ test("the standalone command and board quote refresh just the selected part", as
   })
   expect(parts.C7519.unitPrice).toBe(0.12)
   expect(refreshes).toEqual([refresh, refresh])
+
+  const estimateWithUnrelatedRefresh = await runCommand(
+    `${estimateCommand} C1234`,
+  )
+  expect(estimateWithUnrelatedRefresh.exitCode).toBe(0)
+  const unrelatedQuote: JlcpcbQuote = JSON.parse(
+    estimateWithUnrelatedRefresh.stdout,
+  )
+  expect(unrelatedQuote.bom.map(({ part }) => part.lcsc).sort()).toEqual([
+    "C2060769",
+    "C7519",
+  ])
+  expect(refreshes).toEqual([refresh, refresh, { ...refresh, lcsc: "C1234" }])
 }, 30_000)

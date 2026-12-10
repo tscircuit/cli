@@ -70,7 +70,7 @@ export const addQuoteOptions = (command: Command) =>
     .addOption(
       new Option(
         "--refresh-price <lcsc>",
-        "JLCPCB: refresh the price of one BOM part using your staff session",
+        "JLCPCB: refresh one LCSC part's price using your staff session",
       )
         .argParser(parseLcscNumber)
         .conflicts("circuithub"),
