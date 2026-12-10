@@ -57,6 +57,8 @@ import { registerSetup } from "./setup/register"
 import { registerSimulate } from "./simulate/register"
 import { registerSnapshot } from "./snapshot/register"
 import { registerTranspile } from "./transpile/register"
+import { registerTools } from "./tools/register"
+import { registerToolsPowerDesign } from "./tools/power-design/register"
 import { registerUpgradeCommand } from "./upgrade/register"
 import { registerUpdate } from "./update/register"
 
@@ -129,6 +131,9 @@ registerConvert(program)
 registerInspect(program)
 registerInspectFootprint(program)
 registerSimulate(program)
+
+registerTools(program)
+registerToolsPowerDesign(program)
 
 // Manually handle top-level --version, -v, and -V flags.
 // Do not intercept subcommand arguments, e.g. `tsci agent --version` should
