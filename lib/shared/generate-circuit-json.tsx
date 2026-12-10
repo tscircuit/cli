@@ -206,7 +206,7 @@ export async function generateCircuitJson({
   // Other commands reuse a build only when it has the current hash. A circuit
   // generated with injected props or with part of it switched off can differ
   // from what those commands generate, so it does not get the hash.
-  const isFullBuild =
+  const shouldAddSourceFilesystemHash =
     !injectedProps &&
     !platformConfig?.pcbDisabled &&
     !platformConfig?.routingDisabled &&
@@ -219,7 +219,7 @@ export async function generateCircuitJson({
     !platformConfig?.placementDrcChecksDisabled &&
     !platformConfig?.pinSpecificationDrcChecksDisabled
   let circuitJson = records
-  if (isFullBuild) {
+  if (shouldAddSourceFilesystemHash) {
     circuitJson = addSourceFilesystemHash(
       records,
       currentSourceFilesystemMd5Hash,
