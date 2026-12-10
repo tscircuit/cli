@@ -13,7 +13,6 @@ export async function runPowerDesign(options: {
   query: string
   output: string
   chip?: string
-  json?: boolean
 }) {
   const requirements = {
     inputMinVolts: Number(options.vinMin),
@@ -34,18 +33,7 @@ export async function runPowerDesign(options: {
           : null
   const message = requirementError ?? optionError
   if (message) {
-    console.error(
-      options.json
-        ? JSON.stringify({
-            error: {
-              error_code: requirementError
-                ? "invalid_requirements"
-                : "invalid_options",
-              message,
-            },
-          })
-        : message,
-    )
+    console.error(message)
     process.exitCode = 2
     return
   }
@@ -54,31 +42,16 @@ export async function runPowerDesign(options: {
     const { references, errors: discoveryErrors } =
       await discoverPowerReferences({ query, chip })
     const matches = matchPowerReferences({ references, requirements })
-    const { reference_circuits, errors: downloadErrors } =
+    const { downloads, errors: downloadErrors } =
       await downloadReferenceCircuits({ matches, outputDir: options.output })
     const errors = [...discoveryErrors, ...downloadErrors]
     if (errors.length) process.exitCode = 1
-    if (options.json) {
-      console.log(
-        JSON.stringify(
-          { reference_circuits, ...(errors.length ? { errors } : {}) },
-          null,
-          2,
-        ),
-      )
-      return
-    }
-    if (reference_circuits.length || !errors.length)
-      console.log(formatReferenceCircuits(reference_circuits))
-    for (const error of errors)
-      console.error(`${error.reference_name}: ${error.message}`)
+    if (downloads.length || !errors.length)
+      console.log(formatReferenceCircuits(downloads))
+    for (const error of errors) console.error(error)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    const failure = {
-      error_code: "power_design_failed",
-      message,
-    }
-    console.error(options.json ? JSON.stringify({ error: failure }) : message)
+    console.error(message)
     process.exitCode = 1
   }
 }

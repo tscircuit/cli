@@ -14,16 +14,13 @@ export async function downloadReferenceCircuits({
   matches: ReturnType<typeof matchPowerReferences>
   outputDir: string
 }) {
-  const reference_circuits: Awaited<
-    ReturnType<typeof getReferenceCircuitFiles>
-  >["circuit"][] = []
-  const errors: {
-    reference_name: string
-    error_code: string
-    message: string
-  }[] = []
+  const downloads: Omit<
+    Awaited<ReturnType<typeof getReferenceCircuitFiles>>,
+    "files"
+  >[] = []
+  const errors: string[] = []
   assertNewOutputDirectory(outputDir)
-  if (!matches.length) return { reference_circuits, errors }
+  if (!matches.length) return { downloads, errors }
   const destination = path.resolve(outputDir)
   const ky = getRegistryApiKy().extend({ signal: AbortSignal.timeout(30_000) })
   const artifacts = new Map<OutputFilePath, Buffer>()
@@ -36,26 +33,26 @@ export async function downloadReferenceCircuits({
     )
     for (const [index, outcome] of outcomes.entries()) {
       if (outcome.status === "rejected") {
-        errors.push({
-          reference_name: batch[index]!.reference.name,
-          error_code: "download_failed",
-          message:
+        errors.push(
+          `${batch[index]!.reference.name}: ${
             outcome.reason instanceof Error
               ? outcome.reason.message
-              : String(outcome.reason),
-        })
+              : String(outcome.reason)
+          }`,
+        )
         continue
       }
-      for (const { file_path, content } of outcome.value.files) {
+      const { files, ...download } = outcome.value
+      for (const { file_path, content } of files) {
         const previousContent = artifacts.get(file_path)
         if (previousContent && !previousContent.equals(content))
           throw new Error(`Conflicting published artifacts: ${file_path}`)
         artifacts.set(file_path, content)
       }
-      reference_circuits.push(outcome.value.circuit)
+      downloads.push(download)
     }
   }
-  if (!reference_circuits.length) return { reference_circuits, errors }
+  if (!downloads.length) return { downloads, errors }
   await mkdir(path.dirname(destination), { recursive: true })
   const stagingDir = await mkdtemp(
     path.join(path.dirname(destination), ".power-design-"),
@@ -73,5 +70,5 @@ export async function downloadReferenceCircuits({
   } finally {
     await rm(stagingDir, { recursive: true, force: true })
   }
-  return { reference_circuits, errors }
+  return { downloads, errors }
 }

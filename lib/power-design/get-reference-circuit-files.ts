@@ -5,10 +5,13 @@ import { getReferenceSourceDependencies } from "./get-reference-source-dependenc
 import type { matchPowerReferences } from "./match-power-references"
 
 function getOutputFilePath(outputDir: string, artifactPath: string) {
-  return path
+  const relativePath = path
     .relative(process.cwd(), path.join(outputDir, artifactPath))
     .split(path.sep)
     .join("/")
+  return path.isAbsolute(relativePath) || relativePath.startsWith("../")
+    ? relativePath
+    : `./${relativePath}`
 }
 
 export async function getReferenceCircuitFiles(
@@ -28,6 +31,9 @@ export async function getReferenceCircuitFiles(
     )
   )
     throw new Error("Invalid reference circuit name")
+  // Use the same directory naming as tsci clone --include-author.
+  const [author, packageName] = reference.name.split("/")
+  const directoryName = `${author}.${packageName}`
   const file_paths = [
     configuration.circuitJsonPath,
     ...(configuration.sourcePath ? [configuration.sourcePath] : []),
@@ -83,7 +89,7 @@ export async function getReferenceCircuitFiles(
       !Array.isArray(JSON.parse(content_text))
     )
       throw new Error("Published Circuit JSON must be an array")
-    files.push({ file_path: `${reference.name}/${file_path}`, content })
+    files.push({ file_path: `${directoryName}/${file_path}`, content })
     if (/\.[cm]?[jt]sx?$/.test(file_path))
       file_paths.push(
         ...getReferenceSourceDependencies({
@@ -93,30 +99,20 @@ export async function getReferenceCircuitFiles(
         }),
       )
   }
-  const selection = new URLSearchParams({
-    package_release_id: reference.package_release_id,
-    preview_file: configuration.circuitJsonPath,
-  })
   return {
     files,
-    circuit: {
-      chip_name: reference.chip,
-      input_min_volts: configuration.inputMinVolts,
-      input_max_volts: configuration.inputMaxVolts,
-      output_volts: configuration.outputVolts,
-      max_load_amps: configuration.maxLoadAmps,
-      configuration: configuration.values,
-      source_file: configuration.sourcePath
-        ? getOutputFilePath(
-            outputDir,
-            `${reference.name}/${configuration.sourcePath}`,
-          )
-        : null,
-      circuit_json_file: getOutputFilePath(
-        outputDir,
-        `${reference.name}/${configuration.circuitJsonPath}`,
-      ),
-      reference_url: `https://tscircuit.com/${reference.name}?${selection}#schematic`,
-    },
+    name: reference.name,
+    configuration,
+    directory: getOutputFilePath(outputDir, directoryName),
+    sourceFilePath: configuration.sourcePath
+      ? getOutputFilePath(
+          outputDir,
+          `${directoryName}/${configuration.sourcePath}`,
+        )
+      : null,
+    circuitJsonFilePath: getOutputFilePath(
+      outputDir,
+      `${directoryName}/${configuration.circuitJsonPath}`,
+    ),
   }
 }

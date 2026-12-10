@@ -27,14 +27,24 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
   stdout:
   Downloaded 1 reference circuit:
 
-  TPS5430: 10–24 V input → 3.3 V, up to 2 A
-    TSX: power-designs/testuser/buck-reference/dist/3v3/index.tsx
-    Circuit JSON: power-designs/testuser/buck-reference/dist/3v3/circuit.json
+  Reference: https://tscircuit.com/testuser/buck-reference
+  Input: 10–24 V
+  Output: 3.3 V
+  Maximum load: 2 A
+  Saved to: ./power-designs/testuser.buck-reference
+
+  Example usage (from this directory):
+    import PowerSupply from "./power-designs/testuser.buck-reference/dist/3v3/index"
+
+    export default () => <PowerSupply />
+
+  Preview:
+    tsci dev ./power-designs/testuser.buck-reference/dist/3v3/index.tsx
 
   stderr:
 
   files:
-  --- power-designs/testuser/buck-reference/dist/3v3/circuit.json ---
+  --- power-designs/testuser.buck-reference/dist/3v3/circuit.json ---
   [
     {
       "type": "source_component",
@@ -45,7 +55,7 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
     }
   ]
 
-  --- power-designs/testuser/buck-reference/dist/3v3/index.tsx ---
+  --- power-designs/testuser.buck-reference/dist/3v3/index.tsx ---
   import { PowerStage } from "./power-stage"
 
   export default () => (
@@ -57,7 +67,7 @@ ${await getProjectFileSnapshot(fixture.tmpDir)}`).toMatchInlineSnapshot(`
     </board>
   )
 
-  --- power-designs/testuser/buck-reference/dist/3v3/power-stage.tsx ---
+  --- power-designs/testuser.buck-reference/dist/3v3/power-stage.tsx ---
   export const PowerStage = () => (
     <resistor name="R1" resistance="33" footprint="0402" />
   )

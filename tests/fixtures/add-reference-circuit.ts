@@ -11,7 +11,7 @@ export async function addReferenceCircuit(fixture: CliTestFixture) {
     is_public: true,
     is_private: false,
     is_unlisted: false,
-    reference_design_chip_names: ["TPS5430"],
+    reference_design_chip_names: ["TPS5430", "LM358"],
   })
   // The fake registry's default sequential IDs do not satisfy its UUID routes.
   pkg.package_id = "00000000-0000-4000-8000-000000000008"

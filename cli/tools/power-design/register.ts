@@ -22,10 +22,9 @@ export function registerToolsPowerDesign(program: Command) {
       "Save circuits in a new directory",
       "power-designs",
     )
-    .option("--json", "Print saved circuit paths and operating limits as JSON")
     .addHelpText(
       "after",
-      '\nWrites full Circuit JSON and configured TSX files locally when available.\nStdout reports saved paths, or --json metadata; file contents are on disk.\nThe output directory must not already exist. No-match creates no files.\nSearches public reference circuits using the text query "power reference".\n--chip is optional and uses the chip-reference lookup instead of text search.\n',
+      '\nSaves matching reference files and shows TSX usage and preview commands.\nEach reference uses the same directory naming as tsci clone --include-author.\nThe output directory must not already exist. No-match creates no files.\nSearches public built packages with published power requirements using the text query "power reference".\n--chip is optional and searches references associated with that chip.\n',
     )
     .action(runPowerDesign)
 }

@@ -5,7 +5,6 @@ import { getPackageFileText } from "lib/registry-api/get-package-file-text"
 import { listDatasheetReferenceDesigns } from "lib/registry-api/list-datasheet-reference-designs"
 import { readPackagePowerMetadata } from "./read-package-power-metadata"
 
-type ChipName = string
 type PackageName = string
 
 async function getPackagePowerMetadata(
@@ -35,13 +34,8 @@ export async function discoverPowerReferences({
   const ky = getRegistryApiKy().extend({
     signal: AbortSignal.timeout(30_000),
   })
-  const listings = new Map<
-    ChipName,
-    ReturnType<typeof listDatasheetReferenceDesigns>
-  >()
-  if (chip) listings.set(chip, listDatasheetReferenceDesigns(chip, ky))
   const candidates = chip
-    ? await listings.get(chip)!
+    ? await listDatasheetReferenceDesigns(chip, ky)
     : (
         await ky
           .post("packages/search", { json: { query } })
@@ -59,7 +53,7 @@ export async function discoverPowerReferences({
           package_release_id: pkg.last_built_release_id!,
         }))
   const discovered = []
-  const errors = []
+  const errors: string[] = []
   const unique = [
     ...new Map<PackageName, (typeof candidates)[number]>(
       candidates.map((pkg) => [pkg.name, pkg]),
@@ -69,27 +63,11 @@ export async function discoverPowerReferences({
     const batch = unique.slice(offset, offset + 4)
     const outcomes = await Promise.allSettled(
       batch.map(async (candidate) => {
-        let metadata = await getPackagePowerMetadata(candidate, ky)
-        if (!metadata) return null
-        if (!listings.has(metadata.chip))
-          listings.set(
-            metadata.chip,
-            listDatasheetReferenceDesigns(metadata.chip, ky),
-          )
-        const registered = (await listings.get(metadata.chip)!).find(
-          (reference) => reference.name === candidate.name,
-        )
-        if (!registered) return null
-        if (registered.package_release_id !== candidate.package_release_id)
-          metadata = await getPackagePowerMetadata(
-            { package_release_id: registered.package_release_id },
-            ky,
-          )
+        const metadata = await getPackagePowerMetadata(candidate, ky)
         if (!metadata) return null
         return {
           ...metadata,
-          name: registered.name,
-          package_release_id: registered.package_release_id,
+          ...candidate,
         }
       }),
     )
@@ -98,14 +76,13 @@ export async function discoverPowerReferences({
         if (outcome.value) discovered.push(outcome.value)
         continue
       }
-      errors.push({
-        reference_name: batch[index]!.name,
-        error_code: "reference_unavailable",
-        message:
+      errors.push(
+        `${batch[index]!.name}: ${
           outcome.reason instanceof Error
             ? outcome.reason.message
-            : String(outcome.reason),
-      })
+            : String(outcome.reason)
+        }`,
+      )
     }
   }
   return {
