@@ -23,7 +23,6 @@ export type BuildFileMessage = {
       platformConfig?: PlatformConfig
       profile?: boolean
       injectedProps?: Record<string, unknown>
-      includeSourceFilesystemHash?: boolean
       autorouterDiagnostics?: AutorouterDiagnosticsOptions
       solverDiagnostics?: SolverDiagnosticsOptions
       generatePreviewAssets?: boolean

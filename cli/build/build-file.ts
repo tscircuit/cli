@@ -40,7 +40,6 @@ export const buildFile = async (
   } & DrcIgnoreOptions & {
       platformConfig?: PlatformConfig
       injectedProps?: Record<string, unknown>
-      includeSourceFilesystemHash?: boolean
       autorouterDiagnostics?: AutorouterDiagnosticsOptions
       solverDiagnostics?: SolverDiagnosticsOptions
     },
@@ -71,7 +70,6 @@ export const buildFile = async (
         projectDir,
         platformConfig: platformConfigWithCliDefaults,
         injectedProps: options?.injectedProps,
-        includeSourceFilesystemHash: options?.includeSourceFilesystemHash,
         autorouterDiagnostics: options?.autorouterDiagnostics,
         solverDiagnostics: options?.solverDiagnostics,
       })

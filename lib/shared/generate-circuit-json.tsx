@@ -49,7 +49,6 @@ type GenerateCircuitJsonOptions = {
   saveToFile?: boolean
   platformConfig?: PlatformConfig
   injectedProps?: Record<string, unknown>
-  includeSourceFilesystemHash?: boolean
   onAsyncEffectStatus?: (asyncEffectName: string) => void
   autorouterDiagnostics?: AutorouterDiagnosticsOptions
   solverDiagnostics?: SolverDiagnosticsOptions
@@ -70,7 +69,6 @@ export async function generateCircuitJson({
   saveToFile = false,
   platformConfig,
   injectedProps,
-  includeSourceFilesystemHash = true,
   onAsyncEffectStatus,
   autorouterDiagnostics: autorouterDiagnosticsOptions,
   solverDiagnostics: solverDiagnosticsOptions,
@@ -205,9 +203,23 @@ export async function generateCircuitJson({
     records = await runner.getCircuitJson()
   }
 
-  // Other commands reuse a build only when it has the current hash.
+  // Other commands reuse a build only when it has the current hash. A circuit
+  // generated with injected props or with part of it switched off can differ
+  // from what those commands generate, so it does not get the hash.
+  const isFullBuild =
+    !injectedProps &&
+    !platformConfig?.pcbDisabled &&
+    !platformConfig?.routingDisabled &&
+    !platformConfig?.schematicDisabled &&
+    !platformConfig?.partsEngineDisabled &&
+    !platformConfig?.analogSimulationDisabled &&
+    !platformConfig?.drcChecksDisabled &&
+    !platformConfig?.netlistDrcChecksDisabled &&
+    !platformConfig?.routingDrcChecksDisabled &&
+    !platformConfig?.placementDrcChecksDisabled &&
+    !platformConfig?.pinSpecificationDrcChecksDisabled
   let circuitJson = records
-  if (includeSourceFilesystemHash) {
+  if (isFullBuild) {
     circuitJson = addSourceFilesystemHash(
       records,
       currentSourceFilesystemMd5Hash,
