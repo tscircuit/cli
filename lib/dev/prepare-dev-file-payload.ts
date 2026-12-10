@@ -99,7 +99,7 @@ function hasTopLevelAwait(sourceFile: ts.SourceFile): boolean {
       ts.isAwaitExpression(node) ||
       (ts.isForOfStatement(node) && Boolean(node.awaitModifier)) ||
       (ts.isVariableDeclarationList(node) &&
-        (node.flags & ts.NodeFlags.AwaitUsing) !== 0)
+        (node.flags & ts.NodeFlags.AwaitUsing) === ts.NodeFlags.AwaitUsing)
     ) {
       found = true
       return
@@ -334,6 +334,32 @@ ${asyncBody.join("\n")}
   return { content: lowered, transformed: true }
 }
 
+function pickCollisionFreeIdentifier(
+  sourceText: string,
+  baseName: string,
+): string {
+  if (!sourceText.includes(baseName)) {
+    return baseName
+  }
+  let suffix = 1
+  while (sourceText.includes(`${baseName}_${suffix}`)) {
+    suffix++
+  }
+  return `${baseName}_${suffix}`
+}
+
+function buildDynamicImportHelperDeclaration(helperName: string): string {
+  return `function ${helperName}(__tsci_spec, __tsci_opts) {
+  return /^(?:blob|data|https?):/.test(String(__tsci_spec))
+    ? arguments.length > 1
+      ? Function("u", "o", "return import(u, o)")(__tsci_spec, __tsci_opts)
+      : Function("u", "return import(u)")(__tsci_spec)
+    : arguments.length > 1
+      ? import(__tsci_spec, __tsci_opts)
+      : import(__tsci_spec)
+}`
+}
+
 export function rewriteDynamicUrlImports(
   sourceText: string,
   fileName: string,
@@ -349,6 +375,10 @@ export function rewriteDynamicUrlImports(
     true,
   )
 
+  const helperName = pickCollisionFreeIdentifier(
+    sourceText,
+    "__tsci_dynamic_import",
+  )
   let didTransform = false
 
   function renderRange(start: number, end: number, within?: ts.Node): string {
@@ -368,27 +398,13 @@ export function rewriteDynamicUrlImports(
 
         if (!isLocalOrBareLiteral) {
           didTransform = true
-          const arg0Text = renderRange(
-            firstArg.getStart(sourceFile),
-            firstArg.getEnd(),
-            firstArg,
+          const renderedArgs = node.arguments.map((arg) =>
+            renderRange(arg.getStart(sourceFile), arg.getEnd(), arg),
           )
-          let replacement: string
-          if (node.arguments.length >= 2) {
-            const secondArg = node.arguments[1]
-            const arg1Text = renderRange(
-              secondArg.getStart(sourceFile),
-              secondArg.getEnd(),
-              secondArg,
-            )
-            replacement = `((__tsci_spec, __tsci_opts) => /^(?:blob|data|https?):/.test(String(__tsci_spec)) ? (__tsci_opts !== undefined ? Function("u", "o", "return import(u, o)")(__tsci_spec, __tsci_opts) : Function("u", "return import(u)")(__tsci_spec)) : import(__tsci_spec))(${arg0Text}, ${arg1Text})`
-          } else {
-            replacement = `((__tsci_spec) => /^(?:blob|data|https?):/.test(String(__tsci_spec)) ? Function("u", "return import(u)")(__tsci_spec) : import(__tsci_spec))(${arg0Text})`
-          }
           edits.push({
             start: node.getStart(sourceFile),
             end: node.getEnd(),
-            replacement,
+            replacement: `${helperName}(${renderedArgs.join(", ")})`,
           })
           return
         }
@@ -402,16 +418,16 @@ export function rewriteDynamicUrlImports(
       return sourceText.slice(start, end)
     }
 
-    edits.sort((a, b) => b.start - a.start)
-    let result = sourceText.slice(start, end)
+    edits.sort((a, b) => a.start - b.start)
+    const chunks: string[] = []
+    let cursor = start
     for (const edit of edits) {
-      if (edit.start < start || edit.end > end) continue
-      result =
-        result.slice(0, edit.start - start) +
-        edit.replacement +
-        result.slice(edit.end - start)
+      if (edit.start < cursor || edit.end > end) continue
+      chunks.push(sourceText.slice(cursor, edit.start), edit.replacement)
+      cursor = edit.end
     }
-    return result
+    chunks.push(sourceText.slice(cursor, end))
+    return chunks.join("")
   }
 
   const transformedText = renderRange(0, sourceText.length)
@@ -419,7 +435,11 @@ export function rewriteDynamicUrlImports(
     return { content: sourceText, transformed: false }
   }
 
-  return { content: transformedText, transformed: true }
+  const separator = transformedText.endsWith("\n") ? "\n" : "\n\n"
+  return {
+    content: `${transformedText}${separator}${buildDynamicImportHelperDeclaration(helperName)}\n`,
+    transformed: true,
+  }
 }
 
 export function prepareDevTextFilePayload({
@@ -431,7 +451,9 @@ export function prepareDevTextFilePayload({
   rawTextContent: string
   importedTscircuitPackages: ReadonlyMap<string, string>
 }): { textContent: string; transformed: boolean } {
-  const normalizedPath = relativeFilePath.replace(/\\/g, "/")
+  const normalizedPath = relativeFilePath
+    .replace(/\\/g, "/")
+    .replace(/^(?:\.\/)+/, "")
 
   if (normalizedPath === "package.json") {
     const result = augmentPackageJsonWithTscircuitDependencies(

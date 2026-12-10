@@ -34,6 +34,9 @@ const CONFIG_MODULE_FILENAMES = ["tscircuit.config.ts", "tscircuit.config.js"]
 const CIRCUIT_JSON_ID_PATTERN =
   /\b(?:source|pcb|schematic|subcircuit|cad|simulation)_[a-z0-9_]*_\d+\b/gi
 
+const normalizeServerRelativePath = (filePath: string): string =>
+  filePath.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "")
+
 export const formatAutorouterDebugEvent = (
   event: Record<string, unknown>,
 ): string => {
@@ -268,11 +271,15 @@ export class DevServer {
 
   async handleFileUpdatedEventFromServer(ev: FileUpdatedEvent) {
     if (ev.initiator === "filesystem_change") return
-    const normalizedEventPath = ev.file_path.replace(/\\/g, "/")
+    const normalizedEventPath = normalizeServerRelativePath(ev.file_path)
     if (
+      normalizedEventPath === "node_modules" ||
       normalizedEventPath.startsWith("node_modules/") ||
       this.transformedServerFilePaths.has(normalizedEventPath)
     ) {
+      debug(
+        `Skipping filesystem write-back for dev-only file payload: ${ev.file_path}`,
+      )
       return
     }
     this.autorouterPhaseReached = false
@@ -444,7 +451,9 @@ export class DevServer {
 
     debug(`Successfully deleted file ${relativeFilePath} from server`)
     this.syncedContents.delete(relativeFilePath)
-    this.transformedServerFilePaths.delete(relativeFilePath.replace(/\\/g, "/"))
+    this.transformedServerFilePaths.delete(
+      normalizeServerRelativePath(relativeFilePath),
+    )
   }
   async handleFileRename(oldPath: string, newPath: string) {
     const oldRelativePath = path.relative(this.projectDir, oldPath)
@@ -631,7 +640,7 @@ export class DevServer {
     transformed?: boolean
   }) {
     try {
-      const normalizedPath = filePath.replace(/\\/g, "/")
+      const normalizedPath = normalizeServerRelativePath(filePath)
       if (transformed) {
         this.transformedServerFilePaths.add(normalizedPath)
       } else {
