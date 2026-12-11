@@ -12,7 +12,7 @@ export default () => (
 )
 `
 
-test("repro: check placement reuses a build made with pcbDisabled in the project platformConfig", async () => {
+test("check placement does not reuse a build made with pcbDisabled in the project platformConfig", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   fs.writeFileSync(
     path.join(tmpDir, "tscircuit.config.ts"),
@@ -25,8 +25,6 @@ test("repro: check placement reuses a build made with pcbDisabled in the project
 
   const check = await runCommand("tsci check placement board.circuit.tsx")
 
-  // Capture the bug as an expected result so this repro can merge green.
-  // check placement generates the PCB itself, so it should report R1 outside
-  // the board; the stacked fix changes this expectation.
-  expect(check.stdout).not.toContain("pcb_component_outside_board_error")
+  // check placement generates the PCB itself, so it reports R1 outside the board.
+  expect(check.stdout).toContain("pcb_component_outside_board_error")
 }, 30_000)

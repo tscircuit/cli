@@ -128,15 +128,28 @@ const getSourceFilePaths = (projectDir: string) => {
   return sourceFilePaths
 }
 
+const getProjectRelativePath = (projectDir: string, filePath: string) =>
+  path.relative(projectDir, filePath).split(path.sep).join("/")
+
+/**
+ * Hashes the project's source files together with the entry file they are
+ * built from. Entry files can share a build output path (`index.tsx` and
+ * `index.circuit.tsx` both build to `dist/index/circuit.json`), so a build of
+ * one must not match the hash of the other.
+ */
 export const getSourceFilesystemMd5Hash = (filePath: string) => {
   const projectDir = findCircuitProjectDir(filePath)
   const hash = createHash("md5")
 
+  const entryRelativePath = getProjectRelativePath(
+    projectDir,
+    path.resolve(filePath),
+  )
+  hash.update(`${Buffer.byteLength(entryRelativePath)}:`)
+  hash.update(entryRelativePath)
+
   for (const sourceFilePath of getSourceFilePaths(projectDir)) {
-    const relativePath = path
-      .relative(projectDir, sourceFilePath)
-      .split(path.sep)
-      .join("/")
+    const relativePath = getProjectRelativePath(projectDir, sourceFilePath)
     const content = fs.readFileSync(sourceFilePath)
 
     hash.update(`${Buffer.byteLength(relativePath)}:`)
@@ -149,7 +162,7 @@ export const getSourceFilesystemMd5Hash = (filePath: string) => {
 }
 
 /** Adds the hash used to decide whether a build matches the current sources. */
-export const addSourceFilesystemHash = (
+export const addSourceFilesystemHashToCircuitJson = (
   circuitJson: AnyCircuitElement[],
   sourceFilesystemMd5Hash: string,
 ) => {

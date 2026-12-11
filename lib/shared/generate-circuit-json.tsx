@@ -15,7 +15,7 @@ import { importFromUserLand } from "./importFromUserLand"
 import { registerStaticAssetLoaders } from "./register-static-asset-loaders"
 import { rethrowWithProjectSetupHint } from "./rethrow-with-project-setup-hint"
 import {
-  addSourceFilesystemHash,
+  addSourceFilesystemHashToCircuitJson,
   getSourceFilesystemMd5Hash,
 } from "./circuit-json-build-cache"
 import {
@@ -203,10 +203,28 @@ export async function generateCircuitJson({
     records = await runner.getCircuitJson()
   }
 
-  const circuitJson = addSourceFilesystemHash(
-    records,
-    currentSourceFilesystemMd5Hash,
-  )
+  // Other commands reuse a build only when it has the current hash. A circuit
+  // generated with injected props or with part of it switched off can differ
+  // from what those commands generate, so it does not get the hash.
+  const shouldAddSourceFilesystemHashToCircuitJson =
+    !injectedProps &&
+    !platformConfig?.pcbDisabled &&
+    !platformConfig?.routingDisabled &&
+    !platformConfig?.schematicDisabled &&
+    !platformConfig?.partsEngineDisabled &&
+    !platformConfig?.analogSimulationDisabled &&
+    !platformConfig?.drcChecksDisabled &&
+    !platformConfig?.netlistDrcChecksDisabled &&
+    !platformConfig?.routingDrcChecksDisabled &&
+    !platformConfig?.placementDrcChecksDisabled &&
+    !platformConfig?.pinSpecificationDrcChecksDisabled
+  let circuitJson = records
+  if (shouldAddSourceFilesystemHashToCircuitJson) {
+    circuitJson = addSourceFilesystemHashToCircuitJson(
+      records,
+      currentSourceFilesystemMd5Hash,
+    )
+  }
   await autorouterDiagnostics.finalize(circuitJson)
 
   // Save the circuit JSON to a file if requested
