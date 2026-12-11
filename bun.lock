@@ -40,7 +40,7 @@
         "circuit-json-to-fdm-component-box": "^0.0.2",
         "circuit-json-to-footprinter": "^0.0.59",
         "circuit-json-to-gerber": "^0.0.124",
-        "circuit-json-to-kicad": "0.0.279",
+        "circuit-json-to-kicad": "0.0.284",
         "circuit-json-to-readable-netlist": "^0.0.15",
         "circuit-json-to-step": "^0.0.63",
         "circuit-json-to-tscircuit": "^0.0.50",
@@ -687,7 +687,7 @@
 
     "circuit-json-to-gltf": ["circuit-json-to-gltf@0.0.169", "", { "dependencies": { "@jscad/modeling": "^2.12.6", "@tscircuit/alphabet": "^0.0.25", "@tscircuit/cableprinter": "^0.0.6", "earcut": "^3.0.2", "gl-matrix": "^3.4.4", "jscad-electronics": "^0.0.243", "jscad-planner": "^0.0.19", "jscad-to-gltf": "^0.0.5", "occt-import-js": "^0.0.23" }, "peerDependencies": { "@resvg/resvg-js": "2", "@resvg/resvg-wasm": "2", "@tscircuit/circuit-json-util": "*", "@tscircuit/footprinter": "*", "circuit-json": ">=0.0.539", "circuit-to-svg": ">=0.0.445", "typescript": "^5" }, "optionalPeers": ["@resvg/resvg-js", "@resvg/resvg-wasm"] }, "sha512-nVK5LXOpR2fSIgUvUH6ukMj6iZpOD0+Tb0jw3nHgROlgZSEjVSPBfS/PD01TUaDg9fu2NXLWHYmILzsNMp/HMw=="],
 
-    "circuit-json-to-kicad": ["circuit-json-to-kicad@0.0.279", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-MPjD6ZxqngFUwjsezyjYDfbX/+Om+tYU8hwFSC26TXp6tZa3sbkR5qeqoNEpo0IpbKRaQCLE7BMJBFnGERavYA=="],
+    "circuit-json-to-kicad": ["circuit-json-to-kicad@0.0.284", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-YKHMtZSD4x2BNA0nJTnduMVqzhVXZQCDHfofIX2vTOgp/W1jKL8noJRrz8uBE96MixwPnS7fyCrde96tGEfxOA=="],
 
     "circuit-json-to-pnp-csv": ["circuit-json-to-pnp-csv@0.0.20", "", { "dependencies": { "papaparse": "^5.4.1" }, "peerDependencies": { "@tscircuit/circuit-json-util": "*", "@tscircuit/soup-util": "*", "circuit-json": "*", "typescript": "*" } }, "sha512-8zKl6jNSvhLcVfOz4D7pGyEyNlzZ5WedPPGxEKikhDVANJ7n10ecruszHb6krqsIsNS8yGPJUlQM0RBZ+dXjtQ=="],
 
