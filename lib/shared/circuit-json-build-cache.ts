@@ -162,7 +162,7 @@ export const getSourceFilesystemMd5Hash = (filePath: string) => {
 }
 
 /** Adds the hash used to decide whether a build matches the current sources. */
-export const addSourceFilesystemHash = (
+export const addSourceFilesystemHashToCircuitJson = (
   circuitJson: AnyCircuitElement[],
   sourceFilesystemMd5Hash: string,
 ) => {

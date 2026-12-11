@@ -15,7 +15,7 @@ import { importFromUserLand } from "./importFromUserLand"
 import { registerStaticAssetLoaders } from "./register-static-asset-loaders"
 import { rethrowWithProjectSetupHint } from "./rethrow-with-project-setup-hint"
 import {
-  addSourceFilesystemHash,
+  addSourceFilesystemHashToCircuitJson,
   getSourceFilesystemMd5Hash,
 } from "./circuit-json-build-cache"
 import {
@@ -206,7 +206,7 @@ export async function generateCircuitJson({
   // Other commands reuse a build only when it has the current hash. A circuit
   // generated with injected props or with part of it switched off can differ
   // from what those commands generate, so it does not get the hash.
-  const shouldAddSourceFilesystemHash =
+  const shouldAddSourceFilesystemHashToCircuitJson =
     !injectedProps &&
     !platformConfig?.pcbDisabled &&
     !platformConfig?.routingDisabled &&
@@ -219,8 +219,8 @@ export async function generateCircuitJson({
     !platformConfig?.placementDrcChecksDisabled &&
     !platformConfig?.pinSpecificationDrcChecksDisabled
   let circuitJson = records
-  if (shouldAddSourceFilesystemHash) {
-    circuitJson = addSourceFilesystemHash(
+  if (shouldAddSourceFilesystemHashToCircuitJson) {
+    circuitJson = addSourceFilesystemHashToCircuitJson(
       records,
       currentSourceFilesystemMd5Hash,
     )
