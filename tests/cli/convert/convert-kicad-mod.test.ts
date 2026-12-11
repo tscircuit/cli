@@ -102,34 +102,43 @@ const kicadMod = `
 
 `
 
-test("convert kicad_mod to tsx", async () => {
-  const { tmpDir, runCommand } = await getCliTestFixture()
-  const modPath = path.join(tmpDir, "R_01005_0402Metric.kicad_mod")
-  await writeFile(modPath, kicadMod)
+test.each(["kicad_mod", "KICAD_MOD"])(
+  "convert .%s to tsx",
+  async (extension) => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    const filename = `R_01005_0402Metric.${extension}`
+    await writeFile(path.join(tmpDir, filename), kicadMod)
 
-  const { stdout, stderr } = await runCommand(`tsci convert ${modPath}`)
-  expect(stderr).toBe("")
-  expect(stdout).toContain("Converted")
+    const { stdout, stderr, exitCode } = await runCommand(
+      `tsci convert ${filename}`,
+    )
+    expect(exitCode).toBe(0)
+    expect(stderr).toBe("")
+    expect(stdout).toContain("Converted")
 
-  const tsxPath = path.join(tmpDir, "R_01005_0402Metric.tsx")
-  const tsx = await readFile(tsxPath, "utf-8")
-  expect(tsx).toContain("export const R_01005_0402Metric")
-})
+    const tsxPath = path.join(tmpDir, "R_01005_0402Metric.tsx")
+    const tsx = await readFile(tsxPath, "utf-8")
+    expect(tsx).toContain("export const R_01005_0402Metric")
+  },
+)
 
-test("convert kicad_mod to a footprinter string", async () => {
-  const { tmpDir, runCommand } = await getCliTestFixture()
-  const modPath = path.join(tmpDir, "R_01005_0402Metric.kicad_mod")
-  await writeFile(modPath, kicadMod)
+test.each(["kicad_mod", "KICAD_MOD"])(
+  "convert .%s to a footprinter string",
+  async (extension) => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    const filename = `R_01005_0402Metric.${extension}`
+    await writeFile(path.join(tmpDir, filename), kicadMod)
 
-  const { stdout, stderr, exitCode } = await runCommand(
-    `tsci convert ${modPath} --footprinter`,
-  )
+    const { stdout, stderr, exitCode } = await runCommand(
+      `tsci convert ${filename} --footprinter`,
+    )
 
-  expect(exitCode).toBe(0)
-  expect(stderr).toBe("")
-  expect(stdout).toContain("Copper IoU:")
-  expect(stdout).toMatch(/(?:res|cap|01005|0402)/)
-})
+    expect(exitCode).toBe(0)
+    expect(stderr).toBe("")
+    expect(stdout).toContain("Copper IoU:")
+    expect(stdout).toMatch(/(?:res|cap|01005|0402)/)
+  },
+)
 
 test("convert a TSX component to a footprinter string with --footprinter", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()

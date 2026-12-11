@@ -14,7 +14,7 @@ export const convertKicadFootprintToTsx = async ({
   output?: string
 }) => {
   const circuitJson = await convertKicadFootprintToCircuitJson(inputPath)
-  const componentName = name ?? path.basename(inputPath, ".kicad_mod")
+  const componentName = name ?? path.parse(inputPath).name
   const tsx = convertCircuitJsonToTscircuit(circuitJson, { componentName })
   const outputPath = output
     ? path.resolve(output)
