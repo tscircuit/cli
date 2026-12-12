@@ -122,6 +122,162 @@ function getPackageNameFromImport(importPath: string): string {
   return importPath.split("/")[0]
 }
 
+const EXPORT_CONDITION_KEYS = [
+  "browser",
+  "import",
+  "module",
+  "default",
+  "require",
+  "node",
+] as const
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value) && typeof value === "object" && !Array.isArray(value)
+
+const isExportSubpathMap = (exportsField: Record<string, unknown>): boolean => {
+  const keys = Object.keys(exportsField)
+  return keys.length > 0 && keys.every((key) => key.startsWith("."))
+}
+
+const collectExportTargets = (
+  value: unknown,
+  results: string[] = [],
+  depth = 0,
+): string[] => {
+  if (depth > 8 || value == null) return results
+
+  if (typeof value === "string") {
+    results.push(value)
+    return results
+  }
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectExportTargets(item, results, depth + 1)
+    }
+    return results
+  }
+
+  if (isPlainObject(value)) {
+    for (const key of EXPORT_CONDITION_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(value, key)) {
+        collectExportTargets(value[key], results, depth + 1)
+      }
+    }
+
+    for (const [key, nested] of Object.entries(value)) {
+      if (
+        key === "types" ||
+        (EXPORT_CONDITION_KEYS as readonly string[]).includes(key)
+      ) {
+        continue
+      }
+      collectExportTargets(nested, results, depth + 1)
+    }
+  }
+
+  return results
+}
+
+const resolvePackageExportTargets = (
+  exportsField: unknown,
+  subpathKey: string,
+): { targets: string[]; blocked: boolean } => {
+  if (exportsField == null) {
+    return { targets: [], blocked: false }
+  }
+
+  if (typeof exportsField === "string" || Array.isArray(exportsField)) {
+    if (subpathKey !== ".") {
+      return { targets: [], blocked: false }
+    }
+    return { targets: collectExportTargets(exportsField), blocked: false }
+  }
+
+  if (!isPlainObject(exportsField)) {
+    return { targets: [], blocked: false }
+  }
+
+  if (!isExportSubpathMap(exportsField)) {
+    if (subpathKey !== ".") {
+      return { targets: [], blocked: false }
+    }
+    return { targets: collectExportTargets(exportsField), blocked: false }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(exportsField, subpathKey)) {
+    const exactValue = exportsField[subpathKey]
+    if (exactValue === null) {
+      return { targets: [], blocked: true }
+    }
+    return { targets: collectExportTargets(exactValue), blocked: false }
+  }
+
+  if (subpathKey === ".") {
+    return { targets: [], blocked: false }
+  }
+
+  // Match single-wildcard export patterns (e.g. "./*": "./dist/*.mjs")
+  // choosing the most specific key (longest prefix, then longest suffix).
+  let bestMatch: {
+    key: string
+    prefixLength: number
+    suffixLength: number
+    matched: string
+  } | null = null
+
+  for (const key of Object.keys(exportsField)) {
+    const starIndex = key.indexOf("*")
+    if (starIndex === -1 || key.indexOf("*", starIndex + 1) !== -1) {
+      continue
+    }
+
+    const prefix = key.slice(0, starIndex)
+    const suffix = key.slice(starIndex + 1)
+
+    if (
+      subpathKey.startsWith(prefix) &&
+      subpathKey.endsWith(suffix) &&
+      subpathKey.length >= prefix.length + suffix.length
+    ) {
+      const matched = subpathKey.slice(
+        prefix.length,
+        subpathKey.length - suffix.length,
+      )
+      if (
+        !bestMatch ||
+        prefix.length > bestMatch.prefixLength ||
+        (prefix.length === bestMatch.prefixLength &&
+          suffix.length > bestMatch.suffixLength)
+      ) {
+        bestMatch = {
+          key,
+          prefixLength: prefix.length,
+          suffixLength: suffix.length,
+          matched,
+        }
+      }
+    }
+  }
+
+  if (!bestMatch) {
+    return { targets: [], blocked: false }
+  }
+
+  const patternValue = exportsField[bestMatch.key]
+  if (patternValue === null) {
+    return { targets: [], blocked: true }
+  }
+
+  const rawTargets = collectExportTargets(patternValue)
+  return {
+    targets: rawTargets.map((target) =>
+      target.replaceAll("*", bestMatch.matched),
+    ),
+    blocked: false,
+  }
+}
+
 /**
  * Resolves a node_modules import to actual file paths
  * Searches in both the project's node_modules and parent directories for hoisted packages
@@ -173,6 +329,8 @@ export function resolveNodeModuleImport({
     return []
   }
 
+  const normalizedPackageDir = path.resolve(packageDir)
+
   // Read package.json to find entry points (may not exist for some packages like KiCad libraries from GitHub)
   const packageJsonPath = path.join(packageDir, "package.json")
   const hasPackageJson = fs.existsSync(packageJsonPath)
@@ -181,27 +339,67 @@ export function resolveNodeModuleImport({
     : null
   const resolvedFiles: string[] = []
 
+  const addResolvedFile = (candidatePath: string): boolean => {
+    const resolved = path.resolve(candidatePath)
+    if (
+      resolved !== normalizedPackageDir &&
+      !resolved.startsWith(`${normalizedPackageDir}${path.sep}`)
+    ) {
+      return false
+    }
+
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
+      if (!resolvedFiles.includes(resolved)) {
+        resolvedFiles.push(resolved)
+      }
+      return true
+    }
+
+    return false
+  }
+
   // If importing a subpath (e.g., "react/jsx-runtime" or "kicad-libraries/footprints/file.kicad_mod")
   // This should work even without a package.json
   if (importPath !== packageName) {
     const subpath = importPath.slice(packageName.length + 1)
-    const possiblePaths = [
-      path.join(packageDir, subpath),
-      path.join(packageDir, `${subpath}.js`),
-      path.join(packageDir, `${subpath}.mjs`),
-      path.join(packageDir, `${subpath}.ts`),
-      path.join(packageDir, `${subpath}.tsx`),
-      path.join(packageDir, subpath, "index.js"),
-      path.join(packageDir, subpath, "index.mjs"),
-      path.join(packageDir, subpath, "index.ts"),
-      path.join(packageDir, subpath, "index.tsx"),
-    ]
 
-    for (const p of possiblePaths) {
-      if (fs.existsSync(p) && fs.statSync(p).isFile()) {
-        resolvedFiles.push(p)
-        break
+    if (packageJson?.exports != null) {
+      const { targets: subpathTargets, blocked } = resolvePackageExportTargets(
+        packageJson.exports,
+        `./${subpath}`,
+      )
+      if (blocked) {
+        return []
       }
+      for (const target of subpathTargets) {
+        addResolvedFile(path.resolve(normalizedPackageDir, target))
+      }
+    }
+
+    if (resolvedFiles.length === 0) {
+      const possiblePaths = [
+        path.join(packageDir, subpath),
+        path.join(packageDir, `${subpath}.js`),
+        path.join(packageDir, `${subpath}.mjs`),
+        path.join(packageDir, `${subpath}.cjs`),
+        path.join(packageDir, `${subpath}.ts`),
+        path.join(packageDir, `${subpath}.tsx`),
+        path.join(packageDir, subpath, "index.js"),
+        path.join(packageDir, subpath, "index.mjs"),
+        path.join(packageDir, subpath, "index.cjs"),
+        path.join(packageDir, subpath, "index.ts"),
+        path.join(packageDir, subpath, "index.tsx"),
+      ]
+
+      for (const p of possiblePaths) {
+        if (addResolvedFile(p)) {
+          break
+        }
+      }
+    }
+
+    if (resolvedFiles.length > 0) {
+      return resolvedFiles
     }
   }
 
@@ -211,40 +409,19 @@ export function resolveNodeModuleImport({
     return resolvedFiles
   }
 
-  // Helper to resolve potentially nested export values
-  // exports["."].import can be a string or an object like { types: "...", default: "..." }
-  const resolveExportValue = (value: unknown): string | undefined => {
-    if (typeof value === "string") return value
-    if (value && typeof value === "object" && "default" in value) {
-      const defaultVal = (value as Record<string, unknown>).default
-      if (typeof defaultVal === "string") return defaultVal
-      // Handle double-nested: { default: { types: "...", default: "..." } }
-      if (
-        defaultVal &&
-        typeof defaultVal === "object" &&
-        "default" in defaultVal
-      ) {
-        const nestedDefault = (defaultVal as Record<string, unknown>).default
-        if (typeof nestedDefault === "string") return nestedDefault
-      }
-    }
-    return undefined
-  }
-
   // Main entry points from package.json
+  const { targets: rootExportTargets } = resolvePackageExportTargets(
+    packageJson.exports,
+    ".",
+  )
   const entryPoints = [
     packageJson.main,
     packageJson.module,
-    resolveExportValue(packageJson.exports?.["."]?.default),
-    resolveExportValue(packageJson.exports?.["."]?.import),
-    resolveExportValue(packageJson.exports?.["."]?.require),
+    ...rootExportTargets,
   ].filter((entry): entry is string => typeof entry === "string")
 
   for (const entry of entryPoints) {
-    const entryPath = path.join(packageDir, entry)
-    if (fs.existsSync(entryPath) && fs.statSync(entryPath).isFile()) {
-      resolvedFiles.push(entryPath)
-    }
+    addResolvedFile(path.resolve(normalizedPackageDir, entry))
   }
 
   // Fallback to common entry point locations
@@ -252,18 +429,19 @@ export function resolveNodeModuleImport({
     const fallbackPaths = [
       path.join(packageDir, "index.js"),
       path.join(packageDir, "index.mjs"),
+      path.join(packageDir, "index.cjs"),
       path.join(packageDir, "index.ts"),
       path.join(packageDir, "index.tsx"),
       path.join(packageDir, "dist", "index.js"),
       path.join(packageDir, "dist", "index.mjs"),
+      path.join(packageDir, "dist", "index.cjs"),
       path.join(packageDir, "lib", "index.js"),
       path.join(packageDir, "src", "index.ts"),
       path.join(packageDir, "src", "index.tsx"),
     ]
 
     for (const p of fallbackPaths) {
-      if (fs.existsSync(p) && fs.statSync(p).isFile()) {
-        resolvedFiles.push(p)
+      if (addResolvedFile(p)) {
         break
       }
     }
@@ -284,19 +462,20 @@ export function collectAllNodeModuleDependencies(
   const nodeModuleFiles = new Map<string, string[]>() // importPath -> resolved files
 
   function processFile(filePath: string, depth: number) {
-    if (depth > maxDepth || visited.has(filePath)) {
+    const normalizedFilePath = path.resolve(filePath)
+    if (depth > maxDepth || visited.has(normalizedFilePath)) {
       return
     }
-    visited.add(filePath)
+    visited.add(normalizedFilePath)
 
-    const imports = getNodeModuleImports(filePath)
+    const imports = getNodeModuleImports(normalizedFilePath)
 
     for (const importPath of imports) {
       if (!nodeModuleFiles.has(importPath)) {
         const resolvedFiles = resolveNodeModuleImport({
           importPath,
           projectDir,
-          searchFromDir: filePath,
+          searchFromDir: normalizedFilePath,
         })
         if (resolvedFiles.length > 0) {
           nodeModuleFiles.set(importPath, resolvedFiles)
@@ -310,7 +489,7 @@ export function collectAllNodeModuleDependencies(
     }
 
     // Also process local dependencies
-    const localDeps = getLocalDependencies(filePath)
+    const localDeps = getLocalDependencies(normalizedFilePath)
     for (const localDep of localDeps) {
       processFile(localDep, depth)
     }
@@ -334,17 +513,41 @@ export function collectAllNodeModuleDependencies(
 
     const dependencies: string[] = []
 
+    const addLocalImport = (importPath: string) => {
+      if (!importPath.startsWith(".")) return
+      const resolved = resolveLocalImport(importPath, baseDir)
+      if (resolved) dependencies.push(resolved)
+    }
+
     function visit(node: ts.Node) {
       if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
         const moduleSpecifier = node.moduleSpecifier
         if (moduleSpecifier && ts.isStringLiteral(moduleSpecifier)) {
-          const importPath = moduleSpecifier.text
-          if (importPath.startsWith(".")) {
-            const resolved = resolveLocalImport(importPath, baseDir)
-            if (resolved) dependencies.push(resolved)
-          }
+          addLocalImport(moduleSpecifier.text)
         }
       }
+
+      if (
+        ts.isCallExpression(node) &&
+        node.expression.kind === ts.SyntaxKind.ImportKeyword
+      ) {
+        const argument = node.arguments[0]
+        if (argument && ts.isStringLiteral(argument)) {
+          addLocalImport(argument.text)
+        }
+      }
+
+      if (
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "require"
+      ) {
+        const argument = node.arguments[0]
+        if (argument && ts.isStringLiteral(argument)) {
+          addLocalImport(argument.text)
+        }
+      }
+
       ts.forEachChild(node, visit)
     }
 
@@ -356,7 +559,7 @@ export function collectAllNodeModuleDependencies(
     importPath: string,
     baseDir: string,
   ): string | null {
-    const extensions = [".tsx", ".ts", ".jsx", ".js", ".mjs"]
+    const extensions = [".tsx", ".ts", ".jsx", ".js", ".mjs", ".cjs"]
     const resolvedPath = path.resolve(baseDir, importPath)
 
     if (fs.existsSync(resolvedPath) && fs.statSync(resolvedPath).isFile()) {
@@ -365,7 +568,7 @@ export function collectAllNodeModuleDependencies(
 
     for (const ext of extensions) {
       const pathWithExt = resolvedPath + ext
-      if (fs.existsSync(pathWithExt)) {
+      if (fs.existsSync(pathWithExt) && fs.statSync(pathWithExt).isFile()) {
         return pathWithExt
       }
     }
@@ -376,7 +579,7 @@ export function collectAllNodeModuleDependencies(
     ) {
       for (const ext of extensions) {
         const indexPath = path.join(resolvedPath, `index${ext}`)
-        if (fs.existsSync(indexPath)) {
+        if (fs.existsSync(indexPath) && fs.statSync(indexPath).isFile()) {
           return indexPath
         }
       }
