@@ -42,11 +42,19 @@ export const createStaticAssetPlugin = ({
   pathMappings?: Record<string, string[]>
 }): Plugin => {
   const copiedAssets = new Map<string, string>()
+  const resolvedAssetIds = new Set<string>()
   const resolvedBaseUrl = baseUrl ?? projectDir
   const resolvedPathMappings = pathMappings ?? {}
 
   // Track asset IDs to their output paths for the renderChunk phase
   const assetIdToOutputPath = new Map<string, string>()
+
+  const resolveAsset = (filePath: string) => {
+    const id = normalizePathSeparators(filePath)
+    resolvedAssetIds.add(id)
+    // Keep the filesystem path until generateBundle copies and rewrites it.
+    return { id, external: "absolute" as const }
+  }
 
   return {
     name: "tsci-static-assets",
@@ -56,9 +64,7 @@ export const createStaticAssetPlugin = ({
 
       // If it's already an absolute path, use it
       if (path.isAbsolute(source)) {
-        return fs.existsSync(source)
-          ? { id: normalizePathSeparators(source), external: true }
-          : null
+        return fs.existsSync(source) ? resolveAsset(source) : null
       }
 
       // Try to resolve relative to the importer
@@ -70,20 +76,14 @@ export const createStaticAssetPlugin = ({
           source,
         )
         if (fs.existsSync(resolvedFromImporter)) {
-          return {
-            id: normalizePathSeparators(resolvedFromImporter),
-            external: true,
-          }
+          return resolveAsset(resolvedFromImporter)
         }
       }
 
       // Try to resolve relative to projectDir (for baseUrl imports)
       const resolvedFromProject = path.resolve(resolvedBaseUrl, source)
       if (fs.existsSync(resolvedFromProject)) {
-        return {
-          id: normalizePathSeparators(resolvedFromProject),
-          external: true,
-        }
+        return resolveAsset(resolvedFromProject)
       }
 
       for (const [pattern, targets] of Object.entries(resolvedPathMappings)) {
@@ -102,10 +102,7 @@ export const createStaticAssetPlugin = ({
             const resolvedTarget = path.resolve(resolvedBaseUrl, targetPath)
 
             if (fs.existsSync(resolvedTarget)) {
-              return {
-                id: normalizePathSeparators(resolvedTarget),
-                external: true,
-              }
+              return resolveAsset(resolvedTarget)
             }
           }
         }
@@ -115,6 +112,7 @@ export const createStaticAssetPlugin = ({
     },
     buildStart() {
       // Copy all assets that we've resolved during the build
+      resolvedAssetIds.clear()
       assetIdToOutputPath.clear()
     },
     renderChunk(code) {
@@ -136,8 +134,11 @@ export const createStaticAssetPlugin = ({
       for (const chunk of Object.values(bundle)) {
         if (chunk.type !== "chunk") continue
 
-        // Process imports in this chunk
-        for (const importedId of chunk.imports) {
+        // Copy local dynamic assets and leave other runtime imports intact.
+        const dynamicAssetIds = chunk.dynamicImports.filter((id) =>
+          resolvedAssetIds.has(id),
+        )
+        for (const importedId of [...chunk.imports, ...dynamicAssetIds]) {
           const ext = path.extname(importedId).toLowerCase()
           if (!STATIC_ASSET_EXTENSIONS.has(ext)) continue
 
