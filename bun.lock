@@ -21,7 +21,7 @@
         "@tscircuit/file-server": "0.0.39",
         "@tscircuit/footprinter": "^0.0.451",
         "@tscircuit/schematic-trace-solver": "^0.0.204",
-        "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.27/tscircuit-signal-integrity-pipeline-0.1.27.tgz",
+        "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.31/tscircuit-signal-integrity-pipeline-0.1.31.tgz",
         "@types/bun": "^1.2.2",
         "@types/configstore": "^6.0.2",
         "@types/debug": "^4.1.12",
@@ -535,7 +535,7 @@
 
     "@tscircuit/schematic-trace-solver": ["@tscircuit/schematic-trace-solver@0.0.204", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-mkKVQe5RA5DG+r8Hh4dHdRMY0gK8DWgTHcvy3KaZLj/dng//9ZreQkOtmQJJXDTAK/KOFGMGD9r2t2LNfscOxA=="],
 
-    "@tscircuit/signal-integrity-pipeline": ["@tscircuit/signal-integrity-pipeline@https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.27/tscircuit-signal-integrity-pipeline-0.1.27.tgz", { "dependencies": { "@flatten-js/core": "1.6.14", "@noble/hashes": "1.8.0", "@stdlib/math": "0.4.1", "@tscircuit/circuit-json-util": "https://pkg.pr.new/tscircuit/circuit-json-util/@tscircuit/circuit-json-util@d22d831fdbacb9e130b288da4e0f9e06b57e203e", "@tscircuit/ibis-to-spice": "https://api.github.com/repos/tscircuit/ibis-to-spice/tarball/76e5ccf2a3ff6c8bdd2466f6aa10215f76dc7f48", "@tscircuit/solver-utils": "https://pkg.pr.new/tscircuit/solver-utils/@tscircuit/solver-utils@127f17012c7c391005254993864b26801f418249", "circuit-json-to-connectivity-map": "0.0.35", "format-si-unit": "0.0.12", "graphics-debug": "0.0.101", "zod": "3.25.76" }, "peerDependencies": { "@tscircuit/core": ">=0.0.2409", "@tscircuit/props": ">=0.0.746", "circuit-json": ">=0.0.561", "react": "^19.0.0" }, "optionalPeers": ["@tscircuit/core", "@tscircuit/props", "react"] }, "sha512-Foc3fG6YNCIL52eQ1UHPQF18YnTkPjHQ5UDaY684Ve16IG/PPDQMAv8J8facU/O6XpM8L367inG+tzdclwkDCQ=="],
+    "@tscircuit/signal-integrity-pipeline": ["@tscircuit/signal-integrity-pipeline@https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.31/tscircuit-signal-integrity-pipeline-0.1.31.tgz", { "dependencies": { "@flatten-js/core": "1.6.14", "@noble/hashes": "1.8.0", "@stdlib/math": "0.4.1", "@tscircuit/circuit-json-util": "https://pkg.pr.new/tscircuit/circuit-json-util/@tscircuit/circuit-json-util@d22d831fdbacb9e130b288da4e0f9e06b57e203e", "@tscircuit/ibis-to-spice": "https://api.github.com/repos/tscircuit/ibis-to-spice/tarball/76e5ccf2a3ff6c8bdd2466f6aa10215f76dc7f48", "@tscircuit/solver-utils": "https://pkg.pr.new/tscircuit/solver-utils/@tscircuit/solver-utils@127f17012c7c391005254993864b26801f418249", "circuit-json-to-connectivity-map": "0.0.35", "format-si-unit": "0.0.12", "graphics-debug": "0.0.101", "ipaddr.js": "2.5.0", "zod": "3.25.76" }, "peerDependencies": { "@tscircuit/core": ">=0.0.2409", "@tscircuit/props": ">=0.0.746", "circuit-json": ">=0.0.561", "react": "^19.0.0" }, "optionalPeers": ["@tscircuit/core", "@tscircuit/props", "react"] }, "sha512-v9g1mZYAMwcE9A2N/I9LzUmx18VZujDjnmoyijxLvlY7ne6o6/EC5BaLLs2mZjkkaNIJ9e7R9g9Fp8GI0XQLfw=="],
 
     "@tscircuit/simple-3d-svg": ["@tscircuit/simple-3d-svg@0.0.41", "", { "dependencies": { "fast-xml-parser": "^5.2.5", "fflate": "^0.8.2" } }, "sha512-2iwhHhMLElq5t0fcC0Gr7cCpZhEOAKh+6NN0NIJ9YWUCcsB7UN8uYko7jqNTxDlYOe6E0ZYaDZWsQ3amOZ3dlw=="],
 
@@ -922,6 +922,8 @@
     "iobuffer": ["iobuffer@6.0.1", "", {}, "sha512-SZWYkWNfjIXIBYSDpXDYIgshqtbOPsi4lviawAEceR1Kqk+sHDlcQjWrzNQsii80AyBY0q5c8HCTNjqo74ul+Q=="],
 
     "iota-array": ["iota-array@1.0.0", "", {}, "sha512-pZ2xT+LOHckCatGQ3DcG/a+QuEqvoxqkiL7tvE8nn3uuu+f6i1TtpB5/FtWFbxUuVr5PZCx8KskuGatbJDXOWA=="],
+
+    "ipaddr.js": ["ipaddr.js@2.5.0", "", {}, "sha512-aq+t5NAc+cS6rZQQVWC2x98CPqGtKKTMDd4Gaodv0wShnItdKg/51djkGJ1hqH+Oy0ivDftCbSLCQob8zso01w=="],
 
     "is-arrayish": ["is-arrayish@0.2.1", "", {}, "sha512-zz06S8t0ozoDXMG+ube26zeCTNXcKIPJZJi8hBrF4idCLms4CG9QtK7qBl1boi5ODzFpjswb5JPmHCbMpjaYzg=="],
 
