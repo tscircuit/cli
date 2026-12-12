@@ -1,4 +1,3 @@
-import fs from "node:fs"
 import path from "node:path"
 import { type Command, InvalidArgumentError } from "commander"
 import kleur from "kleur"
@@ -6,17 +5,16 @@ import {
   getSavedCircuithubWorkspace,
   saveCircuithubWorkspace,
 } from "lib/circuithub/circuithub-config"
+import { hasCircuithubSession } from "lib/circuithub/circuithub-provider"
 import {
   createCircuithubQuote,
   validateCircuithubQuoteOptions,
 } from "lib/circuithub/create-circuithub-quote"
-import { hasCircuithubSession } from "lib/circuithub/circuithub-provider"
 import { formatCircuithubQuoteResult } from "lib/circuithub/format-circuithub-quote"
 import { getEntrypoint } from "lib/shared/get-entrypoint"
-import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
-import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
 import {
   getQuoteCommand,
+  loadQuoteCircuitJson,
   parseCamTimeoutMinutes,
   parseQuoteQuantities,
   reportCircuithubError,
@@ -140,10 +138,7 @@ export const registerQuoteCreate = (program: Command) => {
           process.exitCode = 1
           return
         }
-        const circuitJson: unknown[] = isCircuitJsonFile(filePath)
-          ? JSON.parse(await fs.promises.readFile(filePath, "utf-8"))
-          : ((await getOrGenerateCircuitJson({ filePath }))
-              .circuitJson as unknown[])
+        const circuitJson: unknown[] = await loadQuoteCircuitJson(filePath)
 
         const result = await createCircuithubQuote({
           circuitJson,

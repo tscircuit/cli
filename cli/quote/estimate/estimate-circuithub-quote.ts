@@ -1,5 +1,3 @@
-import fs from "node:fs"
-import type { AnyCircuitElement } from "circuit-json"
 import kleur from "kleur"
 import { getCircuithubEstimateInput } from "lib/circuithub/estimate/circuithub-estimate-input"
 import {
@@ -8,9 +6,7 @@ import {
 } from "lib/circuithub/estimate/estimate-circuithub-quote"
 import { formatCircuithubEstimate } from "lib/circuithub/estimate/format-circuithub-estimate"
 import { getEntrypoint } from "lib/shared/get-entrypoint"
-import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
-import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
-import type { QuoteOptions } from "../shared"
+import { type QuoteOptions, loadQuoteCircuitJson } from "../shared"
 
 const logToStderr = (message: string) => console.error(message)
 
@@ -38,11 +34,7 @@ export const estimateCircuithubQuoteForFile = async ({
   })
   if (!filePath) return null
 
-  const circuitJson = (
-    isCircuitJsonFile(filePath)
-      ? JSON.parse(await fs.promises.readFile(filePath, "utf-8"))
-      : (await getOrGenerateCircuitJson({ filePath })).circuitJson
-  ) as AnyCircuitElement[]
+  const circuitJson = await loadQuoteCircuitJson(filePath)
   const estimate = estimateCircuithubQuote(
     getCircuithubEstimateInput(circuitJson),
     { quantity: options.quantity },

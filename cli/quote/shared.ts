@@ -1,5 +1,12 @@
+import fs from "node:fs"
+import type { AnyCircuitElement } from "circuit-json"
 import { type Command, InvalidArgumentError } from "commander"
 import kleur from "kleur"
+import { loadRuntimeProjectConfig } from "lib/project-config"
+import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
+import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
+import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
+import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
 
 export type PcbaType = "auto" | "economic" | "standard"
 export type SurfaceFinish = "hasl_lead_free" | "hasl_leaded" | "enig"
@@ -128,4 +135,35 @@ export const reportCircuithubError = (error: unknown) => {
     kleur.red(error instanceof Error ? error.message : String(error)),
   )
   process.exitCode = 1
+}
+
+/**
+ * Load a Circuit JSON file directly, or generate Circuit JSON from a source
+ * file using the project's runtime config and CLI default platformConfig.
+ */
+export const loadQuoteCircuitJson = async (
+  filePath: string,
+): Promise<AnyCircuitElement[]> => {
+  if (isCircuitJsonFile(filePath)) {
+    const parsed: unknown = JSON.parse(
+      await fs.promises.readFile(filePath, "utf-8"),
+    )
+    if (!Array.isArray(parsed)) {
+      throw new Error("Circuit JSON file must contain an array of elements.")
+    }
+    return parsed as AnyCircuitElement[]
+  }
+
+  const projectDir = findCircuitProjectDir(filePath)
+  const projectConfig = await loadRuntimeProjectConfig(projectDir)
+  const platformConfig = getPlatformConfigWithCliDefaults(
+    projectConfig?.platformConfig,
+    { projectDir },
+  )
+  const { circuitJson } = await getOrGenerateCircuitJson({
+    filePath,
+    projectDir,
+    platformConfig,
+  })
+  return circuitJson
 }
