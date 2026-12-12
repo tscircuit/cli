@@ -2,7 +2,7 @@ import { expect, test } from "bun:test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { simulation_ibis_model } from "circuit-json-for-pipeline"
+import { simulation_ibis_model } from "circuit-json"
 import { runPcbSpiceSimulation } from "cli/simulate/run-pcb-spice-simulation"
 import { Circuit, simulation } from "tscircuit"
 
@@ -21,7 +21,7 @@ test("only source simulations opt into the pipeline's HTTPS policy", async () =>
   )
   await circuit.renderUntilSettled()
   const circuitJson = circuit.getCircuitJson()
-  // The bundled pipeline validates rendered assets with its own schema.
+  // The pipeline validates the rendered asset before solving.
   const model = circuitJson.find(
     (record) => record.type === "simulation_ibis_model",
   )
