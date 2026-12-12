@@ -26,18 +26,24 @@ const result = await Bun.build({
   ],
   target: "node",
   outdir: "./dist",
-  // The drawing renderer and simulation pipeline use newer Circuit JSON schemas.
+  // Bundle the drawing and simulation schemas independently of the host.
   plugins: [
     {
       name: "bundled-circuit-json-schemas",
       setup(build) {
-        build.onResolve({ filter: /^circuit-json$/ }, ({ importer }) =>
-          /[/\\]@tscircuit[/\\](?:circuit-json-to-drawing|signal-integrity-pipeline)[/\\]/.test(
-            importer,
-          )
-            ? undefined
-            : { path: "circuit-json", external: true },
-        )
+        build.onResolve({ filter: /^circuit-json$/ }, ({ importer }) => {
+          // Hosted IBIS needs 0.0.569. circuit-to-svg still needs exports from 0.0.567.
+          const path = importer.replaceAll("\\", "/")
+          if (path.includes("/@tscircuit/signal-integrity-pipeline/"))
+            return {
+              path: Bun.resolveSync(
+                "circuit-json-for-pipeline",
+                import.meta.dir,
+              ),
+            }
+          if (path.includes("/@tscircuit/circuit-json-to-drawing/")) return
+          return { path: "circuit-json", external: true }
+        })
       },
     },
   ],

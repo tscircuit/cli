@@ -2,6 +2,7 @@ import { expect, test } from "bun:test"
 import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { simulation_ibis_model } from "circuit-json-for-pipeline"
 import { runPcbSpiceSimulation } from "cli/simulate/run-pcb-spice-simulation"
 import { Circuit, simulation } from "tscircuit"
 
@@ -19,11 +20,19 @@ test("only source simulations opt into the pipeline's HTTPS policy", async () =>
     </board>,
   )
   await circuit.renderUntilSettled()
+  const circuitJson = circuit.getCircuitJson()
+  // The bundled pipeline validates rendered assets with its own schema.
+  const model = circuitJson.find(
+    (record) => record.type === "simulation_ibis_model",
+  )
+  expect(
+    simulation_ibis_model.parse(model).ibis_model_asset.project_relative_path,
+  ).toBe("https://127.0.0.1/model.ibs")
   const baseDir = await mkdtemp(join(tmpdir(), "simulate-ibis-"))
   const input = {
     baseDir,
     projectDir: baseDir,
-    circuitJson: circuit.getCircuitJson(),
+    circuitJson,
     output: join(baseDir, "out"),
   }
   try {
