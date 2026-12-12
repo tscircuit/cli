@@ -23,12 +23,16 @@ function getAllDependencyPackages(projectDir: string): Set<string> {
     const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf-8"))
     const deps = packageJson.dependencies || {}
     const devDeps = packageJson.devDependencies || {}
+    const peerDeps = packageJson.peerDependencies || {}
 
     for (const packageName of Object.keys(deps)) {
       allPackages.add(packageName)
     }
     for (const packageName of Object.keys(devDeps)) {
       allPackages.add(packageName)
+    }
+    if ("tscircuit" in peerDeps) {
+      allPackages.add("tscircuit")
     }
   } catch (error) {
     console.warn("Failed to parse package.json for dependencies:", error)
@@ -596,5 +600,67 @@ export function getAllNodeModuleFilePaths(
     }
   }
 
+  if (allDependencyPackages.has("tscircuit")) {
+    const tscircuitPackageJsonPath = path.join(
+      projectDir,
+      "node_modules",
+      "tscircuit",
+      "package.json",
+    )
+    if (fs.existsSync(tscircuitPackageJsonPath)) {
+      allFiles.add(tscircuitPackageJsonPath)
+    }
+  }
+
   return Array.from(allFiles)
+}
+
+export function getTscircuitProvidedDependencies(
+  projectDir: string,
+): Map<string, string> {
+  const providedDeps = new Map<string, string>()
+  const tscircuitPackageJsonPath = path.join(
+    projectDir,
+    "node_modules",
+    "tscircuit",
+    "package.json",
+  )
+
+  if (!fs.existsSync(tscircuitPackageJsonPath)) {
+    return providedDeps
+  }
+
+  try {
+    const pkgJson = JSON.parse(
+      fs.readFileSync(tscircuitPackageJsonPath, "utf-8"),
+    )
+    const deps = pkgJson.dependencies || {}
+    for (const [depName, depVersion] of Object.entries(deps)) {
+      if (
+        typeof depVersion === "string" &&
+        !isRuntimeProvidedPackage(depName)
+      ) {
+        providedDeps.set(depName, depVersion)
+      }
+    }
+  } catch {
+    // Ignore malformed node_modules/tscircuit/package.json
+  }
+
+  return providedDeps
+}
+
+export function getNodeModulePackageNameFromRelativePath(
+  relativeFilePath: string,
+): string | null {
+  const normalized = relativeFilePath.replace(/\\/g, "/")
+  if (!normalized.startsWith("node_modules/")) {
+    return null
+  }
+  const rest = normalized.slice("node_modules/".length)
+  const parts = rest.split("/")
+  if (parts[0]?.startsWith("@")) {
+    return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : null
+  }
+  return parts[0] || null
 }

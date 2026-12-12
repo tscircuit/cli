@@ -6,7 +6,11 @@ import Debug from "debug"
 import kleur from "kleur"
 import ky, { TimeoutError } from "ky"
 import { setSessionToken } from "lib/cli-config"
-import { getAllNodeModuleFilePaths } from "lib/dependency-analysis/getNodeModuleDependencies"
+import {
+  getAllNodeModuleFilePaths,
+  getNodeModulePackageNameFromRelativePath,
+  getTscircuitProvidedDependencies,
+} from "lib/dependency-analysis/getNodeModuleDependencies"
 import type {
   FileDeletedEvent,
   FileUpdatedEvent,
@@ -19,8 +23,9 @@ import { addPackage } from "lib/shared/add-package"
 import { pushSnippet } from "lib/shared/push-snippet"
 import { shouldIgnorePath } from "lib/shared/should-ignore-path"
 import type { TypedKyInstance } from "typed-ky"
-import { getPackageFilePaths } from "./get-package-file-paths"
 import { CoalescedFileSync } from "./coalesced-file-sync"
+import { getPackageFilePaths } from "./get-package-file-paths"
+import { prepareDevTextFilePayload } from "./prepare-dev-file-payload"
 
 const debug = Debug("tscircuit:devserver")
 
@@ -28,6 +33,9 @@ const BINARY_FILE_EXTENSIONS = new Set([".glb", ".png", ".jpeg", ".jpg"])
 const CONFIG_MODULE_FILENAMES = ["tscircuit.config.ts", "tscircuit.config.js"]
 const CIRCUIT_JSON_ID_PATTERN =
   /\b(?:source|pcb|schematic|subcircuit|cad|simulation)_[a-z0-9_]*_\d+\b/gi
+
+const normalizeServerRelativePath = (filePath: string): string =>
+  filePath.replace(/\\/g, "/").replace(/^(?:\.\/)+/, "")
 
 export const formatAutorouterDebugEvent = (
   event: Record<string, unknown>,
@@ -126,6 +134,8 @@ export class DevServer {
    * Cache of node_modules that have already been uploaded to avoid re-uploading
    */
   private uploadedNodeModules: Set<string> = new Set()
+  private importedTscircuitPackages = new Map<string, string>()
+  private transformedServerFilePaths = new Set<string>()
   private autorouterPhaseReached = false
   private syncedContents = new Map<string, Buffer>()
   private fileSync = new CoalescedFileSync(
@@ -261,6 +271,17 @@ export class DevServer {
 
   async handleFileUpdatedEventFromServer(ev: FileUpdatedEvent) {
     if (ev.initiator === "filesystem_change") return
+    const normalizedEventPath = normalizeServerRelativePath(ev.file_path)
+    if (
+      normalizedEventPath === "node_modules" ||
+      normalizedEventPath.startsWith("node_modules/") ||
+      this.transformedServerFilePaths.has(normalizedEventPath)
+    ) {
+      debug(
+        `Skipping filesystem write-back for dev-only file payload: ${ev.file_path}`,
+      )
+      return
+    }
     this.autorouterPhaseReached = false
 
     const { file } = await this.fsKy
@@ -307,25 +328,25 @@ export class DevServer {
     if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
     this.autorouterPhaseReached = false
 
-    const filePayload = this.createFileUploadPayload(
-      absoluteFilePath,
-      relativeFilePath,
-    )
-    const content =
-      "text_content" in filePayload
-        ? Buffer.from(filePayload.text_content, "utf-8")
-        : filePayload.binary_content
+    const rawDiskContent = fs.readFileSync(absoluteFilePath)
     const previous = this.syncedContents.get(relativeFilePath)
-    if (previous?.equals(content)) return
+    if (previous?.equals(rawDiskContent)) return
 
     // Make newly imported local dependencies available before publishing source.
     await this.checkAndUploadNewNodeModules(absoluteFilePath)
+
+    const { payload, rawContent, transformed } = this.createFileUploadPayload(
+      absoluteFilePath,
+      relativeFilePath,
+    )
 
     console.log(kleur.green(`Saving: ${relativeFilePath}`))
     await this.postFileUpsert({
       filePath: relativeFilePath,
       initiator: "filesystem_change",
-      filePayload,
+      filePayload: payload,
+      rawContent,
+      transformed,
     })
   }
 
@@ -362,7 +383,12 @@ export class DevServer {
         kleur.blue(`Uploading ${newFiles.length} new node_modules files...`),
       )
 
+      const addedTscircuitPackages =
+        this.recordImportedTscircuitPackages(newFiles)
       await this.uploadNodeModuleFiles(newFiles)
+      if (addedTscircuitPackages) {
+        await this.reupsertPackageJsonIfPresent()
+      }
 
       console.log(kleur.green("New node modules uploaded"))
     } catch (error) {
@@ -425,6 +451,9 @@ export class DevServer {
 
     debug(`Successfully deleted file ${relativeFilePath} from server`)
     this.syncedContents.delete(relativeFilePath)
+    this.transformedServerFilePaths.delete(
+      normalizeServerRelativePath(relativeFilePath),
+    )
   }
   async handleFileRename(oldPath: string, newPath: string) {
     const oldRelativePath = path.relative(this.projectDir, oldPath)
@@ -438,12 +467,19 @@ export class DevServer {
     // First delete the old file from the file server
     await this.handleFileRemovedFromFilesystem(oldPath)
 
+    await this.checkAndUploadNewNodeModules(newPath)
+
     // Then upsert the new file
-    const filePayload = this.createFileUploadPayload(newPath, newRelativePath)
+    const { payload, rawContent, transformed } = this.createFileUploadPayload(
+      newPath,
+      newRelativePath,
+    )
     await this.postFileUpsert({
       filePath: newRelativePath,
       initiator: "filesystem_change",
-      filePayload,
+      filePayload: payload,
+      rawContent,
+      transformed,
     })
 
     debug(`File renamed from ${oldRelativePath} to ${newRelativePath}`)
@@ -455,21 +491,24 @@ export class DevServer {
     })
 
     const filePaths = getPackageFilePaths(this.projectDir, this.ignoredFiles)
+    const initialNodeModuleFiles = this.collectInitialNodeModuleFiles()
 
     for (const filePath of filePaths) {
       const relativeFilePath = path.relative(this.projectDir, filePath)
-      const filePayload = this.createFileUploadPayload(
+      const { payload, rawContent, transformed } = this.createFileUploadPayload(
         filePath,
         relativeFilePath,
       )
       await this.postFileUpsert({
         filePath: relativeFilePath,
         initiator: "filesystem_change",
-        filePayload,
+        filePayload: payload,
+        rawContent,
+        transformed,
       })
     }
 
-    await this.uploadInitialNodeModules()
+    await this.uploadInitialNodeModules(initialNodeModuleFiles)
 
     await this.fsKy.post("api/events/create", {
       json: {
@@ -480,7 +519,7 @@ export class DevServer {
     })
   }
 
-  private async uploadInitialNodeModules() {
+  private collectInitialNodeModuleFiles(): string[] {
     try {
       console.log(kleur.blue("Analyzing node_modules dependencies..."))
       const nodeModuleFiles = Array.from(
@@ -491,6 +530,7 @@ export class DevServer {
           ),
         ),
       )
+      this.recordImportedTscircuitPackages(nodeModuleFiles)
 
       console.log(
         kleur.blue(
@@ -498,6 +538,18 @@ export class DevServer {
         ),
       )
 
+      return nodeModuleFiles
+    } catch (error) {
+      console.warn(
+        kleur.yellow("Warning: Failed to analyze some node_modules files:"),
+        error,
+      )
+      return []
+    }
+  }
+
+  private async uploadInitialNodeModules(nodeModuleFiles: string[]) {
+    try {
       if (nodeModuleFiles.length > 0) {
         await this.uploadNodeModuleFiles(nodeModuleFiles)
       }
@@ -509,6 +561,42 @@ export class DevServer {
         error,
       )
     }
+  }
+
+  private recordImportedTscircuitPackages(nodeModuleFiles: string[]): boolean {
+    const providedDeps = getTscircuitProvidedDependencies(this.projectDir)
+    if (providedDeps.size === 0) return false
+
+    let added = false
+    for (const file of nodeModuleFiles) {
+      const relativePath = path.relative(this.projectDir, file)
+      const pkgName = getNodeModulePackageNameFromRelativePath(relativePath)
+      if (!pkgName || this.importedTscircuitPackages.has(pkgName)) continue
+      const version = providedDeps.get(pkgName)
+      if (version) {
+        this.importedTscircuitPackages.set(pkgName, version)
+        added = true
+      }
+    }
+
+    return added
+  }
+
+  private async reupsertPackageJsonIfPresent() {
+    const packageJsonPath = path.join(this.projectDir, "package.json")
+    if (!fs.existsSync(packageJsonPath)) return
+
+    const { payload, rawContent, transformed } = this.createFileUploadPayload(
+      packageJsonPath,
+      "package.json",
+    )
+    await this.postFileUpsert({
+      filePath: "package.json",
+      initiator: "filesystem_change",
+      filePayload: payload,
+      rawContent,
+      transformed,
+    })
   }
 
   /**
@@ -523,7 +611,7 @@ export class DevServer {
       // Mark as uploaded to prevent duplicate uploads
       this.uploadedNodeModules.add(relativeFilePath)
 
-      const filePayload = this.createFileUploadPayload(
+      const { payload, rawContent, transformed } = this.createFileUploadPayload(
         nodeModuleFile,
         relativeFilePath,
       )
@@ -531,7 +619,9 @@ export class DevServer {
       await this.postFileUpsert({
         filePath: relativeFilePath,
         initiator: "filesystem_change",
-        filePayload,
+        filePayload: payload,
+        rawContent,
+        transformed,
       })
     }
   }
@@ -540,19 +630,30 @@ export class DevServer {
     filePath,
     initiator,
     filePayload,
+    rawContent,
+    transformed = false,
   }: {
     filePath: string
     initiator: "filesystem_change"
     filePayload: FileUploadPayload
+    rawContent: Buffer
+    transformed?: boolean
   }) {
     try {
+      const normalizedPath = normalizeServerRelativePath(filePath)
+      if (transformed) {
+        this.transformedServerFilePaths.add(normalizedPath)
+      } else {
+        this.transformedServerFilePaths.delete(normalizedPath)
+      }
+
       if ("binary_content" in filePayload) {
         await this.postBinaryFileUpsertMultipart({
           filePath,
           initiator,
           binaryContent: filePayload.binary_content,
         })
-        this.syncedContents.set(filePath, filePayload.binary_content)
+        this.syncedContents.set(filePath, rawContent)
         return
       }
 
@@ -563,10 +664,7 @@ export class DevServer {
           ...filePayload,
         },
       })
-      this.syncedContents.set(
-        filePath,
-        Buffer.from(filePayload.text_content, "utf-8"),
-      )
+      this.syncedContents.set(filePath, rawContent)
     } catch (error) {
       this.logFileUpsertTimeout(error, filePath)
       throw error
@@ -669,15 +767,34 @@ export class DevServer {
   private createFileUploadPayload(
     absoluteFilePath: string,
     relativeFilePath: string,
-  ): FileUploadPayload {
+  ): {
+    payload: FileUploadPayload
+    rawContent: Buffer
+    transformed: boolean
+  } {
     const ext = path.extname(relativeFilePath).toLowerCase()
 
     if (BINARY_FILE_EXTENSIONS.has(ext)) {
       const fileBuffer = fs.readFileSync(absoluteFilePath)
-      return { binary_content: fileBuffer }
+      return {
+        payload: { binary_content: fileBuffer },
+        rawContent: fileBuffer,
+        transformed: false,
+      }
     }
 
-    return { text_content: fs.readFileSync(absoluteFilePath, "utf-8") }
+    const rawTextContent = fs.readFileSync(absoluteFilePath, "utf-8")
+    const prepared = prepareDevTextFilePayload({
+      relativeFilePath,
+      rawTextContent,
+      importedTscircuitPackages: this.importedTscircuitPackages,
+    })
+
+    return {
+      payload: { text_content: prepared.textContent },
+      rawContent: Buffer.from(rawTextContent, "utf-8"),
+      transformed: prepared.transformed,
+    }
   }
 
   private async handleInstallPackage(full_package_name: string) {
