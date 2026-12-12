@@ -99,7 +99,24 @@ const misalignedPinPairsCircuitJson = [
   },
 ]
 
-test("tsci check schematic-placement prints schematic placement analysis", async () => {
+const singleChipCircuitJson = [
+  {
+    type: "source_component",
+    source_component_id: "source_component_1",
+    name: "U1",
+    ftype: "simple_chip",
+  },
+  {
+    type: "schematic_component",
+    schematic_component_id: "schematic_component_1",
+    source_component_id: "source_component_1",
+    center: { x: 0, y: 0 },
+    size: { width: 2, height: 1 },
+    rotation: 0,
+  },
+]
+
+test("tsci check schematic-placement prints schematic placement analysis and exits 1", async () => {
   const { runCommand } = await getCliTestFixture()
   const circuitPath = path.join(
     process.cwd(),
@@ -115,7 +132,7 @@ test("tsci check schematic-placement prints schematic placement analysis", async
       `tsci check schematic-placement ${circuitPath}`,
     )
 
-    expect(exitCode).toBe(0)
+    expect(exitCode).toBe(1)
     expect(stderr).toBe("")
     expect(stdout.trim()).toContain(expected)
     expect(stdout).toContain("<SchematicBoxPositions>")
@@ -135,9 +152,23 @@ test("tsci check schematic-placement reports a better vertical pin alignment", a
     `tsci check schematic-placement ${circuitPath}`,
   )
 
-  expect(exitCode).toBe(0)
+  expect(exitCode).toBe(1)
   expect(stderr).toBe("")
   expect(stdout).toContain(
     '<ComponentPinsWouldAlignWithVerticalShift firstComponentName="U1" secondComponentName="U2" targetComponentName="U2" deltaSchY="-1" newSchY="0" currentlyAlignedPinCount="0" alignedPinCount="2"',
   )
+})
+
+test("tsci check schematic-placement exits zero when no issues are reported", async () => {
+  const { runCommand, tmpDir } = await getCliTestFixture()
+  const circuitPath = path.join(tmpDir, "single-chip.circuit.json")
+  await writeFile(circuitPath, JSON.stringify(singleChipCircuitJson))
+
+  const { stdout, stderr, exitCode } = await runCommand(
+    `tsci check schematic-placement ${circuitPath}`,
+  )
+
+  expect(exitCode).toBe(0)
+  expect(stderr).toBe("")
+  expect(stdout.trim()).toBe("")
 })
