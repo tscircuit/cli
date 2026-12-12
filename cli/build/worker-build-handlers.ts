@@ -9,6 +9,7 @@ import {
   collapseRepeatedIssues,
   getIssueTypeCountLines,
 } from "../../lib/shared/collapse-repeated-issues"
+import { getWarningSummaryLines } from "../../lib/shared/get-warning-summary-lines"
 import { writeBuildErrorsFile } from "../../lib/shared/write-build-errors-file"
 import { generateCircuitJson } from "../../lib/shared/generate-circuit-json"
 import { getPlatformConfigWithCliDefaults } from "../../lib/shared/get-platform-config-with-cli-defaults"
@@ -121,7 +122,7 @@ export const handleBuildFile = async (
 
     // The result keeps every message; only the log is collapsed.
     if (!options?.ignoreWarnings) {
-      const { issuesToLog, omittedLines } = collapseRepeatedIssues(
+      const { issuesToLog } = collapseRepeatedIssues(
         filteredDiagnostics.warnings,
       )
       const loggedWarnings = new Set(issuesToLog)
@@ -130,7 +131,10 @@ export const handleBuildFile = async (
         warnings.push(msg)
         if (loggedWarnings.has(warn)) workerLog(`Warning: ${msg}`)
       }
-      for (const line of omittedLines) workerLog(`Warning: ${line}`)
+      const warningSummaryLines = getWarningSummaryLines(
+        filteredDiagnostics.warnings,
+      )
+      for (const line of warningSummaryLines) workerLog(line)
     }
 
     if (!options?.ignoreErrors) {

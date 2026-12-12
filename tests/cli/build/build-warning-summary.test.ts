@@ -49,7 +49,7 @@ const getWarningOutput = (stdout: string) =>
     )
     .trim()
 
-test("repro: build ends its warnings with no summary by area and no check command", async () => {
+test("build groups the warning summary by area and names the schematic check command", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
 
   await writeFile(
@@ -64,7 +64,6 @@ test("repro: build ends its warnings with no summary by area and no check comman
 
   expect(exitCode).toBe(0)
   expect(stderr).toBe("")
-  // Capture the current output as the expected result so this repro can merge green.
   expect(getWarningOutput(stdout)).toMatchInlineSnapshot(`
     "Circuit JSON written to dist/board/circuit.json
     Port pin2 on C1 is missing a trace
@@ -83,6 +82,68 @@ test("repro: build ends its warnings with no summary by area and no check comman
     No <schematicsheet> was found.
     R2 overlaps C2. Separate their schematic bodies.
     The explosion collision check was skipped
-    … 2 more supplier_footprint_mismatch_warning not shown"
+    18 warning(s):
+    Parts and source (13)
+      12  supplier_footprint_mismatch_warning (2 not shown)
+       1  source_pin_missing_trace_warning
+    Schematic (3)
+      2  schematic_component_styling_warning
+      1  schematic_missing_sheet_warning
+      Run \`tsci check schematic-placement <path-to-file>\` for all placement findings with suggested fixes
+    PCB (1)
+      1  pcb_trace_too_long_warning
+    Other (1)
+      1  cad_explosion_collision_check_warning"
   `)
+}, 30_000)
+
+test("build --concurrency prints the same warning summary", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+
+  await writeFile(
+    path.join(tmpDir, "board.circuit.json"),
+    JSON.stringify(circuitJson),
+  )
+  await writeFile(path.join(tmpDir, "package.json"), "{}")
+
+  const { exitCode, stdout } = await runCommand(
+    "tsci build board.circuit.json --concurrency 2",
+  )
+
+  expect(exitCode).toBe(0)
+  expect(stdout).toContain(
+    [
+      "18 warning(s):",
+      "Parts and source (13)",
+      "  12  supplier_footprint_mismatch_warning (2 not shown)",
+      "   1  source_pin_missing_trace_warning",
+      "Schematic (3)",
+      "  2  schematic_component_styling_warning",
+      "  1  schematic_missing_sheet_warning",
+      "  Run `tsci check schematic-placement <path-to-file>` for all placement findings with suggested fixes",
+      "PCB (1)",
+      "  1  pcb_trace_too_long_warning",
+      "Other (1)",
+      "  1  cad_explosion_collision_check_warning",
+    ].join("\n"),
+  )
+}, 30_000)
+
+test("build --ignore-warnings prints no warning summary", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+
+  await writeFile(
+    path.join(tmpDir, "board.circuit.json"),
+    JSON.stringify(circuitJson),
+  )
+  await writeFile(path.join(tmpDir, "package.json"), "{}")
+
+  const { exitCode, stdout } = await runCommand(
+    "tsci build board.circuit.json --ignore-warnings",
+  )
+
+  expect(exitCode).toBe(0)
+  expect(getWarningOutput(stdout)).toBe(
+    "Circuit JSON written to dist/board/circuit.json",
+  )
 }, 30_000)
