@@ -9,6 +9,12 @@ import { getPackageManager } from "lib/shared/get-package-manager"
 import { setupTsciProject } from "lib/shared/setup-tsci-packages"
 import { writeFileIfNotExists } from "lib/shared/write-file-if-not-exists"
 import { cloneBugReport } from "./clone-bug-report"
+import {
+  getPackageRelativePath,
+  isSafeCloneName,
+  resolveCloneFile,
+  writeCloneFile,
+} from "./clone-path"
 import { handleExistingDirectory } from "./handle-existing-directory"
 
 export const registerClone = (program: Command) => {
@@ -57,7 +63,11 @@ export const registerClone = (program: Command) => {
           !urlMatch && packagePath.match(/^(?:@tsci\/)?([^/.]+)[/.]([^/.]+)$/)
 
         const match = urlMatch || originalMatch
-        if (!match) {
+        if (
+          !match ||
+          !isSafeCloneName(match[1]) ||
+          !isSafeCloneName(match[2])
+        ) {
           console.error(
             "Invalid package path. Please use author/packageName or https://tscircuit.com/author/packageName.",
           )
@@ -67,12 +77,11 @@ export const registerClone = (program: Command) => {
         console.log(`Cloning ${author}/${packageName}...`)
         const userSettingToIncludeAuthor =
           options.includeAuthor || cliConfig.get("alwaysCloneWithAuthorName")
-        const dirPath = userSettingToIncludeAuthor
-          ? path.resolve(`${author}.${packageName}`)
-          : path.resolve(packageName)
+        const dirPath = path.join(
+          originalCwd,
+          userSettingToIncludeAuthor ? `${author}.${packageName}` : packageName,
+        )
 
-        // Check if directory already exists
-        await handleExistingDirectory(dirPath)
         const ky = getRegistryApiKy()
         let packageFileList: { package_files: Array<{ file_path: string }> } = {
           package_files: [],
@@ -109,15 +118,29 @@ export const registerClone = (program: Command) => {
           process.exit(1)
         }
 
+        const files = packageFileList.package_files
+        for (const { file_path } of files) {
+          if (getPackageRelativePath(file_path) === null) {
+            program.error(
+              `Unsafe package file path: ${JSON.stringify(file_path)}`,
+            )
+          }
+        }
+
+        await handleExistingDirectory(dirPath)
+        const requireSafeDestination = (filePath: string) =>
+          resolveCloneFile(dirPath, filePath) ??
+          program.error(`Unsafe clone destination: ${JSON.stringify(filePath)}`)
+
+        // Check the entire merge before writing any files or starting project setup.
+        for (const { file_path } of files) requireSafeDestination(file_path)
+        for (const name of [".npmrc", "tsconfig.json", "package.json"]) {
+          requireSafeDestination(name)
+        }
         fs.mkdirSync(dirPath, { recursive: true })
 
-        for (const fileInfo of packageFileList.package_files) {
-          const filePath = fileInfo.file_path.replace(/^\/+/, "")
-          if (!filePath) continue
-
-          const fullPath = path.join(dirPath, filePath)
-          fs.mkdirSync(path.dirname(fullPath), { recursive: true })
-
+        for (const { file_path: filePath } of files) {
+          let content: string | Buffer
           try {
             const fileContent = await ky
               .get<{
@@ -130,7 +153,7 @@ export const registerClone = (program: Command) => {
                 searchParams: {
                   package_name: `${author}/${packageName}`,
                   use_latest_version: true,
-                  file_path: fileInfo.file_path,
+                  file_path: filePath,
                 },
               })
               .json()
@@ -139,7 +162,7 @@ export const registerClone = (program: Command) => {
               fileContent.package_file
 
             if (isText && typeof contentText === "string") {
-              fs.writeFileSync(fullPath, contentText)
+              content = contentText
             } else if (!isText) {
               const fileBuffer = await ky
                 .get("package_files/download", {
@@ -148,25 +171,29 @@ export const registerClone = (program: Command) => {
                   },
                 })
                 .arrayBuffer()
-              fs.writeFileSync(fullPath, Buffer.from(fileBuffer))
+              content = Buffer.from(fileBuffer)
             } else {
               console.warn(`Skipping ${filePath} due to empty content.`)
+              continue
             }
           } catch (error) {
             console.warn(
               `Skipping ${filePath} due to error:`,
               error instanceof Error ? error.message : error,
             )
+            continue
           }
+          writeCloneFile(dirPath, filePath, content)
         }
 
         writeFileIfNotExists(
-          path.join(dirPath, ".npmrc"),
+          requireSafeDestination(".npmrc"),
           "@tsci:registry=https://npm.tscircuit.com",
         )
 
+        requireSafeDestination("tsconfig.json")
         generateTsConfig(dirPath)
-        if (fs.existsSync(path.join(dirPath, "package.json"))) {
+        if (fs.existsSync(requireSafeDestination("package.json"))) {
           const packageManager = getPackageManager(dirPath)
           const lockfiles = {
             bun: ["bun.lock", "bun.lockb"],

@@ -1,6 +1,14 @@
 import { expect, test } from "bun:test"
-import { join } from "node:path"
-import { readdirSync, existsSync, readFileSync } from "node:fs"
+import { join, resolve } from "node:path"
+import {
+  readdirSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
 test("clone command fetches and creates package files correctly", async () => {
@@ -38,6 +46,59 @@ test("clone command handles invalid package path", async () => {
   expect(stderr).toContain("Invalid package path")
 })
 
+test("clone rejects an invalid file list before creating the project", async () => {
+  const { tmpDir, runCommand, registryDb } = await getCliTestFixture()
+  const pkg = registryDb.packages.find(
+    (p) => p.name === "testuser/my-test-board",
+  )!
+  registryDb.addPackageFile({
+    package_release_id: pkg.latest_package_release_id!,
+    file_path: "assets/../board.tsx",
+    content_text: "fixture",
+    is_text: true,
+    created_at: new Date().toISOString(),
+  })
+
+  const { exitCode, stderr } = await runCommand(
+    "tsci clone testuser/my-test-board",
+  )
+  expect(exitCode).toBe(1)
+  expect(stderr).toContain("Unsafe package file path")
+  expect(existsSync(join(tmpDir, "my-test-board"))).toBe(false)
+})
+
+test("clone checks all merge destinations before overwriting existing files", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture({
+    preload: resolve("tests/fixtures/clone-merge-preload.ts"),
+  })
+  const project = join(tmpDir, "my-test-board")
+  const assets = join(project, "assets")
+  mkdirSync(assets, { recursive: true })
+  const entry = join(project, "index.tsx")
+  writeFileSync(entry, "local version")
+  writeFileSync(
+    join(project, "package.json"),
+    '{"name":"local-board","private":true}',
+  )
+  const dist = join(project, "dist")
+  symlinkSync(assets, dist, "junction")
+
+  const rejected = await runCommand("tsci clone testuser/my-test-board")
+  expect(rejected.exitCode).toBe(1)
+  expect(rejected.stderr).toContain("Unsafe clone destination")
+  expect(readFileSync(entry, "utf8")).toBe("local version")
+  expect(readdirSync(assets)).toEqual([])
+
+  unlinkSync(dist)
+  const merged = await runCommand("tsci clone testuser/my-test-board")
+  expect(merged.exitCode).toBe(0)
+  expect(merged.stdout).toContain("Successfully cloned")
+  expect(readFileSync(entry, "utf8")).toContain("A555Timer")
+  expect(
+    JSON.parse(readFileSync(join(dist, "circuit.json"), "utf8")),
+  ).toBeArray()
+}, 30_000)
+
 test("clone command handles API errors gracefully", async () => {
   const { runCommand } = await getCliTestFixture()
 
@@ -54,6 +115,7 @@ test("clone command rejects invalid URL formats", async () => {
     "https://tscircuit.com/user",
     "https://tscircuit.com/user/",
     "http://tscircuit.com/user/board",
+    "https://tscircuit.com/user/..",
   ]
 
   for (const url of testCases) {
