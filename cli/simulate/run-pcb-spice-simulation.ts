@@ -4,10 +4,10 @@ import {
   type CircuitJson,
   RoutedPipelineSolver,
 } from "@tscircuit/signal-integrity-pipeline"
-import {
-  createNativeSolver,
-  loadIbisSources,
-} from "@tscircuit/signal-integrity-pipeline/node"
+import { createNativeSolver } from "@tscircuit/signal-integrity-pipeline/node"
+
+import { downloadIbis } from "./download-ibis"
+import { loadSimulationModels } from "./load-simulation-models"
 
 export const runPcbSpiceSimulation = async ({
   file,
@@ -43,10 +43,11 @@ export const runPcbSpiceSimulation = async ({
   }
   try {
     const solver = new RoutedPipelineSolver({
-      input: {
+      input: await loadSimulationModels({
         circuitJson,
-        ibisSources: await loadIbisSources({ circuitJson, baseDir }),
-      },
+        baseDir,
+        download: /\.[jt]sx?$/i.test(file) ? downloadIbis : undefined,
+      }),
       context: { runSolver: createNativeSolver(), progress: console.log },
     })
     await solver.solveAsync()
