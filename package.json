@@ -106,8 +106,7 @@
     }
   },
   "overrides": {
-    "altiumts": "0.0.59",
-    "circuit-to-svg": "https://pkg.pr.new/circuit-to-svg@99787dc"
+    "altiumts": "0.0.59"
   },
   "scripts": {
     "start": "bun run dev",
