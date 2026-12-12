@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test"
-import { Circuit, simulation } from "tscircuit"
-import { loadSimulationModels } from "cli/simulate/load-simulation-models"
-import { mkdtemp, mkdir, writeFile, symlink, rm } from "node:fs/promises"
+import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { loadSimulationModels } from "cli/simulate/load-simulation-models"
+import { Circuit, simulation } from "tscircuit"
 
 async function renderModels(ibisModelUrl: string) {
   const circuit = new Circuit()
@@ -33,23 +33,13 @@ async function renderModels(ibisModelUrl: string) {
   return circuit.getCircuitJson()
 }
 
-test("hosted TSX declarations reach the filesystem loader as URLs", async () => {
-  const url = "https://www.ti.com/lit/zip/scem216c"
-  const circuitJson = await renderModels(url)
-  const models = circuitJson.filter(
-    (record) => record.type === "simulation_ibis_model",
-  )
-  expect(
-    models.map((model) => model.ibis_model_asset.project_relative_path),
-  ).toEqual([url, url])
-  await expect(
-    loadSimulationModels({ circuitJson, baseDir: import.meta.dir }),
-  ).rejects.toThrow("Expected a safe project-relative file path")
-})
-
 test("two chips share a single hosted model without changing the TSX records", async () => {
   const url = "https://example.com/chip.ibs"
   const circuitJson = await renderModels(url)
+  // Without an explicit downloader the adapter must stay offline.
+  await expect(
+    loadSimulationModels({ circuitJson, baseDir: import.meta.dir }),
+  ).rejects.toThrow("Expected a safe project-relative file path")
   const requested: string[] = []
   const bytes = Buffer.from("[IBIS Ver] 4.2\n[End]\n")
   const input = await loadSimulationModels({

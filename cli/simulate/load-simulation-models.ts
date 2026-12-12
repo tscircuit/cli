@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import type { CircuitJson } from "@tscircuit/signal-integrity-pipeline"
 import { loadIbisSources } from "@tscircuit/signal-integrity-pipeline/node"
-import { downloadIbis } from "./download-ibis"
+import type { downloadIbis } from "./download-ibis"
 
 export async function loadSimulationModels({
   circuitJson,

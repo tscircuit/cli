@@ -1,6 +1,6 @@
 import { Resolver } from "node:dns/promises"
-import { get } from "node:https"
 import type { IncomingMessage } from "node:http"
+import { get } from "node:https"
 import { isIP } from "node:net"
 import { crc32 } from "node:zlib"
 import ipaddr from "ipaddr.js"
