@@ -45,7 +45,11 @@ export const runPcbSpiceSimulation = async ({
     const solver = new RoutedPipelineSolver({
       input: {
         circuitJson,
-        ibisSources: await loadIbisSources({ circuitJson, baseDir }),
+        ibisSources: await loadIbisSources({
+          circuitJson,
+          baseDir,
+          allowRemote: /\.[jt]sx?$/i.test(file),
+        }),
       },
       context: { runSolver: createNativeSolver(), progress: console.log },
     })

@@ -47,7 +47,7 @@ export default () => (
       <simulation.pcbreturncurrentexcitation
         source=".U1 > .OUT" load=".U2 > .IN" trace=".SIGNAL" ground="net.GND"
         returnSource=".U2 > .GND" returnSink=".U1 > .GND"
-        current="5mA" sourceImpedance="25ohm" loadImpedance="100ohm" />
+        current="5mA" sourceResistance="25ohm" loadResistance="100ohm" />
     </simulation.pcbreturncurrentsimulation>
   </board>
 )
