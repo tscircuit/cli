@@ -26,8 +26,8 @@
     "@tscircuit/fake-snippets": "^0.0.229",
     "@tscircuit/file-server": "0.0.39",
     "@tscircuit/footprinter": "^0.0.451",
-    "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.27/tscircuit-signal-integrity-pipeline-0.1.27.tgz",
     "@tscircuit/schematic-trace-solver": "^0.0.204",
+    "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.27/tscircuit-signal-integrity-pipeline-0.1.27.tgz",
     "@types/bun": "^1.2.2",
     "@types/configstore": "^6.0.2",
     "@types/debug": "^4.1.12",
@@ -37,6 +37,7 @@
     "@types/proper-lockfile": "^4.1.4",
     "@types/react": "^19.0.8",
     "@types/semver": "^7.5.8",
+    "@types/yauzl": "3.4.0",
     "bun-match-svg": "^0.0.12",
     "chokidar": "4.0.1",
     "circuit-json": "0.0.567",
@@ -63,6 +64,7 @@
     "get-port": "^7.1.0",
     "globby": "^14.1.0",
     "import-meta-resolve": "^4.2.0",
+    "ipaddr.js": "2.5.0",
     "jose": "^6.1.0",
     "jsonwebtoken": "^9.0.2",
     "jszip": "^3.10.1",
@@ -84,9 +86,10 @@
     "simulate-return-current": "https://pkg.pr.new/tscircuit/simulate-return-current@a3736c708149885c12f17a072b8a60ea4a7cd2b2",
     "stepts": "^0.0.3",
     "tempy": "^3.1.0",
-    "tscircuit": "0.0.3331-libonly",
+    "tscircuit": "0.0.3341-libonly",
     "tsx": "^4.7.1",
-    "typed-ky": "^0.0.4"
+    "typed-ky": "^0.0.4",
+    "yauzl": "3.4.0"
   },
   "peerDependencies": {
     "tscircuit": "*"
