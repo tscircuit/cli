@@ -47,6 +47,10 @@ export const registerDev = (program: Command) => {
     .argument("[file]", "Path to the package file or directory")
     .option("-p, --port <number>", "Port to run server on", "3020")
     .option("--kicad-pcm", "Enable KiCad PCM proxy server at /pcm/*")
+    .option(
+      "--write-outputs",
+      "Write built outputs (such as dist/<board>/circuit.json) on startup and file changes",
+    )
     .option("--jscdn-dir <path>", "Serve prepared JS CDN packages at /jscdn/*")
     .option(
       "--autorouter-debug",
@@ -74,6 +78,7 @@ export const registerDev = (program: Command) => {
         options: {
           port: string
           kicadPcm?: boolean
+          writeOutputs?: boolean
           jscdnDir?: string
           autorouterDebug?: boolean
           autorouterPhase?: string
@@ -108,6 +113,7 @@ export const registerDev = (program: Command) => {
           componentFilePath: absolutePath,
           projectDir,
           kicadPcm: options.kicadPcm,
+          writeOutputs: options.writeOutputs,
           jscdnDir: options.jscdnDir,
           autorouterDebug:
             options.autorouterDebug || autorouterPhase !== undefined,
@@ -133,6 +139,15 @@ export const registerDev = (program: Command) => {
         if (options.kicadPcm) {
           console.log(
             `\n  ${kleur.bold("➜ Auto-updating KiCad PCM Server:")} ${kleur.underline(kleur.cyan(`http://localhost:${port}/pcm/repository.json`))}\n`,
+          )
+        }
+
+        if (options.writeOutputs) {
+          const relativeOutputPath = path
+            .relative(process.cwd(), server.getOutputCircuitJsonPath())
+            .replaceAll("\\", "/")
+          console.log(
+            `\n  ${kleur.bold("➜ Writing Outputs:")} ${kleur.cyan(relativeOutputPath)}\n`,
           )
         }
 

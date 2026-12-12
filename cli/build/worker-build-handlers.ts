@@ -102,7 +102,9 @@ export const handleBuildFile = async (
       outputPath,
       warn: (message) => workerLog(message),
     })
-    fs.writeFileSync(outputPath, JSON.stringify(circuitJson, null, 2))
+    const tempOutputPath = `${outputPath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`
+    fs.writeFileSync(tempOutputPath, JSON.stringify(circuitJson, null, 2))
+    fs.renameSync(tempOutputPath, outputPath)
 
     workerLog(
       `Circuit JSON written to ${path.relative(projectDir, outputPath)}`,
