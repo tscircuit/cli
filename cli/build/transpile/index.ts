@@ -214,6 +214,18 @@ export const transpileFile = async ({
       file: cjsOutputPath,
       format: "cjs",
       sourcemap: false,
+      interop(id) {
+        // Asset loaders may return the path directly or as a default export.
+        // Rollup can pass either the resolved ID or the rendered relative path.
+        if (
+          id &&
+          STATIC_ASSET_EXTENSIONS.has(path.extname(id).toLowerCase()) &&
+          (path.isAbsolute(id) || id.startsWith("./") || id.startsWith("../"))
+        ) {
+          return "compat"
+        }
+        return "default"
+      },
     })
 
     console.log(
