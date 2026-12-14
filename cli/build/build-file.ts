@@ -83,7 +83,7 @@ export const buildFile = async (
       !platformConfigWithCliDefaults.drcChecksDisabled &&
       !platformConfigWithCliDefaults.netlistDrcChecksDisabled
     ) {
-      circuitJson = refreshFirmwareCompatibility(circuitJson)
+      circuitJson = await refreshFirmwareCompatibility(circuitJson)
     }
     fs.mkdirSync(path.dirname(output), { recursive: true })
     archiveCircuitJsonBuild({ projectDir, outputPath: output })

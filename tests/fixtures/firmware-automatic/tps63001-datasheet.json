@@ -1,0 +1,136 @@
+{
+  "datasheet": {
+    "chip_name": "TPS63001DRCR",
+    "manufacturer_part_number": "TPS63001DRCR",
+    "datasheet_pdf_urls": ["https://www.ti.com/lit/ds/symlink/tps63001.pdf"],
+    "ai_description": "Texas Instruments fixed 3.3 V synchronous buck-boost converter in a 10-pin VSON. The power stage and control supply operate from 1.8 V to 5.5 V, with a minimum start-up input of 1.9 V. Connect FB directly to the output on this fixed-voltage version.",
+    "pin_attributes": {
+      "pin1": {
+        "isOutput": true,
+        "providesPower": true,
+        "shouldHaveDecouplingCapacitor": true,
+        "providesVoltage": 3.3,
+        "requiresDecouplingCapacitor": true,
+        "decouplingGroundPin": "pin3",
+        "recommendedDecouplingCapacitorCapacitance": "15uF"
+      },
+      "pin2": {
+        "isBidirectional": true
+      },
+      "pin3": {
+        "isPassive": true,
+        "requiresGround": true,
+        "mustBeConnected": true
+      },
+      "pin4": {
+        "isBidirectional": true
+      },
+      "pin5": {
+        "isInput": true,
+        "requiresPower": true,
+        "mustBeConnected": true,
+        "shouldHaveDecouplingCapacitor": true,
+        "requiresDecouplingCapacitor": true,
+        "decouplingGroundPin": "pin3",
+        "recommendedDecouplingCapacitorCapacitance": "4.7uF"
+      },
+      "pin6": {
+        "isInput": true
+      },
+      "pin7": {
+        "isInput": true
+      },
+      "pin8": {
+        "isInput": true,
+        "requiresPower": true,
+        "mustBeConnected": true,
+        "shouldHaveDecouplingCapacitor": true
+      },
+      "pin9": {
+        "isPassive": true,
+        "requiresGround": true,
+        "mustBeConnected": true
+      },
+      "pin10": {
+        "isInput": true,
+        "mustBeConnected": true
+      },
+      "pin11": {
+        "isPassive": true,
+        "requiresGround": true,
+        "mustBeConnected": true
+      }
+    },
+    "internally_connected_pins": [["3", "11"]],
+    "footprinter_string": "kicad:Package_SON/Texas_DRC0010J",
+    "pin_information": [
+      {
+        "pin_number": "1",
+        "name": ["VOUT"],
+        "description": "Regulated 3.3 V output. Connect the output capacitors to power ground and route the FB input to VOUT.",
+        "capabilities": ["Power output"]
+      },
+      {
+        "pin_number": "2",
+        "name": ["L2"],
+        "description": "Switching node on the output side of the converter. Connect the power inductor between L2 and L1.",
+        "capabilities": ["Inductor switching node"]
+      },
+      {
+        "pin_number": "3",
+        "name": ["PGND"],
+        "description": "Power-stage ground return. Connect to the input and output capacitor returns and the exposed pad.",
+        "capabilities": ["Power ground"]
+      },
+      {
+        "pin_number": "4",
+        "name": ["L1"],
+        "description": "Switching node on the input side of the converter. Connect the other end of the L2 inductor here.",
+        "capabilities": ["Inductor switching node"]
+      },
+      {
+        "pin_number": "5",
+        "name": ["VIN"],
+        "description": "Power-stage supply. Bypass to PGND close to the converter.",
+        "capabilities": ["Power input"]
+      },
+      {
+        "pin_number": "6",
+        "name": ["EN"],
+        "description": "Drive high to run the converter or low to shut it down.",
+        "capabilities": ["Enable input"]
+      },
+      {
+        "pin_number": "7",
+        "name": ["PS/SYNC"],
+        "description": "Drive low for power-save operation or high to disable power-save. An external clock can synchronize the converter.",
+        "capabilities": ["Power-save selection", "Clock synchronization"]
+      },
+      {
+        "pin_number": "8",
+        "name": ["VINA"],
+        "description": "Control-stage supply input. Feed from the input supply and bypass locally to the control ground.",
+        "capabilities": ["Control power input"]
+      },
+      {
+        "pin_number": "9",
+        "name": ["GND"],
+        "description": "Control and logic ground. Join its return to power ground close to the IC as shown in the layout guidelines.",
+        "capabilities": ["Control ground"]
+      },
+      {
+        "pin_number": "10",
+        "name": ["FB"],
+        "description": "Output sense for the fixed 3.3 V part. Make a direct external connection to VOUT.",
+        "capabilities": ["Voltage sense"]
+      },
+      {
+        "pin_number": "11",
+        "name": ["EP", "thermalpad"],
+        "description": "Exposed thermal pad internally connected to PGND. Solder it to the ground copper.",
+        "capabilities": ["Thermal pad", "Power ground"]
+      }
+    ],
+    "datasheet_id": "00000000-0000-4000-8000-000000000001"
+  }
+}

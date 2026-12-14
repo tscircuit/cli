@@ -1,10 +1,26 @@
 # Firmware hardware compatibility checks
 
-`tsci check firmware [file]` validates declared requirements against electrical source connections without PCB routing. It accepts TSX or Circuit JSON and exits 1 for incompatible hardware or when no firmware requirements have been declared. An empty declaration is not a verified design.
+Ordinary `tsci check`, `tsci check netlist`, builds and Gerber exports refresh chip requirements from the existing datasheet API using the manufacturer part number and physical pin identities. Missing required support hardware is an error. Gerber export refuses unresolved firmware compatibility errors; diagnostic JSON and drawing exports remain available.
 
-The same rules run in normal netlist checks and builds. Gerber export refuses unresolved firmware compatibility errors. JSON and drawing exports remain available for diagnosis.
+Chip facts belong in the shared datasheet record. Project choices remain in the board's existing `pinAttributes`. There is no separate firmware plan to maintain. The parts-engine loader imports capabilities and required hardware without selecting an active peripheral, GPIO drive mode or `firmwareControlMode` from a reusable datasheet.
 
-Declare the requirements of the selected firmware/peripheral mode in chip `pinAttributes`, or distribute these facts with an imported component:
+For example, the curated TPS63001DRCR record requires populated input and output capacitors returning to PGND. A board with the correct manufacturer part number and pin mappings needs no manual `requiresDecouplingCapacitor` flags. Leaving out the output capacitor produces `U1.VOUT requires a populated capacitor`; adding the connected capacitor clears that error. Recommended nominal values are recommendations, not invented hard limits. The initial data change covers TPS63001DRCR and TPS63020DSJR.
+
+The CLI also reuses `circuit-json-to-sysconfig` to validate existing pin selections on the supported request-free TI target, **CC2340R52E0RGER**. Missing GPIO direction, incompatible peripheral selections and other errors from that converter become normal CLI errors. Fix the board's existing pin attributes to resolve them. AM2434's explicit-request conversion path is not automatically activated. The preflight does not execute TI's native tool or compile arbitrary firmware.
+
+`tsci check firmware [file]` runs these checks without PCB routing. It accepts TSX or Circuit JSON and exits 1 for incompatible hardware, incomplete supported TI configurations, or when neither requirements nor a supported target are available. It reports the number of recognized TI configurations checked.
+
+## Metadata and coverage
+
+The CLI uses the existing registry configuration and `TSCIRCUIT_DATASHEET_API_BASE_URL` override, including standalone asset routing. Lookups are deduplicated and bounded to eight concurrent part numbers, with the existing parts-engine deadline. Each command refreshes requirements and removes stale firmware diagnostics before checking the current circuit.
+
+An unknown part (API 404) retains legacy behavior. That does not verify its firmware compatibility. A service error, malformed response, wrong part identity, or missing/ambiguous required physical pins produces an actionable unverified error. A project cannot clear required support hardware or weaken published capacitance bounds by overriding pin attributes. Components marked `doNotPlace` do not satisfy capacitor requirements.
+
+These checks cover the supplied component facts and supported pin configurations. They do not discover undocumented requirements, parse arbitrary firmware, validate physical layout, or prove complete power-up, wake or timing behavior. Generic rule coverage expands through reviewed datasheet records; target-specific pin validation expands through the existing converter.
+
+## Explicit mode-dependent requirements
+
+A component or a project can also declare requirements for its selected firmware mode:
 
 ```tsx
 <chip name="U1" pinLabels={{ pin1: "VREF", pin2: "VSS" }}
@@ -19,25 +35,25 @@ Declare the requirements of the selected firmware/peripheral mode in chip `pinAt
   }} />
 ```
 
-This is an electrical subset, not a package pinout. The MSPM0G3507 datasheet §7.15 requires a VREF capacitor when its internal reference is used. These are mode-dependent requirements; do not apply them to every ADC or enable every peripheral by default.
+This is an electrical subset, not a package pinout. The MSPM0G3507 datasheet §7.15 requires a VREF capacitor when its internal reference is used. Do not apply mode-dependent facts to every chip or enable every peripheral by default.
 
-A software-controllable enable pin can declare `isSoftwareControl: true`. It must then choose `firmwareControlMode`:
+A software-controllable pin can declare `isSoftwareControl: true`. It must then choose `firmwareControlMode`:
 
-- `firmware_controlled`: connected to another component's output-capable GPIO, with no direct supply/ground tie.
-- `firmware_shutdown`: the same connection, but intentionally permits switching off the controller supply. It makes no claim that firmware can restart the board; an external restart is needed.
-- `fixed_high` or `fixed_low`: an intentional direct supply/ground tie. These describe electrical levels, not device polarity.
+- `firmware_controlled`: another component's output-capable GPIO, without a direct supply/ground tie.
+- `firmware_shutdown`: the same connection, intentionally allowing the controller's supply to turn off. External restart is needed.
+- `fixed_high` or `fixed_low`: an intentional direct supply/ground tie. These describe levels, not device polarity.
 - `external`: an external controller/connector connection, without a direct supply/ground tie.
 
-`controlledPowerPins` lists local supply pin names or physical numbers, each marked `providesPower`. The checks use them to detect a controller disabling its own supply. A TPS63031 EN entry might be `{ isSoftwareControl: true, firmwareControlMode: "firmware_controlled", controlledPowerPins: ["VOUT"] }`. Its controller pin must explicitly declare `isGpio` and `isOutput` or `isBidirectional`.
+`controlledPowerPins` lists local supply pin names or physical numbers, each marked `providesPower`. This detects a controller disabling its own supply. Its controller pin must explicitly declare `isGpio` and `isOutput` or `isBidirectional`.
 
-A required capacitor must actually span the reference and its declared return. Local ground pins are used when `decouplingGroundPin` is omitted. Positive nominal capacitances in parallel are summed; min/max bounds use farads for numbers and SI units for strings. Components marked `doNotPlace` cannot satisfy a requirement.
+A required capacitor must span the reference and its declared return. Local ground pins are used when `decouplingGroundPin` is omitted. Positive nominal capacitances in parallel are summed; min/max bounds use farads for numbers and SI units for strings.
 
-Requirements are optional for legacy circuits. No control mode, capacitor, or electrical limit is silently selected. These checks validate the supplied declarations; they do not parse arbitrary firmware code, infer undocumented chip behavior, validate timing, or prove that a power-up/wake circuit works. Missing requirements are reported as unverified by the focused command. Source-only checks cannot validate physical routing.
-
-References: [MSPM0G3507](https://www.ti.com/lit/ds/symlink/mspm0g3507.pdf), [TPS63031](https://www.ti.com/lit/ds/symlink/tps63031.pdf).
+References: [MSPM0G3507](https://www.ti.com/lit/ds/symlink/mspm0g3507.pdf), [TPS63001](https://www.ti.com/lit/ds/symlink/tps63001.pdf), [TPS63020](https://www.ti.com/lit/ds/symlink/tps63020.pdf).
 
 ## Testing the pinned PR pipeline
 
-This branch installs the public library preview and its shared schema, props, checks, and Core packages at full commit SHAs. Temporary root overrides match the library owner's exact pins so a package manager cannot substitute a registry package with the same version number. These become normal published versions after the upstream changes release.
+This branch installs the public library preview and its shared schema, props, checks and Core packages at full commit SHAs. Root overrides match the library owner's pins so a package manager cannot substitute a registry package with the same version number. The CLI bundles the pinned parts-engine and SysConfig converter previews. Replace preview URLs with published versions after the upstream changes release; existing merge guards remain enabled.
 
-Run `bun install --frozen-lockfile`, `bun run build`, then `bun scripts/test-packed-firmware-consumer.ts`. The smoke test packs the CLI, installs it into a fresh project with the same immutable pins, and verifies a missing capacitor fails checks, builds, and Gerber export. It then adds the capacitor and verifies all three succeed. No local repository links are used.
+Run `bun install --frozen-lockfile`, `bun run build`, then `bun scripts/test-packed-firmware-consumer.ts`. The smoke test installs the packed CLI into a fresh project, serves reviewed metadata, and checks TSX with no requirement flags. Check, build and Gerber export fail for a missing capacitor and pass after adding it. The API PR adds a separate integration job using its actual authenticated upsert/public read routes and an immutable CLI preview.
+
+The unedited published seveibar/pedometer v0.4.4 regression also fails ordinary checks for missing GPIO choices. The configured CC2340 fixture passes using existing pin attributes. Neither fixture is Alan's original board.

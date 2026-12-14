@@ -250,7 +250,7 @@ export const exportSnippet = async ({
 
   if (format === "gerbers") {
     try {
-      circuitJson = refreshFirmwareCompatibility(circuitJson)
+      circuitJson = await refreshFirmwareCompatibility(circuitJson)
       const firmwareErrors = circuitJson.filter(
         (elm) => elm.type === "source_firmware_compatibility_error",
       )

@@ -86,7 +86,9 @@
     "tempy": "^3.1.0",
     "tscircuit": "https://pkg.pr.new/tscircuit@18e2693594159a1335376809422648542f3d1378",
     "tsx": "^4.7.1",
-    "typed-ky": "^0.0.4"
+    "typed-ky": "^0.0.4",
+    "@tscircuit/parts-engine": "https://pkg.pr.new/@tscircuit/parts-engine@4087f8d0665012995f3cec6fe622bf0d6da85a10",
+    "circuit-json-to-sysconfig": "https://pkg.pr.new/tscircuit/circuit-json-to-sysconfig@41b35d7ac4b0b7ea960455aadce775c1aa5f441b"
   },
   "peerDependencies": {
     "tscircuit": "https://pkg.pr.new/tscircuit@18e2693594159a1335376809422648542f3d1378"

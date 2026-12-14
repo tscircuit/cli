@@ -1,3 +1,4 @@
+import { getPinConfigurationTargets } from "circuit-json-to-sysconfig"
 import type { Command } from "commander"
 import {
   analyzeCircuitJson,
@@ -26,7 +27,14 @@ export async function getCheckFirmwareResult(file?: string) {
         elm.min_decoupling_capacitance !== undefined ||
         elm.max_decoupling_capacitance !== undefined),
   )
-  if (!requirementPins.length)
+  const tiTargets = getPinConfigurationTargets(circuitJson)
+  if (
+    !requirementPins.length &&
+    !tiTargets.length &&
+    !circuitJson.some(
+      (element) => element.type === "source_firmware_compatibility_error",
+    )
+  )
     throw new Error(
       "No firmware hardware requirements are declared. Compatibility is not verified. Declare software control modes and peripheral support requirements in pinAttributes or import them with the device metadata.",
     )
@@ -35,7 +43,7 @@ export async function getCheckFirmwareResult(file?: string) {
     (issue) => issue.type === "source_firmware_compatibility_error",
   )
   return {
-    output: `${formatCircuitJsonDiagnostics({ errors, warnings: [] })}\nFirmware requirement pins checked: ${requirementPins.length}`,
+    output: `${formatCircuitJsonDiagnostics({ errors, warnings: [] })}\nFirmware requirement pins checked: ${requirementPins.length}\nTI pin configurations checked: ${tiTargets.length}`,
     hasErrors: errors.length > 0,
   }
 }
@@ -45,7 +53,7 @@ export function registerCheckFirmware(program: Command) {
     .find((command) => command.name() === "check")!
     .command("firmware")
     .description(
-      "Check declared firmware requirements against hardware connections",
+      "Check component requirements and supported TI pin configurations",
     )
     .argument("[file]", "Path to the entry file or Circuit JSON")
     .action(async (file?: string) => {
