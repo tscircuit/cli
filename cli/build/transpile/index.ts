@@ -188,7 +188,8 @@ export const transpileFile = async ({
     const esmOutputPath = path.join(outputDir, "index.js")
 
     await esmBundle.write({
-      file: esmOutputPath,
+      dir: outputDir,
+      entryFileNames: "index.js",
       format: "es",
       sourcemap: false,
     })
@@ -211,7 +212,9 @@ export const transpileFile = async ({
     console.log("Writing CJS bundle to:", cjsOutputPath)
 
     await cjsBundle.write({
-      file: cjsOutputPath,
+      dir: outputDir,
+      entryFileNames: "index.cjs",
+      chunkFileNames: "[name]-[hash].cjs",
       format: "cjs",
       sourcemap: false,
     })
