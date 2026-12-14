@@ -46,7 +46,11 @@ test("PCB settings are explicit and pipeline errors retain structured codes", as
   const cmd = "tsci simulate board.json --output out"
   const missing = await runCommand(cmd)
   expect(missing.exitCode).toBe(1)
-  expect(missing.stderr).toContain("--pcb-settings")
+  const issue = JSON.parse(missing.stderr.trim().split("\n").at(-1)!)
+  expect(issue.code).toBe("stackup")
+  expect(issue.hint).toContain("<board pcbStackupMaterials={{")
+  expect(issue.hint).toContain("laminateLossTangent")
+  expect(issue.hint).not.toContain("copperConductivitySm")
   await writeFile(
     join(tmpDir, "settings.json"),
     JSON.stringify({
@@ -55,7 +59,7 @@ test("PCB settings are explicit and pipeline errors retain structured codes", as
       materials: {},
     }),
   )
-  const invalid = await runCommand(cmd + " --pcb-settings settings.json")
+  const invalid = await runCommand(`${cmd} --pcb-settings settings.json`)
   expect(invalid.exitCode).toBe(1)
   expect(JSON.parse(invalid.stderr.trim().split("\n").at(-1)!)).toMatchObject({
     code: "stackup",
