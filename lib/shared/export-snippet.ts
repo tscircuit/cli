@@ -1,3 +1,4 @@
+import { refreshFirmwareCompatibility } from "./refresh-firmware-compatibility"
 import { renderDrawingPages, selectDrawingPages } from "./render-drawing-pages"
 import { convertSvgToPngBuffer } from "./convert-svg-to-png"
 import { convertCircuitJsonToPcbSvg } from "lib/shared/render-pcb-svg"
@@ -247,6 +248,25 @@ export const exportSnippet = async ({
     }
   }
 
+  if (format === "gerbers") {
+    try {
+      circuitJson = refreshFirmwareCompatibility(circuitJson)
+      const firmwareErrors = circuitJson.filter(
+        (elm) => elm.type === "source_firmware_compatibility_error",
+      )
+      if (firmwareErrors.length) {
+        for (const error of firmwareErrors) onError(error.message)
+        onError(
+          "Gerber export blocked by firmware hardware compatibility errors. Run tsci check firmware and resolve the requirements before fabrication.",
+        )
+        return onExit(1)
+      }
+    } catch (error) {
+      onError(error instanceof Error ? error.message : String(error))
+      return onExit(1)
+    }
+  }
+
   let outputContent: string | Buffer
 
   switch (format) {
@@ -391,9 +411,12 @@ export const exportSnippet = async ({
         return onExit(1)
       }
 
-      const converter = new CircuitJsonToAltiumConverter(circuitJson, {
-        projectName: outputBaseName,
-      })
+      const converter = new CircuitJsonToAltiumConverter(
+        circuitJson.map((elm) => ({ ...elm })),
+        {
+          projectName: outputBaseName,
+        },
+      )
       converter.runUntilFinished()
       if (outputExtension === ".pcbdoc") {
         outputContent = Buffer.from(converter.getOutput().pcb.content)

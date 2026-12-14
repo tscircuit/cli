@@ -1,3 +1,4 @@
+import { refreshFirmwareCompatibility } from "lib/shared/refresh-firmware-compatibility"
 import fs from "node:fs"
 import path from "node:path"
 import type { PlatformConfig } from "@tscircuit/props"
@@ -55,7 +56,9 @@ export const buildFile = async (
 
     if (isPrebuiltCircuitJson) {
       const parsed = JSON.parse(fs.readFileSync(input, "utf-8"))
-      circuitJson = Array.isArray(parsed) ? parsed : []
+      if (!Array.isArray(parsed))
+        throw new Error("Circuit JSON must be an array of circuit elements")
+      circuitJson = parsed
     }
 
     // Get complete platform config with kicad_mod support
@@ -76,6 +79,12 @@ export const buildFile = async (
       circuitJson = result.circuitJson
     }
 
+    if (
+      !platformConfigWithCliDefaults.drcChecksDisabled &&
+      !platformConfigWithCliDefaults.netlistDrcChecksDisabled
+    ) {
+      circuitJson = refreshFirmwareCompatibility(circuitJson)
+    }
     fs.mkdirSync(path.dirname(output), { recursive: true })
     archiveCircuitJsonBuild({ projectDir, outputPath: output })
     fs.writeFileSync(output, JSON.stringify(circuitJson, null, 2))

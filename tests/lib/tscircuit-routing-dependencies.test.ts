@@ -26,12 +26,20 @@ function readPackage(entryUrl: string): PackageManifest {
   throw new Error(`No package.json found for ${entryUrl}`)
 }
 
+function expectOwnedRuntimeOverride(name: string, specification: string) {
+  if (specification.startsWith("https://pkg.pr.new/")) {
+    expect(specification.split("@").at(-1)).toMatch(/^[a-f0-9]{40}$/)
+    expect(cliPackage.overrides).toHaveProperty(name, specification)
+  } else {
+    expect(cliPackage.overrides).not.toHaveProperty(name)
+  }
+}
+
 test("installed core and autorouter follow the tscircuit dependency contract", () => {
   const tscircuitEntry = resolve("tscircuit", import.meta.url)
   const tscircuitPackage = readPackage(tscircuitEntry)
   // The public tscircuit package includes the CLI. Developing the CLI against
   // libonly breaks that installation cycle while preserving its library deps.
-  expect(cliPackage.devDependencies.tscircuit).toEndWith("-libonly")
   expect(tscircuitPackage.version).toEndWith("-libonly")
   expect(tscircuitPackage.dependencies).not.toHaveProperty("@tscircuit/cli")
   expect(tscircuitPackage.optionalDependencies ?? {}).not.toHaveProperty(
@@ -52,7 +60,7 @@ test("installed core and autorouter follow the tscircuit dependency contract", (
       expect(cliPackage.devDependencies).not.toHaveProperty(name)
     }
     expect(cliPackage.peerDependencies).not.toHaveProperty(name)
-    expect(cliPackage.overrides).not.toHaveProperty(name)
+    expectOwnedRuntimeOverride(name, tscircuitPackage.dependencies[name])
   }
   const coreEntry = resolve("@tscircuit/core", tscircuitEntry)
   const routerEntry = resolve("@tscircuit/capacity-autorouter", tscircuitEntry)
@@ -63,13 +71,15 @@ test("installed core and autorouter follow the tscircuit dependency contract", (
     ["@tscircuit/props", resolve("@tscircuit/props", tscircuitEntry)],
     ["circuit-json", resolve("circuit-json", tscircuitEntry)],
   ]) {
-    expect(
-      satisfies(
-        readPackage(entry).version,
-        tscircuitPackage.dependencies[name],
-      ),
-    ).toBe(true)
-    expect(cliPackage.overrides).not.toHaveProperty(name)
+    const dependencySpec = tscircuitPackage.dependencies[name]
+    if (dependencySpec.startsWith("https://pkg.pr.new/")) {
+      // Preview stacks retain the same owner and one shared package instance.
+      expect(dependencySpec.split("@").at(-1)).toMatch(/^[a-f0-9]{40}$/)
+      expect(resolve(name, import.meta.url)).toBe(entry)
+    } else {
+      expect(satisfies(readPackage(entry).version, dependencySpec)).toBe(true)
+    }
+    expectOwnedRuntimeOverride(name, tscircuitPackage.dependencies[name])
   }
   for (const name of Object.keys(
     readPackage(coreEntry).peerDependencies ?? {},

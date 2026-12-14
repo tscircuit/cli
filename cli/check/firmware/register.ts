@@ -1,0 +1,61 @@
+import type { Command } from "commander"
+import {
+  analyzeCircuitJson,
+  formatCircuitJsonDiagnostics,
+} from "lib/shared/circuit-json-diagnostics"
+import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
+
+export async function getCheckFirmwareResult(file?: string) {
+  const circuitJson = await getCircuitJsonForCheck({
+    filePath: await resolveCheckInputFilePath(file),
+    allowPrebuiltCircuitJson: true,
+    platformConfig: {
+      pcbDisabled: true,
+      schematicDisabled: true,
+      routingDisabled: true,
+      placementDrcChecksDisabled: true,
+    },
+  })
+  const requirementPins = circuitJson.filter(
+    (elm) =>
+      elm.type === "source_port" &&
+      (elm.is_software_control ||
+        elm.firmware_control_mode !== undefined ||
+        elm.controlled_power_pins?.length ||
+        elm.requires_decoupling_capacitor ||
+        elm.min_decoupling_capacitance !== undefined ||
+        elm.max_decoupling_capacitance !== undefined),
+  )
+  if (!requirementPins.length)
+    throw new Error(
+      "No firmware hardware requirements are declared. Compatibility is not verified. Declare software control modes and peripheral support requirements in pinAttributes or import them with the device metadata.",
+    )
+  const diagnostics = analyzeCircuitJson(circuitJson)
+  const errors = diagnostics.errors.filter(
+    (issue) => issue.type === "source_firmware_compatibility_error",
+  )
+  return {
+    output: `${formatCircuitJsonDiagnostics({ errors, warnings: [] })}\nFirmware requirement pins checked: ${requirementPins.length}`,
+    hasErrors: errors.length > 0,
+  }
+}
+
+export function registerCheckFirmware(program: Command) {
+  program.commands
+    .find((command) => command.name() === "check")!
+    .command("firmware")
+    .description(
+      "Check declared firmware requirements against hardware connections",
+    )
+    .argument("[file]", "Path to the entry file or Circuit JSON")
+    .action(async (file?: string) => {
+      try {
+        const { output, hasErrors } = await getCheckFirmwareResult(file)
+        console.log(output)
+        if (hasErrors) process.exitCode = 1
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error))
+        process.exitCode = 1
+      }
+    })
+}
