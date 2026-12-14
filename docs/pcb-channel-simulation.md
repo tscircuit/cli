@@ -30,7 +30,7 @@ separate values for Standard and Economy. These are planar calculator
 assumptions. Two-layer and S1000-2M stacks do not inherit them.
 
 Laminate and soldermask layers can supply measured values in
-`dielectric_properties` (circuit-json#1106).
+`dielectric_characteristics` (circuit-json#1106).
 This follows the [ODB++ stackup](https://odbplusplus.com/wp-content/uploads/sites/2/2021/02/odb_spec_user.pdf#page=342)
 grouping of frequency, dielectric constant and loss tangent under
 `Dielectric/Properties/Property`. Circuit JSON uses hertz for every row.
@@ -38,7 +38,7 @@ A synthetic example for one layer follows.
 
 ```json
 {
-  "dielectric_properties": [
+  "dielectric_characteristics": [
     { "frequency_hz": 100000000, "relative_permittivity": 4.3, "loss_tangent": 0.01 },
     { "frequency_hz": 1000000000, "relative_permittivity": 4.1, "loss_tangent": 0.02 }
   ]

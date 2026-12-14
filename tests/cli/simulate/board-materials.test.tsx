@@ -20,7 +20,7 @@ test("board stackup supplies materials without a settings file and keeps explici
     layer_type: "soldermask" as const,
     thickness: 0.01524,
     relative_permittivity: 3.8,
-    dielectric_properties: [{ frequency_hz: 1e9, loss_tangent: 0 }],
+    dielectric_characteristics: [{ frequency_hz: 1e9, loss_tangent: 0 }],
   }
   const circuitJson = records.map((record) => {
     if (record.type !== "pcb_stackup") return record
@@ -126,7 +126,7 @@ test("select a common frequency without averaging or mutating the board", async 
       ...record,
       layers: record.layers.map((layer) =>
         layer.layer_type === "dielectric"
-          ? { ...layer, dielectric_properties: rows }
+          ? { ...layer, dielectric_characteristics: rows }
           : layer,
       ),
     }
