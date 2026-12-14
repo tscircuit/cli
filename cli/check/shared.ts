@@ -1,4 +1,3 @@
-import { refreshFirmwareCompatibility } from "lib/shared/refresh-firmware-compatibility"
 import fs from "node:fs"
 import path from "node:path"
 import type { PlatformConfig } from "@tscircuit/props"
@@ -41,7 +40,7 @@ export const getCircuitJsonForCheck = async ({
     const parsedJson = JSON.parse(fs.readFileSync(filePath, "utf-8"))
     if (!Array.isArray(parsedJson))
       throw new Error("Circuit JSON must be an array of circuit elements")
-    return refreshFirmwareCompatibility(parsedJson)
+    return parsedJson
   }
 
   const platformConfigWithCliDefaults = getPlatformConfigWithCliDefaults(
@@ -57,5 +56,5 @@ export const getCircuitJsonForCheck = async ({
     autorouterDiagnostics,
   })
 
-  return refreshFirmwareCompatibility(circuitJson as AnyCircuitElement[])
+  return circuitJson as AnyCircuitElement[]
 }

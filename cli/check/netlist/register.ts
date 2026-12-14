@@ -1,3 +1,4 @@
+import { refreshFirmwareCompatibility } from "lib/shared/refresh-firmware-compatibility"
 import { convertCircuitJsonToReadableNetlist } from "circuit-json-to-readable-netlist"
 import { categorizeErrorOrWarning } from "@tscircuit/circuit-json-util"
 import type { Command } from "commander"
@@ -8,15 +9,17 @@ import {
 import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
 
 export const getCheckNetlistResult = async (file?: string) => {
-  const circuitJson = await getCircuitJsonForCheck({
-    filePath: await resolveCheckInputFilePath(file),
-    allowPrebuiltCircuitJson: true,
-    platformConfig: {
-      pcbDisabled: true,
-      routingDisabled: true,
-      placementDrcChecksDisabled: true,
-    },
-  })
+  const circuitJson = await refreshFirmwareCompatibility(
+    await getCircuitJsonForCheck({
+      filePath: await resolveCheckInputFilePath(file),
+      allowPrebuiltCircuitJson: true,
+      platformConfig: {
+        pcbDisabled: true,
+        routingDisabled: true,
+        placementDrcChecksDisabled: true,
+      },
+    }),
+  )
   const diagnostics = analyzeCircuitJson(circuitJson)
   const errors = diagnostics.errors.filter(
     (issue) => categorizeErrorOrWarning(issue) === "netlist",

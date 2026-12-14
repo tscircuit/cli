@@ -1,4 +1,4 @@
-import type { AnyCircuitElement } from "circuit-json"
+import { refreshFirmwareCompatibility } from "lib/shared/refresh-firmware-compatibility"
 import type { Command } from "commander"
 import {
   analyzeCircuitJson,
@@ -8,11 +8,13 @@ import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "./shared"
 
 export const getCheckResult = async (file?: string) => {
   const resolvedInputFilePath = await resolveCheckInputFilePath(file)
-  const circuitJson = (await getCircuitJsonForCheck({
-    filePath: resolvedInputFilePath,
-    platformConfig: {},
-    allowPrebuiltCircuitJson: true,
-  })) as AnyCircuitElement[]
+  const circuitJson = await refreshFirmwareCompatibility(
+    await getCircuitJsonForCheck({
+      filePath: resolvedInputFilePath,
+      platformConfig: {},
+      allowPrebuiltCircuitJson: true,
+    }),
+  )
 
   const diagnostics = analyzeCircuitJson(circuitJson)
   return {

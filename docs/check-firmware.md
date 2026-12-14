@@ -12,9 +12,9 @@ The CLI also reuses `circuit-json-to-sysconfig` to validate existing pin selecti
 
 ## Metadata and coverage
 
-The CLI uses the existing registry configuration and `TSCIRCUIT_DATASHEET_API_BASE_URL` override, including standalone asset routing. Lookups are deduplicated and bounded to eight concurrent part numbers, with the existing parts-engine deadline. Each command refreshes requirements and removes stale firmware diagnostics before checking the current circuit.
+The CLI uses the existing registry configuration and `TSCIRCUIT_DATASHEET_API_BASE_URL` override, including standalone asset routing. Lookups are deduplicated and bounded to eight concurrent part numbers, with the existing parts-engine deadline. Electrical check, build and Gerber export commands refresh requirements and remove stale firmware diagnostics before checking the current circuit. Geometry-only checks on prebuilt JSON do not fetch datasheet metadata.
 
-An unknown part (API 404) retains legacy behavior. That does not verify its firmware compatibility. A service error, malformed response, wrong part identity, or missing/ambiguous required physical pins produces an actionable unverified error. A project cannot clear required support hardware or weaken published capacitance bounds by overriding pin attributes. Components marked `doNotPlace` do not satisfy capacitor requirements.
+An unknown part (API 404) retains legacy behavior. That does not verify its firmware compatibility. A service error, malformed response, wrong part identity, or missing/ambiguous required physical pins produces an actionable unverified error. A project cannot clear required support hardware or weaken published capacitance bounds by overriding pin attributes. Physical mappings must also resolve the referenced return and controlled supply pins; renamed signals retain their physical references. Components marked `doNotPlace`, including legacy PCB-only population flags, do not satisfy capacitor requirements. Their internal electrical links cannot complete a capacitor return. Inactive requirements are excluded from the focused command's coverage count.
 
 These checks cover the supplied component facts and supported pin configurations. They do not discover undocumented requirements, parse arbitrary firmware, validate physical layout, or prove complete power-up, wake or timing behavior. Generic rule coverage expands through reviewed datasheet records; target-specific pin validation expands through the existing converter.
 
@@ -44,9 +44,9 @@ A software-controllable pin can declare `isSoftwareControl: true`. It must then 
 - `fixed_high` or `fixed_low`: an intentional direct supply/ground tie. These describe levels, not device polarity.
 - `external`: an external controller/connector connection, without a direct supply/ground tie.
 
-`controlledPowerPins` lists local supply pin names or physical numbers, each marked `providesPower`. This detects a controller disabling its own supply. Its controller pin must explicitly declare `isGpio` and `isOutput` or `isBidirectional`.
+`controlledPowerPins` lists local supply pin names or physical numbers, each marked `providesPower`. This detects a controller disabling its own supply. Its controller pin must explicitly declare `isGpio` and `isOutput` or `isBidirectional`. A GPIO explicitly configured only as an input cannot drive the control pin.
 
-A required capacitor must span the reference and its declared return. Local ground pins are used when `decouplingGroundPin` is omitted. Positive nominal capacitances in parallel are summed; min/max bounds use farads for numbers and SI units for strings.
+A required capacitor must span the reference and its declared return. Local ground pins are used when `decouplingGroundPin` is omitted. Positive nominal capacitances in parallel are summed; min/max bounds use farads for numbers and complete scalar capacitances for strings, including scientific notation and micro units. Other units, ranges and prose are rejected.
 
 References: [MSPM0G3507](https://www.ti.com/lit/ds/symlink/mspm0g3507.pdf), [TPS63001](https://www.ti.com/lit/ds/symlink/tps63001.pdf), [TPS63020](https://www.ti.com/lit/ds/symlink/tps63020.pdf).
 

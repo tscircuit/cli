@@ -1,4 +1,9 @@
 import {
+  findSourcePortByPinReference,
+  getReadableCircuitName,
+} from "@tscircuit/circuit-json-util"
+import { getReadableDatasheetPinName } from "./get-readable-datasheet-pin-name"
+import {
   createDatasheetInformationLoader,
   reconcileDatasheetCircuitJson,
 } from "@tscircuit/parts-engine"
@@ -11,6 +16,11 @@ import { getRegistryApiUrl } from "lib/cli-config"
 import { getPartsEngineBaseUrl } from "./parts-engine-base-urls"
 import { getPlatformFetch } from "./get-platform-fetch"
 
+type ManufacturerPartNumber = string
+interface DatasheetChip extends SourceSimpleChip {
+  manufacturer_part_number: ManufacturerPartNumber
+}
+
 /** Refresh chip facts for legacy TSX, cached builds and prebuilt JSON, using the existing parts-engine boundary.
  * Exact MPN/pin reconciliation preserves geometry and project choices. Requirements cannot be weakened.
  */
@@ -18,7 +28,7 @@ export async function enrichCircuitDatasheetRequirements(
   circuitJson: AnyCircuitElement[],
 ): Promise<AnyCircuitElement[]> {
   const chips = circuitJson.filter(
-    (chip): chip is SourceSimpleChip =>
+    (chip): chip is DatasheetChip =>
       chip.type === "source_component" &&
       chip.ftype === "simple_chip" &&
       !chip.do_not_place &&
@@ -31,13 +41,20 @@ export async function enrichCircuitDatasheetRequirements(
     ),
     platformFetch: getPlatformFetch(),
   })
-  const partNumbers = [
-    ...new Set(
-      chips.flatMap((chip) =>
-        chip.manufacturer_part_number ? [chip.manufacturer_part_number] : [],
-      ),
-    ),
-  ]
+  const chipsByManufacturerPartNumber = new Map<
+    ManufacturerPartNumber,
+    DatasheetChip[]
+  >()
+  for (const chip of chips) {
+    const matchingChips =
+      chipsByManufacturerPartNumber.get(chip.manufacturer_part_number) ?? []
+    matchingChips.push(chip)
+    chipsByManufacturerPartNumber.set(
+      chip.manufacturer_part_number,
+      matchingChips,
+    )
+  }
+  const partNumbers = [...chipsByManufacturerPartNumber.keys()]
   let enriched = circuitJson
   for (let offset = 0; offset < partNumbers.length; offset += 8) {
     const batch = partNumbers.slice(offset, offset + 8)
@@ -45,10 +62,19 @@ export async function enrichCircuitDatasheetRequirements(
       batch.map((manufacturerPartNumber) => load({ manufacturerPartNumber })),
     )
     for (const [position, response] of responses.entries()) {
-      for (const chip of chips.filter(
-        (chip) => chip.manufacturer_part_number === batch[position],
-      )) {
+      for (const chip of chipsByManufacturerPartNumber.get(batch[position]!) ??
+        []) {
         if (response.status === "fulfilled" && !response.value) continue
+        const chipName = getReadableCircuitName({
+          name: chip.name,
+          id: chip.source_component_id,
+          fallback: "unnamed chip",
+        })
+        const partNumber = getReadableCircuitName({
+          name: chip.manufacturer_part_number,
+          id: chip.source_component_id,
+          fallback: "unknown part",
+        })
         try {
           if (response.status === "rejected") throw response.reason
           const reconciliation = reconcileDatasheetCircuitJson({
@@ -60,19 +86,52 @@ export async function enrichCircuitDatasheetRequirements(
           const unmatched = new Set(
             reconciliation.unmatchedDatasheetSourcePortIds,
           )
-          const requiredPinsMissing = response.value!.circuitJson.flatMap(
-            (pin) =>
-              pin.type === "source_port" &&
-              unmatched.has(pin.source_port_id) &&
-              (pin.requires_decoupling_capacitor ||
-                pin.is_software_control ||
-                pin.min_decoupling_capacitance !== undefined ||
-                pin.max_decoupling_capacitance !== undefined)
-                ? [
-                    `${pin.port_hints?.find((hint) => hint !== pin.name && hint !== String(pin.pin_number)) ?? pin.name} (pin ${pin.pin_number})`,
-                  ]
-                : [],
+          const datasheetPorts = response.value!.circuitJson.filter(
+            (pin) => pin.type === "source_port",
           )
+          const requiredPins = datasheetPorts.filter(
+            (pin) =>
+              pin.requires_decoupling_capacitor ||
+              pin.is_software_control ||
+              pin.controlled_power_pins?.length ||
+              pin.min_decoupling_capacitance !== undefined ||
+              pin.max_decoupling_capacitance !== undefined,
+          )
+          const requiredPinIds = new Set(
+            requiredPins.map((pin) => pin.source_port_id),
+          )
+          const unresolvedReferences: string[] = []
+          for (const pin of requiredPins) {
+            for (const pinReference of [
+              ...(pin.decoupling_ground_pin ? [pin.decoupling_ground_pin] : []),
+              ...(pin.controlled_power_pins ?? []),
+            ]) {
+              const referencedPort = findSourcePortByPinReference(
+                datasheetPorts,
+                pinReference,
+              )
+              if (referencedPort)
+                requiredPinIds.add(referencedPort.source_port_id)
+              else
+                unresolvedReferences.push(
+                  getReadableCircuitName({
+                    name: pinReference,
+                    id: "",
+                    fallback: "unnamed pin",
+                  }),
+                )
+            }
+          }
+          const requiredPinsMissing = [
+            ...datasheetPorts
+              .filter(
+                (pin) =>
+                  requiredPinIds.has(pin.source_port_id) &&
+                  unmatched.has(pin.source_port_id),
+              )
+              .map(getReadableDatasheetPinName),
+            ...unresolvedReferences,
+          ]
           if (requiredPinsMissing.length) {
             enriched = [
               ...enriched,
@@ -81,7 +140,7 @@ export async function enrichCircuitDatasheetRequirements(
                 rule: "configuration_incomplete",
                 source_component_ids: [chip.source_component_id],
                 source_port_ids: [],
-                message: `${chip.name || "Unnamed chip"} (${chip.manufacturer_part_number}): required datasheet pins are missing or ambiguous: ${requiredPinsMissing.join(", ")}. Add or correct these physical pin mappings, then retry. Firmware hardware compatibility remains unverified.`,
+                message: `${chipName} (${partNumber}): required datasheet pins are missing or ambiguous: ${requiredPinsMissing.join(", ")}. Add or correct these physical pin mappings, then retry. Firmware hardware compatibility remains unverified.`,
               }),
             ]
             continue
@@ -95,7 +154,7 @@ export async function enrichCircuitDatasheetRequirements(
               rule: "configuration_incomplete",
               source_component_ids: [chip.source_component_id],
               source_port_ids: [],
-              message: `${chip.name || "Unnamed chip"} (${chip.manufacturer_part_number}): datasheet requirements could not be loaded or matched. Check the datasheet service and physical pin identities, then retry. Firmware hardware compatibility remains unverified.`,
+              message: `${chipName} (${partNumber}): datasheet requirements could not be loaded or matched. Check the datasheet service and physical pin identities, then retry. Firmware hardware compatibility remains unverified.`,
             }),
           ]
         }

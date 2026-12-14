@@ -1,0 +1,186 @@
+{
+  "datasheet": {
+    "chip_name": "TPS63020DSJR",
+    "manufacturer_part_number": "TPS63020DSJR",
+    "datasheet_pdf_urls": ["https://www.ti.com/lit/ds/symlink/tps63020.pdf"],
+    "ai_description": "High-current synchronous buck-boost converter with adjustable output, power-save/synchronization input and open-drain power-good indication. Exposed thermal pad is PGND; input and output duplicates remain separate physical terminals.",
+    "pin_attributes": {
+      "pin1": {
+        "requiresPower": true,
+        "mustBeConnected": true,
+        "shouldHaveDecouplingCapacitor": true
+      },
+      "pin2": {
+        "requiresGround": true,
+        "requiresVoltage": 0,
+        "mustBeConnected": true
+      },
+      "pin3": {
+        "isInput": true
+      },
+      "pin4": {
+        "isOutput": true,
+        "providesPower": true,
+        "shouldHaveDecouplingCapacitor": true,
+        "requiresDecouplingCapacitor": true,
+        "decouplingGroundPin": "PGND",
+        "recommendedDecouplingCapacitorCapacitance": "66uF"
+      },
+      "pin5": {
+        "isOutput": true,
+        "providesPower": true,
+        "shouldHaveDecouplingCapacitor": true
+      },
+      "pin6": {
+        "isInput": true,
+        "isOutput": true,
+        "isBidirectional": true
+      },
+      "pin7": {
+        "isInput": true,
+        "isOutput": true,
+        "isBidirectional": true
+      },
+      "pin8": {
+        "isInput": true,
+        "isOutput": true,
+        "isBidirectional": true
+      },
+      "pin9": {
+        "isInput": true,
+        "isOutput": true,
+        "isBidirectional": true
+      },
+      "pin10": {
+        "requiresPower": true,
+        "mustBeConnected": true,
+        "shouldHaveDecouplingCapacitor": true,
+        "requiresDecouplingCapacitor": true,
+        "decouplingGroundPin": "PGND",
+        "recommendedDecouplingCapacitorCapacitance": "10uF"
+      },
+      "pin11": {
+        "requiresPower": true,
+        "mustBeConnected": true,
+        "shouldHaveDecouplingCapacitor": true
+      },
+      "pin12": {
+        "isInput": true,
+        "mustBeConnected": true
+      },
+      "pin13": {
+        "isInput": true,
+        "mustBeConnected": true
+      },
+      "pin14": {
+        "isOutput": true,
+        "needsExternalPullup": true,
+        "canUseOpenDrain": true
+      },
+      "pinEP": {
+        "requiresGround": true,
+        "requiresVoltage": 0,
+        "mustBeConnected": true
+      }
+    },
+    "internally_connected_pins": [
+      ["4", "5"],
+      ["6", "7"],
+      ["8", "9"],
+      ["10", "11"]
+    ],
+    "datasheet_id": "00000000-0000-4000-8000-000000000020",
+    "pin_information": [
+      {
+        "pin_number": "1",
+        "name": ["VINA"],
+        "description": "Control-stage supply; bypass locally.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "2",
+        "name": ["GND"],
+        "description": "Control and logic ground.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "3",
+        "name": ["FB"],
+        "description": "Adjustable output-feedback divider input.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "4",
+        "name": ["VOUT"],
+        "description": "Regulated buck-boost power output.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "5",
+        "name": ["VOUT"],
+        "description": "Regulated buck-boost power output.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "6",
+        "name": ["L2"],
+        "description": "Inductor switching node, output side.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "7",
+        "name": ["L2"],
+        "description": "Inductor switching node, output side.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "8",
+        "name": ["L1"],
+        "description": "Inductor switching node, input side.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "9",
+        "name": ["L1"],
+        "description": "Inductor switching node, input side.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "10",
+        "name": ["VIN"],
+        "description": "Power-stage input supply.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "11",
+        "name": ["VIN"],
+        "description": "Power-stage input supply.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "12",
+        "name": ["EN"],
+        "description": "Enable input; must not float.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "13",
+        "name": ["PS/SYNC"],
+        "description": "Power-save mode/synchronization input; must not float.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "14",
+        "name": ["PG"],
+        "description": "Optional open-drain power-good output; pullup when used.",
+        "capabilities": []
+      },
+      {
+        "pin_number": "EP",
+        "name": ["PGND", "ThermalPad"],
+        "description": "Exposed thermal pad, internally PGND; solder to ground.",
+        "capabilities": []
+      }
+    ]
+  }
+}

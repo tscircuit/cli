@@ -1,3 +1,5 @@
+import { refreshFirmwareCompatibility } from "lib/shared/refresh-firmware-compatibility"
+import { getUnpopulatedSourceComponentIds } from "@tscircuit/circuit-json-util"
 import { getPinConfigurationTargets } from "circuit-json-to-sysconfig"
 import type { Command } from "commander"
 import {
@@ -7,19 +9,24 @@ import {
 import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
 
 export async function getCheckFirmwareResult(file?: string) {
-  const circuitJson = await getCircuitJsonForCheck({
-    filePath: await resolveCheckInputFilePath(file),
-    allowPrebuiltCircuitJson: true,
-    platformConfig: {
-      pcbDisabled: true,
-      schematicDisabled: true,
-      routingDisabled: true,
-      placementDrcChecksDisabled: true,
-    },
-  })
+  const circuitJson = await refreshFirmwareCompatibility(
+    await getCircuitJsonForCheck({
+      filePath: await resolveCheckInputFilePath(file),
+      allowPrebuiltCircuitJson: true,
+      platformConfig: {
+        pcbDisabled: true,
+        schematicDisabled: true,
+        routingDisabled: true,
+        placementDrcChecksDisabled: true,
+      },
+    }),
+  )
+  const unpopulatedSourceComponentIds =
+    getUnpopulatedSourceComponentIds(circuitJson)
   const requirementPins = circuitJson.filter(
     (elm) =>
       elm.type === "source_port" &&
+      !unpopulatedSourceComponentIds.has(elm.source_component_id ?? "") &&
       (elm.is_software_control ||
         elm.firmware_control_mode !== undefined ||
         elm.controlled_power_pins?.length ||
@@ -27,9 +34,7 @@ export async function getCheckFirmwareResult(file?: string) {
         elm.min_decoupling_capacitance !== undefined ||
         elm.max_decoupling_capacitance !== undefined),
   )
-  const tiTargets = getPinConfigurationTargets(circuitJson).filter(
-    (component) => !component.do_not_place,
-  )
+  const tiTargets = getPinConfigurationTargets(circuitJson)
   if (
     !requirementPins.length &&
     !tiTargets.length &&
@@ -38,7 +43,7 @@ export async function getCheckFirmwareResult(file?: string) {
     )
   )
     throw new Error(
-      "No firmware hardware requirements are declared. Compatibility is not verified. Declare software control modes and peripheral support requirements in pinAttributes or import them with the device metadata.",
+      "No active firmware hardware requirements or supported pin configurations were found. Compatibility is not verified. Load component metadata or declare mode-dependent requirements in pinAttributes.",
     )
   const diagnostics = analyzeCircuitJson(circuitJson)
   const errors = diagnostics.errors.filter(
