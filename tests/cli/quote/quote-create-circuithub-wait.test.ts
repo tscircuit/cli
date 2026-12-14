@@ -40,8 +40,8 @@ test(
     expect(
       circuithub.requests.map((request) => `${request.method} ${request.path}`),
     ).toEqual([
-      "POST /v1/projects/upload-urls",
-      "POST /v1/projects",
+      "POST /v1/upload-sessions?workspace=acme",
+      "POST /v1/upload-sessions/fb742764-89fd-4e2a-bf46-04ceb4efb0f8/import",
       "GET /v1/projects/9001/status",
       "GET /v1/revisions/77/board",
       "GET /v1/revisions/77/board",

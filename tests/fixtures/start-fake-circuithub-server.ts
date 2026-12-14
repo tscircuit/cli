@@ -51,6 +51,8 @@ export const startFakeCircuithubServer = async ({
   const requests: FakeCircuithubRequest[] = []
   const oauthRequests: FakeCircuithubOauthRequest[] = []
   const uploads = new Map<string, string>()
+  const sessionId = "fb742764-89fd-4e2a-bf46-04ceb4efb0f8"
+  let session: any
   let boardReads = 0
   let issued = 0
   const clientId = "tscircuit-cli-client"
@@ -254,30 +256,74 @@ export const startFakeCircuithubServer = async ({
       }
       const route = `${req.method} ${url.pathname}`
       switch (route) {
-        case "POST /v1/projects/upload-urls": {
-          const { files } = JSON.parse(text)
-          return json({
-            uploads: files.map((file: { filename: string }) => ({
-              filename: file.filename,
-              uploadUrl: `${baseUrl}/s3/${encodeURIComponent(file.filename)}`,
-              objectKey: `project-upload/1/${file.filename}`,
-              validTill: "2026-11-14T12:00:00Z",
-              headers: [["Content-Type", "application/octet-stream"]],
-            })),
-          })
+        case "POST /v1/upload-sessions": {
+          const { files, exportClassification, workspace } = JSON.parse(text)
+          if (
+            !url.searchParams.get("workspace") ||
+            workspace !== undefined ||
+            !exportClassification?.tag
+          ) {
+            return json({ error: { code: "VALIDATION_ERROR" } }, 400)
+          }
+          session = {
+            sessionId,
+            imported: null,
+            importRequirements: { assumptions: [] },
+            exportClassification,
+            uploadUrls: files.map(
+              (file: { filename: string; size: number }) => ({
+                fileId: `file-${file.filename}`,
+                filename: file.filename,
+                size: file.size,
+                uploadUrl: `${baseUrl}/s3/${encodeURIComponent(file.filename)}`,
+                expiresAt: "2026-11-14T12:00:00Z",
+              }),
+            ),
+          }
+          return json(session, 201)
         }
-        case "POST /v1/projects":
-          return json({
-            projectId: 9001,
-            revisionId: 77,
-            statusUrl: "/v1/projects/9001/status",
-          })
-        case "POST /v1/projects/9001/revisions":
-          return json({
-            projectId: 9001,
-            revisionId: 78,
-            statusUrl: "/v1/projects/9001/status",
-          })
+        case `GET /v1/upload-sessions/${sessionId}`:
+          return json({ ...session, uploadUrls: null })
+        case `POST /v1/upload-sessions/${sessionId}/import`: {
+          if (session.imported)
+            return json(
+              {
+                error: { code: "SESSION_ALREADY_IMPORTED" },
+                imported: session.imported,
+              },
+              409,
+            )
+          if (
+            session.uploadUrls.some(
+              (file: { filename: string }) => !uploads.has(file.filename),
+            )
+          )
+            return json(
+              {
+                error: { code: "IMPORT_BLOCKED" },
+                blockers: [{ tag: "FilesNotRead" }],
+              },
+              409,
+            )
+          const { target } = JSON.parse(text)
+          session.imported = {
+            projectId:
+              target.tag === "ExistingProject" ? target.contents : 9001,
+            revisionId: target.tag === "ExistingProject" ? 78 : 77,
+            revisionNumber: target.tag === "ExistingProject" ? 2 : 1,
+          }
+          return json(
+            {
+              project: session.imported,
+              statusUrl: "/v1/projects/9001/status",
+              importQueued: true,
+              assumptions: [],
+            },
+            201,
+          )
+        }
+        case "GET /v1/projects/9001":
+          return json({ id: 9001, exportClassification: { tag: "EAR99" } })
         case "GET /v1/projects/9001/status":
           return json({ status: "complete" })
         case "GET /v1/revisions/77/board":

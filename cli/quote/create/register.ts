@@ -84,7 +84,7 @@ export const registerQuoteCreate = (program: Command) => {
     .option("--name <name>", "CircuitHub project name (default: from the file)")
     .option(
       "--export-classification <code>",
-      "Export classification CircuitHub requires for new projects, e.g. EAR99",
+      "CircuitHub export classification: EAR99, not_export_controlled or an ECCN (required for new projects; revisions use the project's)",
     )
     .option(
       "--quantity <counts>",

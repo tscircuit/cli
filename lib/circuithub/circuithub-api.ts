@@ -4,22 +4,47 @@
  */
 
 export interface CircuithubUploadUrl {
+  fileId: string
   filename: string
   uploadUrl: string
-  objectKey: string
-  validTill?: string
-  headers: [string, string][]
+  size: number
+  expiresAt: string
 }
 
-export interface CircuithubFileRef {
-  objectKey: string
-  filename: string
+export type CircuithubExportClassification =
+  | { tag: "EAR99" | "not_export_controlled" | "ITAR" }
+  | { tag: "ECCN"; contents: string }
+
+export const parseCircuithubExportClassification = (
+  value: string,
+): CircuithubExportClassification => {
+  const code = value.trim()
+  if (code === "EAR99" || code === "not_export_controlled" || code === "ITAR")
+    return { tag: code }
+  if (/^[0-9][A-E][0-9]{3}(?:\.[A-Z0-9]+)*$/i.test(code))
+    return { tag: "ECCN", contents: code.toUpperCase() }
+  throw new Error(
+    "Pass --export-classification EAR99, not_export_controlled, ITAR, or an ECCN such as 3A001.",
+  )
 }
 
 export interface CircuithubRevisionCreated {
   projectId: number
   revisionId: number
-  statusUrl?: string
+}
+
+export interface CircuithubUploadSession {
+  sessionId: string
+  uploadUrls: CircuithubUploadUrl[] | null
+  imported: CircuithubRevisionCreated | null
+  importRequirements: { assumptions: unknown[] }
+}
+
+export interface CircuithubSessionImported {
+  project: CircuithubRevisionCreated
+  statusUrl: string
+  importQueued: boolean
+  assumptions: unknown[]
 }
 
 export interface CircuithubProjectStatus {
@@ -182,6 +207,7 @@ export const createCircuithubApi = ({
           parsed?.error ??
           JSON.stringify(parsed)
         if (typeof detail !== "string") detail = JSON.stringify(detail)
+        if (parsed?.blockers) detail += ` ${JSON.stringify(parsed.blockers)}`
       } catch {}
       const hint =
         response.status === 401
@@ -197,21 +223,21 @@ export const createCircuithubApi = ({
   }
 
   return {
-    getUploadUrls: (
+    createUploadSession: (
       workspace: string,
       files: { filename: string; size: number }[],
+      exportClassification: CircuithubExportClassification,
     ) =>
-      call<{ uploads: CircuithubUploadUrl[] }>(
+      call<CircuithubUploadSession>(
         "POST",
-        "/projects/upload-urls",
-        { workspace, files },
+        `/upload-sessions?workspace=${encodeURIComponent(workspace)}`,
+        { exportClassification, files },
       ),
 
-    /** PUT a file to the presigned URL from `getUploadUrls`. */
+    /** Session upload URLs need no headers or API bearer token. */
     uploadFile: async (upload: CircuithubUploadUrl, content: Uint8Array) => {
       const response = await fetchFn(upload.uploadUrl, {
         method: "PUT",
-        headers: Object.fromEntries(upload.headers ?? []),
         body: content as BodyInit,
       })
       if (!response.ok) {
@@ -223,18 +249,28 @@ export const createCircuithubApi = ({
       }
     },
 
-    createProject: (body: {
-      name: string
-      workspace: string
-      files: CircuithubFileRef[]
-      exportClassification: string
-    }) => call<CircuithubRevisionCreated>("POST", "/projects", body),
-
-    createRevision: (projectId: number, files: CircuithubFileRef[]) =>
-      call<CircuithubRevisionCreated>(
+    importUploadSession: (
+      sessionId: string,
+      target:
+        | { tag: "NewProject"; contents: string }
+        | { tag: "ExistingProject"; contents: number },
+    ) =>
+      call<CircuithubSessionImported>(
         "POST",
-        `/projects/${projectId}/revisions`,
-        { files },
+        `/upload-sessions/${encodeURIComponent(sessionId)}/import`,
+        { target },
+      ),
+
+    getUploadSession: (sessionId: string) =>
+      call<CircuithubUploadSession>(
+        "GET",
+        `/upload-sessions/${encodeURIComponent(sessionId)}`,
+      ),
+
+    getProject: (projectId: number) =>
+      call<{ exportClassification: CircuithubExportClassification | null }>(
+        "GET",
+        `/projects/${projectId}`,
       ),
 
     getProjectStatus: (projectId: number) =>

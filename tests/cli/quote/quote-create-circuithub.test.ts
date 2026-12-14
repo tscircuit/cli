@@ -53,26 +53,24 @@ test(
       "board.kicad_pro",
       "board.kicad_sch",
     ])
-    expect(
-      circuithub.requests.find((request) => request.path === "/v1/projects")
-        ?.body,
-    ).toEqual({
-      name: "board",
-      workspace: "acme",
-      exportClassification: "EAR99",
-      files: ["board.kicad_sch", "board.kicad_pcb", "board.kicad_pro"].map(
-        (filename) => ({
-          filename,
-          objectKey: `project-upload/1/${filename}`,
-        }),
-      ),
+    expect(circuithub.requests[0]).toMatchObject({
+      path: "/v1/upload-sessions?workspace=acme",
+      body: {
+        exportClassification: { tag: "EAR99" },
+        files: ["board.kicad_sch", "board.kicad_pcb", "board.kicad_pro"].map(
+          (filename) => ({ filename, size: expect.any(Number) }),
+        ),
+      },
+    })
+    expect(circuithub.requests[1].body).toEqual({
+      target: { tag: "NewProject", contents: "board" },
     })
     // It quotes right after the import, before the board is measured.
     expect(
       circuithub.requests.map((request) => `${request.method} ${request.path}`),
     ).toEqual([
-      "POST /v1/projects/upload-urls",
-      "POST /v1/projects",
+      "POST /v1/upload-sessions?workspace=acme",
+      "POST /v1/upload-sessions/fb742764-89fd-4e2a-bf46-04ceb4efb0f8/import",
       "GET /v1/projects/9001/status",
       "GET /v1/revisions/77/board",
       "POST /v1/quotes",
