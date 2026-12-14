@@ -21,7 +21,7 @@ export const buildStackups = async ({
       )
     )
       continue
-    const stackups = renderStackups(circuitJson, stackup)
+    const stackups = await renderStackups(circuitJson, stackup)
     matched ||= stackups.length > 0
     const outputDir = path.join(path.dirname(build.outputPath), "stackups")
     if (stackups.length) await fs.mkdir(outputDir, { recursive: true })

@@ -1,5 +1,4 @@
 import type { AnyCircuitElement, PcbBoard } from "circuit-json"
-import { convertCircuitJsonToPcbStackupSvg } from "circuit-to-svg"
 
 export const getStackups = (circuitJson: AnyCircuitElement[]) => {
   const boardIds = new Set(
@@ -45,14 +44,18 @@ export const selectStackups = (
   return selected
 }
 
-export const renderStackups = (
+export const renderStackups = async (
   circuitJson: AnyCircuitElement[],
   selector?: string,
-) =>
-  selectStackups(circuitJson, selector).map(({ board, fileName }) => ({
+) => {
+  const stackups = selectStackups(circuitJson, selector)
+  if (!stackups.length) return []
+  const { convertCircuitJsonToPcbStackupSvg } = await import("circuit-to-svg")
+  return stackups.map(({ board, fileName }) => ({
     fileName,
     svg: convertCircuitJsonToPcbStackupSvg(circuitJson, {
       pcbBoardId: board.pcb_board_id,
       shouldInferStackup: false,
     }),
   }))
+}

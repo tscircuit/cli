@@ -339,7 +339,7 @@ export const exportSnippet = async ({
         }
         if (!outputPath)
           outputDestination = path.join(projectDir, stackups[0]!.fileName)
-        outputContent = renderStackups(circuitJson, stackup)[0]!.svg
+        outputContent = (await renderStackups(circuitJson, stackup))[0]!.svg
       } catch (error) {
         onError(
           `Error exporting stackup: ${error instanceof Error ? error.message : String(error)}`,
