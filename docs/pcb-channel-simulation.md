@@ -1,37 +1,52 @@
 # PCB channel simulations
 
-Run a routed TSX board or its saved Circuit JSON with a local ngspice installation.
+Run a TSX board or saved Circuit JSON with native ngspice. Choose a fresh output directory.
 
 ```sh
-tsci simulate board.tsx --pcb-settings board-physics.json --output results
+tsci simulate board.tsx --output results
 ```
 
-Choose a fresh output directory. The settings file is JSON, resolved from the
-working directory. Pipeline v0.1.60 requires the material properties, IBIS
-corner and supply model. The CLI does not assume these values for older boards.
+The CLI uses the typical IBIS corner and ideal supplies. Ideal supplies
+exclude package supply bounce on inferred rails. Use the optional
+`--pcb-settings overrides.json` for a different corner or supply model,
+for example `{"ibisCorner":"minimum"}`. The pipeline API still requires
+explicit choices. A complete `materials` override replaces the stackup
+material input to the pipeline. Declared per-layer copper conductivities
+still take precedence for foil.
 
-This example is for a synthetic bare board with ideal supplies. Replace the
-numbers with fabrication and material data before interpreting a waveform.
+## Declaring materials
 
-```json
-{
-  "ibisCorner": "typical",
-  "supplyImpedance": "ideal",
-  "materials": {
-    "copperConductivitySm": 58000000,
-    "copperRoughnessRmsUm": 0,
-    "permittivityFrequencyHz": 1000000000,
-    "laminateLossTangent": 0.02,
-    "maskThicknessMm": 0,
-    "maskRelativePermittivity": 1,
-    "maskLossTangent": 0
-  }
-}
+With a renderer that supports `pcbStackupMaterials`, put the missing
+properties on the board. This example uses synthetic losses and smooth foil.
+Use fabrication data for your own board.
+
+```tsx
+<board
+  layers={4}
+  thickness="1.6mm"
+  fabricatorPreset="jlcpcb_standard"
+  pcbStackupMaterials={{
+    copperRoughnessRmsUm: 0,
+    permittivityFrequencyHz: "1GHz",
+    laminateLossTangent: 0.02,
+    maskLossTangent: 0.025,
+  }}
+>
+  {/* Components, routes and simulation declarations */}
+</board>
 ```
 
-Zero roughness means smooth foil. Zero mask thickness disables the mask.
-Ideal inferred supplies exclude supply bounce. See the
-[pipeline input definitions](https://github.com/tscircuit/signal-integrity-pipeline/tree/v0.1.60#required-physical-inputs)
-for units and optional accuracy controls. Circuit records, model sources and
-experiments come from the board. Settings cannot replace them. Pipeline
-diagnostics are JSON on stderr with a domain, code and explanatory text.
+The preset supplies copper conductivity (58,000,000 S/m) and the
+[JLCPCB calculator](https://jlcpcb.com/help/article/user-guide-to-the-jlcpcb-impedance-calculator)
+mask over copper (0.01524 mm, relative permittivity 3.8). The planar
+model omits the thicker mask between traces. You can override these
+with `copperConductivitySm`, `maskThicknessMm` and `maskRelativePermittivity`.
+Set `maskThicknessMm: 0` only for bare copper. In that case air and zero
+loss describe the absent mask. An unknown thickness is different from zero.
+
+The CLI reads one `pcb_stackup`. It converts RMS roughness from mm to µm,
+and requires a shared loss tangent per material and one reference frequency
+for the laminate and mask. Missing or conflicting declarations produce a
+JSON diagnostic on stderr with code `stackup`, affected fields and a TSX hint.
+Older renderers may discard the prop. Regenerate saved boards with a
+compatible renderer before using them. See [the pipeline inputs](https://github.com/tscircuit/signal-integrity-pipeline/tree/v0.1.60#required-physical-inputs).

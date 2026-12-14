@@ -33,7 +33,7 @@ export const registerSimulate = (program: Command) => {
     .option("--disable-parts-engine", "Disable the parts engine")
     .option(
       "--pcb-settings <file>",
-      "JSON with materials, ibisCorner and supplyImpedance for PCB channel simulations",
+      "Optional PCB simulation overrides (defaults to board materials, typical IBIS and ideal supplies)",
     )
     .option("--output <directory>", "Fresh PCB channel simulation directory")
     .action(async (file: string, options: AnalogOptions) => {
@@ -79,7 +79,10 @@ export const registerSimulate = (program: Command) => {
             file,
             projectDir,
             circuitJson,
-            settings: await loadPcbSettings(options.pcbSettings),
+            settings: await loadPcbSettings({
+              file: options.pcbSettings,
+              circuitJson,
+            }),
             output: options.output,
             baseDir,
           })
