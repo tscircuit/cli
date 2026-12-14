@@ -8,14 +8,17 @@ import {
   createNativeSolver,
   loadIbisSources,
 } from "@tscircuit/signal-integrity-pipeline/node"
+import type { PcbSettings } from "./load-pcb-settings"
 
 export const runPcbSpiceSimulation = async ({
+  settings,
   file,
   projectDir,
   circuitJson,
   output,
   baseDir,
 }: {
+  settings: PcbSettings
   file: string
   projectDir: string
   circuitJson: CircuitJson
@@ -44,6 +47,7 @@ export const runPcbSpiceSimulation = async ({
   try {
     const solver = new RoutedPipelineSolver({
       input: {
+        ...settings,
         circuitJson,
         ibisSources: await loadIbisSources({
           circuitJson,
