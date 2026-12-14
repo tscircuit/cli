@@ -4,7 +4,6 @@ import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
-import { createKicadReferenceBinding } from "cli/convert/bind-kicad-reference-text"
 import { convertKicadFootprintToTsx } from "cli/convert/convert-kicad-footprint-to-tsx"
 import { convertCircuitJsonToPcbSvg } from "lib/shared/render-pcb-svg"
 import { RootCircuit } from "tscircuit"
@@ -170,9 +169,15 @@ test("marker-like user text remains literal", async () => {
   ])
 })
 
-test("reference-looking strings and comments are not treated as text fields", () => {
-  const text = String.raw`(descr "Quoted \"(fp_text reference REF**)\"")
-; an unmatched quote " and (fp_text reference IGNORED)
-(fp_text user "REF**" (at 0 0))`
-  expect(createKicadReferenceBinding(text).modContent).toBe(text)
+test("reference-looking strings are not treated as reference fields", async () => {
+  const literal = 'Quoted "(fp_text reference REF**)"'
+  const { silkscreen } = await renderInstances(
+    footprint.replace('"KEEP_LITERAL"', JSON.stringify(literal)),
+  )
+  expect(silkscreen.map((text) => text.text).sort()).toEqual([
+    literal,
+    literal,
+    "U1",
+    "U2",
+  ])
 })

@@ -43,7 +43,7 @@
         "circuit-json-to-kicad": "0.0.279",
         "circuit-json-to-readable-netlist": "^0.0.15",
         "circuit-json-to-step": "^0.0.63",
-        "circuit-json-to-tscircuit": "^0.0.50",
+        "circuit-json-to-tscircuit": "https://pkg.pr.new/circuit-json-to-tscircuit@4b7fa2e",
         "circuit-json-trace-length-analysis": "github:tscircuit/circuit-json-trace-length-analysis#2b44792a40df0ca83b6bfb6ac95ed5e35e7168b8",
         "circuit-to-canvas": "^0.0.123",
         "commander": "^14.0.0",
@@ -61,6 +61,7 @@
         "jsonwebtoken": "^9.0.2",
         "jszip": "^3.10.1",
         "jwt-decode": "^4.0.0",
+        "kicad-to-circuit-json": "https://pkg.pr.new/kicad-to-circuit-json@37ee44b",
         "kleur": "^4.1.5",
         "ky": "^1.7.4",
         "make-vfs": "^1.0.15",
@@ -699,7 +700,7 @@
 
     "circuit-json-to-step": ["circuit-json-to-step@0.0.63", "", { "dependencies": { "circuit-json-to-connectivity-map": "^0.0.22", "circuit-json-to-gltf": "^0.0.106", "color": "^5.0.3", "jscad-to-step": "^0.0.11", "polygon-clipping": "^0.15.7", "stepts": "^0.0.7" }, "peerDependencies": { "@tscircuit/circuit-json-util": "*", "circuit-to-svg": "*", "typescript": "^5" } }, "sha512-7uMqaZMW+BkZA1wj9u6Af9c+mEKj5b+9++T7tC+CFF6W09Qld53nuq+c47l4LtQNTPwYbHdp3CUUvTBLh5BVBg=="],
 
-    "circuit-json-to-tscircuit": ["circuit-json-to-tscircuit@0.0.50", "", { "peerDependencies": { "typescript": "^5.0.0" } }, "sha512-peP+Xd/HnZJI0cKTOGQkV2vcvgDgtDck7YElZitRQO2GKL16HAo2G3LOv7ICTRIGJoITrf0Iv8kb1ZA2Ajxf1g=="],
+    "circuit-json-to-tscircuit": ["circuit-json-to-tscircuit@https://pkg.pr.new/circuit-json-to-tscircuit@4b7fa2e", { "peerDependencies": { "typescript": "^5.0.0" } }, "sha512-ovBTLFtqW/45zkTO7fzvaD4JA/pKhm0/OdanXVqBtRuxrtDU9tFXUwwEXlWpm++SctWmm6N3BDpg5xu9qpE3aA=="],
 
     "circuit-json-trace-length-analysis": ["circuit-json-trace-length-analysis@github:tscircuit/circuit-json-trace-length-analysis#2b44792", { "peerDependencies": { "typescript": "^5" } }, "tscircuit-circuit-json-trace-length-analysis-2b44792", "sha512-CTFqTc+F66tflCKmXC+Ge7kD1K2rrEH4Z5vHhUJa0OxmtKh6L1gM80xCJL1YtAL+9f2p7i26U9fO+Pq22NEypQ=="],
 
@@ -985,7 +986,7 @@
 
     "kicad-component-converter": ["kicad-component-converter@0.1.41", "", { "bin": { "kicad-mod-converter": "dist/cli.js", "kicad-component-converter": "dist/cli.js" } }, "sha512-nIvXOYbjW2qzBqy7n+4zL8pfHABFH721U8zWCoTmKNQYuFzSO2ZvKPfiEHH+PSUB3b6Iu8hTg7fCrXft0rHNxw=="],
 
-    "kicad-to-circuit-json": ["kicad-to-circuit-json@0.0.158", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-HDt2965xDXtcW9NAWLE/oHO3QLZrdsrfYSabw7ihcsv19008NULX3VEFw96wyMgAknEZlcpQOFLXDJqdDFV/ng=="],
+    "kicad-to-circuit-json": ["kicad-to-circuit-json@https://pkg.pr.new/kicad-to-circuit-json@37ee44b", { "peerDependencies": { "typescript": "^5" } }, "sha512-qu9LC6PY4Xel6brhevd6dRtpISQOMeJ1yX3ksOodWgCbdF3cpEE311asU0jODb5udVJLue61mhdA+Z5WLMNpaQ=="],
 
     "kicadts": ["kicadts@0.0.53", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-qXBtGBc11LhG93dF4iXlVeWbVjk5UUmeUANpP+cgvbRxZa+w7p2UvSCK7/4uv7KzGKhxzSJouEPSAZdastlXag=="],
 
@@ -1612,6 +1613,8 @@
     "tscircuit/calculate-elbow": ["calculate-elbow@0.0.12", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-UkGS4EhabJn1WR6+UyoWpcxhKMx6MxM7+rK+3G0JcaPLMiYlvv5pEuc91unC/nH7kLGHV9xsVavhr5jJ50o+HA=="],
 
     "tscircuit/graphics-debug": ["graphics-debug@0.0.99", "", { "dependencies": { "@react-hook/resize-observer": "^2.0.2", "@tscircuit/alphabet": "^0.0.25", "@types/react-router-dom": "^5.3.3", "fast-png": "^8.0.0", "polished": "^4.3.1", "react-router-dom": "^6.28.0", "react-supergrid": "^1.0.10", "svgson": "^5.3.1", "transformation-matrix": "^3.0.0", "use-mouse-matrix-transform": "^1.3.0" }, "peerDependencies": { "@resvg/resvg-js": "*", "@tscircuit/image-utils": "*", "typescript": "^5.0.0" }, "bin": { "gd": "dist/cli/cli.js", "graphics-debug": "dist/cli/cli.js" } }, "sha512-qXqfb95WY2E2EPKVqxkqr0nk6DyewgShcVTiBNefVX5JZy2wjJRS1WnbX1tpUzqu0lRD0mQvAYr8jDWqSluamA=="],
+
+    "tscircuit/kicad-to-circuit-json": ["kicad-to-circuit-json@0.0.158", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-HDt2965xDXtcW9NAWLE/oHO3QLZrdsrfYSabw7ihcsv19008NULX3VEFw96wyMgAknEZlcpQOFLXDJqdDFV/ng=="],
 
     "tscircuit/tslib": ["tslib@2.9.1", "", {}, "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="],
 
