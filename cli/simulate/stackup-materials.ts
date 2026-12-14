@@ -16,9 +16,15 @@ function uniform(values: (number | undefined)[]): number | undefined {
   return values[0]
 }
 
-export function stackupMaterials(
-  circuit: Board["circuitJson"],
-): Board["materials"] {
+export function stackupMaterials({
+  circuit,
+  supplied = {},
+}: {
+  circuit: Board["circuitJson"]
+  supplied?: Partial<Board["materials"]>
+}): Board["materials"] {
+  if (!supplied || typeof supplied !== "object" || Array.isArray(supplied))
+    throw new Diagnostic("pipeline", "stackup", "Expected a materials object")
   const stacks = circuit.filter((record) => record.type === "pcb_stackup")
   if (stacks.length !== 1)
     throw new Diagnostic(
@@ -33,7 +39,8 @@ export function stackupMaterials(
   const copper = layers.filter((layer) => layer.layer_type === "copper")
   const laminate = layers.filter((layer) => layer.layer_type === "dielectric")
   const masks = layers.filter((layer) => layer.layer_type === "soldermask")
-  const thickness = uniform(masks.map((layer) => layer.thickness))
+  const thickness =
+    supplied.maskThicknessMm ?? uniform(masks.map((layer) => layer.thickness))
   const bare = thickness === 0
   const roughness = uniform(copper.map((layer) => layer.rms_surface_roughness))
   const properties: (Layer & DielectricData)[] = [...laminate]
@@ -57,11 +64,19 @@ export function stackupMaterials(
       ? 0
       : uniform(masks.map((layer) => (layer as DielectricData).loss_tangent)),
   }
+  for (const [field, value] of Object.entries(supplied)) {
+    if (!Object.hasOwn(values, field) || !Number.isFinite(value))
+      throw new Diagnostic(
+        "pipeline",
+        "stackup",
+        `Unknown or invalid material: ${field}`,
+      )
+    values[field as Material] = value
+  }
   const missing = Object.keys(values).filter(
     (key) => values[key as Material] === undefined,
   )
   if (missing.length) {
-    const fields = missing.map((key) => `${key}: ${key}`).join(", ")
     throw new Diagnostic(
       "pipeline",
       "stackup",
@@ -71,7 +86,7 @@ export function stackupMaterials(
           kind: "option",
           id: `materials.${key}`,
         })),
-        hint: `Set <board pcbStackupMaterials={{ ${fields} }} /> with board-specific values and regenerate Circuit JSON. JLC presets supply conductivity and mask geometry when rendered with stackup material support. Use maskThicknessMm: 0 only for bare copper. Mixed values cannot be averaged.`,
+        hint: `Use <board fabricatorPreset="jlcpcb_standard" layers={4} thickness="1.6mm"> only for a matching construction. Supply missing materials in pcb_stackup or --pcb-settings under materials (${missing.join(", ")}). Use maskThicknessMm: 0 only for bare copper. Mixed values cannot be averaged.`,
       },
     )
   }

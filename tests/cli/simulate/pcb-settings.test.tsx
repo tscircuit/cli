@@ -48,7 +48,8 @@ test("PCB settings are explicit and pipeline errors retain structured codes", as
   expect(missing.exitCode).toBe(1)
   const issue = JSON.parse(missing.stderr.trim().split("\n").at(-1)!)
   expect(issue.code).toBe("stackup")
-  expect(issue.hint).toContain("<board pcbStackupMaterials={{")
+  expect(issue.hint).toContain('<board fabricatorPreset="jlcpcb_standard"')
+  expect(issue.hint).toContain("--pcb-settings")
   expect(issue.hint).toContain("laminateLossTangent")
   expect(issue.hint).not.toContain("copperConductivitySm")
   await writeFile(

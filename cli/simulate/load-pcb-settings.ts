@@ -42,7 +42,9 @@ export const loadPcbSettings = async ({
     supplyImpedance: "ideal",
     ...settings,
   }
-  if (!("materials" in settings))
-    result.materials = stackupMaterials(circuitJson)
+  result.materials = stackupMaterials({
+    circuit: circuitJson,
+    supplied: settings.materials,
+  })
   return result
 }
