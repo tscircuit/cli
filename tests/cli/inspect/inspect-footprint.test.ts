@@ -89,28 +89,32 @@ test("inspect footprint --json reports holes for a through-hole string", async (
   expect(inspection.copperBounds.width).toBeCloseTo(9.12)
 }, 30_000)
 
-test("inspect footprint reads a .kicad_mod file", async () => {
-  const { tmpDir, runCommand } = await getCliTestFixture()
-  const modPath = path.join(tmpDir, "two-pad.kicad_mod")
-  await writeFile(modPath, kicadMod)
+test.each(["kicad_mod", "KICAD_MOD", "Kicad_Mod"])(
+  "inspect footprint reads a .%s file",
+  async (extension) => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    const modPath = path.join(tmpDir, `two-pad.${extension}`)
+    await writeFile(modPath, kicadMod)
 
-  const { stdout, stderr, exitCode } = await runCommand(
-    `tsci inspect footprint ${modPath} --json`,
-  )
+    const { stdout, stderr, exitCode } = await runCommand(
+      `tsci inspect footprint ${modPath} --json`,
+    )
 
-  expect(stderr).toBe("")
-  expect(exitCode).toBe(0)
-  const inspection = JSON.parse(stdout)
-  expect(inspection.source).toBe("file")
-  expect(inspection.parameters).toBeUndefined()
-  expect(inspection.pads.map((pad: any) => [pad.pin[0], pad.x, pad.y])).toEqual(
-    [
+    expect(stderr).toBe("")
+    expect(exitCode).toBe(0)
+    const inspection = JSON.parse(stdout)
+    expect(inspection.source).toBe("file")
+    expect(inspection.parameters).toBeUndefined()
+    expect(
+      inspection.pads.map((pad: any) => [pad.pin[0], pad.x, pad.y]),
+    ).toEqual([
       ["1", -0.25, 0],
       ["2", 0.25, 0],
-    ],
-  )
-  expect(inspection.pads[0]).toMatchObject({ width: 0.4, height: 0.3 })
-}, 30_000)
+    ])
+    expect(inspection.pads[0]).toMatchObject({ width: 0.4, height: 0.3 })
+  },
+  30_000,
+)
 
 test("inspect footprint shows pin labels for a component file", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
