@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises"
 import type { Board } from "@tscircuit/signal-integrity-pipeline"
 
+import { selectDielectricFrequency } from "./select-dielectric-frequency"
 import { stackupMaterials } from "./stackup-materials"
 
 export type PcbSettings = Omit<
@@ -15,7 +16,7 @@ export const loadPcbSettings = async ({
 }: {
   file?: string
   circuitJson: Board["circuitJson"]
-}): Promise<PcbSettings> => {
+}): Promise<{ settings: PcbSettings; circuitJson: Board["circuitJson"] }> => {
   const settings =
     file === undefined ? {} : JSON.parse(await readFile(file, "utf8"))
   if (!settings || typeof settings !== "object" || Array.isArray(settings)) {
@@ -42,9 +43,13 @@ export const loadPcbSettings = async ({
     supplyImpedance: "ideal",
     ...settings,
   }
-  result.materials = stackupMaterials({
+  const circuit = selectDielectricFrequency({
     circuit: circuitJson,
     supplied: settings.materials,
   })
-  return result
+  result.materials = stackupMaterials({
+    circuit,
+    supplied: settings.materials,
+  })
+  return { settings: result, circuitJson: circuit }
 }

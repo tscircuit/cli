@@ -78,11 +78,10 @@ export const registerSimulate = (program: Command) => {
           await runPcbSpiceSimulation({
             file,
             projectDir,
-            circuitJson,
-            settings: await loadPcbSettings({
+            ...(await loadPcbSettings({
               file: options.pcbSettings,
               circuitJson,
-            }),
+            })),
             output: options.output,
             baseDir,
           })

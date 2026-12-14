@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import { selectDielectricFrequency } from "../../../cli/simulate/select-dielectric-frequency"
 import { Circuit } from "tscircuit"
 import { loadPcbSettings } from "../../../cli/simulate/load-pcb-settings"
 
@@ -19,7 +20,9 @@ test("board stackup supplies materials without a settings file and keeps explici
     layer_type: "soldermask" as const,
     thickness: 0.01524,
     relative_permittivity: 3.8,
-    loss_tangent: 0,
+    dielectric_characteristics_by_frequency: [
+      { frequency_hz: 1e9, loss_tangent: 0 },
+    ],
   }
   const circuitJson = records.map((record) => {
     if (record.type !== "pcb_stackup") return record
@@ -40,7 +43,7 @@ test("board stackup supplies materials without a settings file and keeps explici
     "../../../cli/simulate/stackup-materials"
   )
   expect(() =>
-    stackupMaterials({
+    selectDielectricFrequency({
       circuit: circuitJson,
       supplied: { permittivityFrequencyHz: 500e6 },
     }),
@@ -59,7 +62,7 @@ test("board stackup supplies materials without a settings file and keeps explici
   expect(() => stackupMaterials({ circuit: withoutFrequency })).toThrow(
     "Missing or nonuniform stackup values: permittivityFrequencyHz",
   )
-  expect(await loadPcbSettings({ circuitJson })).toEqual({
+  expect((await loadPcbSettings({ circuitJson })).settings).toEqual({
     ibisCorner: "typical",
     supplyImpedance: "ideal",
     materials: {
@@ -102,4 +105,51 @@ test("partial material settings retain the preset conductivity and explicit bare
     maskRelativePermittivity: 1,
     maskLossTangent: 0,
   })
+})
+
+test("select a common frequency without averaging or mutating the board", async () => {
+  const circuit = new Circuit()
+  circuit.add(
+    <board
+      width={20}
+      height={20}
+      layers={4}
+      fabricatorPreset="jlcpcb_standard"
+    />,
+  )
+  await circuit.renderUntilSettled()
+  const rows = [
+    { frequency_hz: 1e8, relative_permittivity: 4.3, loss_tangent: 0.01 },
+    { frequency_hz: 1e9, relative_permittivity: 4.1, loss_tangent: 0.02 },
+  ]
+  const input = circuit.getCircuitJson().map((record) => {
+    if (record.type !== "pcb_stackup") return record
+    return {
+      ...record,
+      layers: record.layers.map((layer) =>
+        layer.layer_type === "dielectric"
+          ? { ...layer, dielectric_characteristics_by_frequency: rows }
+          : layer,
+      ),
+    }
+  })
+  const original = JSON.stringify(input)
+  expect(() => selectDielectricFrequency({ circuit: input })).toThrow(
+    "Multiple common dielectric frequencies",
+  )
+  for (const row of rows) {
+    const result = selectDielectricFrequency({
+      circuit: input,
+      supplied: { permittivityFrequencyHz: row.frequency_hz },
+    })
+    const layer = result
+      .find((record) => record.type === "pcb_stackup")
+      ?.layers.find((layer) => layer.layer_type === "dielectric")
+    expect(layer).toMatchObject({
+      relative_permittivity: row.relative_permittivity,
+      loss_tangent: row.loss_tangent,
+      dielectric_properties_frequency_hz: row.frequency_hz,
+    })
+  }
+  expect(JSON.stringify(input)).toBe(original)
 })
