@@ -175,8 +175,7 @@ export async function generateCircuitJson({
       )
     }
 
-    // JSX here would use the CLI's runtime, which can differ from the project's.
-    runner.add(React.createElement(Component, injectedProps ?? {}))
+    runner.add(<Component {...(injectedProps ?? {})} />)
 
     runner.render()
 
