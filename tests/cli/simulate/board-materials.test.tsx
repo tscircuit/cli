@@ -20,7 +20,6 @@ test("board stackup supplies materials without a settings file and keeps explici
     thickness: 0.01524,
     relative_permittivity: 3.8,
     loss_tangent: 0,
-    dielectric_frequency_hz: 1e9,
   }
   const circuitJson = records.map((record) => {
     if (record.type !== "pcb_stackup") return record
@@ -37,6 +36,29 @@ test("board stackup supplies materials without a settings file and keeps explici
       })
     return { ...record, layers: [mask, ...layers, mask] }
   })
+  const { stackupMaterials } = await import(
+    "../../../cli/simulate/stackup-materials"
+  )
+  expect(() =>
+    stackupMaterials({
+      circuit: circuitJson,
+      supplied: { permittivityFrequencyHz: 500e6 },
+    }),
+  ).toThrow("Conflicting dielectric reference frequencies")
+  const withoutFrequency = circuitJson.map((record) => {
+    if (record.type !== "pcb_stackup") return record
+    return {
+      ...record,
+      layers: record.layers.map((layer) =>
+        layer.layer_type === "dielectric"
+          ? { ...layer, dielectric_properties_frequency_hz: undefined }
+          : layer,
+      ),
+    }
+  })
+  expect(() => stackupMaterials({ circuit: withoutFrequency })).toThrow(
+    "Missing or nonuniform stackup values: permittivityFrequencyHz",
+  )
   expect(await loadPcbSettings({ circuitJson })).toEqual({
     ibisCorner: "typical",
     supplyImpedance: "ideal",
