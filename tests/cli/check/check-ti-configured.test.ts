@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test"
+import type { AnyCircuitElement } from "circuit-json"
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
@@ -26,6 +27,22 @@ test("existing configured TI pin attributes pass without a separate firmware pla
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain("TI pin configurations checked: 1")
     expect(result.stdout).toContain("Errors: 0")
+    const circuit: AnyCircuitElement[] = JSON.parse(
+      await readFile(entry, "utf8"),
+    )
+    await writeFile(
+      entry,
+      JSON.stringify(
+        circuit.map((element) =>
+          element.type === "source_component"
+            ? { ...element, do_not_place: true }
+            : element,
+        ),
+      ),
+    )
+    const unpopulated = await runCommand(`tsci check firmware ${entry}`)
+    expect(unpopulated.exitCode).toBe(1)
+    expect(unpopulated.stderr).toContain("Compatibility is not verified")
   } finally {
     server.stop(true)
   }

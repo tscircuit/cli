@@ -27,7 +27,9 @@ export async function getCheckFirmwareResult(file?: string) {
         elm.min_decoupling_capacitance !== undefined ||
         elm.max_decoupling_capacitance !== undefined),
   )
-  const tiTargets = getPinConfigurationTargets(circuitJson)
+  const tiTargets = getPinConfigurationTargets(circuitJson).filter(
+    (component) => !component.do_not_place,
+  )
   if (
     !requirementPins.length &&
     !tiTargets.length &&
