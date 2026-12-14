@@ -175,7 +175,7 @@ export async function generateCircuitJson({
       )
     }
 
-    runner.add(<Component {...(injectedProps ?? {})} />)
+    runner.add(React.createElement(Component, injectedProps ?? {}))
 
     runner.render()
 
