@@ -20,7 +20,7 @@ test("board stackup supplies materials without a settings file and keeps explici
     thickness: 0.01524,
     relative_permittivity: 3.8,
     loss_tangent: 0,
-    dielectric_properties_frequency_hz: 1e9,
+    dielectric_frequency_hz: 1e9,
   }
   const circuitJson = records.map((record) => {
     if (record.type !== "pcb_stackup") return record

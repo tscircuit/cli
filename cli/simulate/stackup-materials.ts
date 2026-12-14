@@ -1,13 +1,9 @@
 import { type Board, Diagnostic } from "@tscircuit/signal-integrity-pipeline"
 
 type Material = keyof Board["materials"]
-type Layer = Extract<
-  Board["circuitJson"][number],
-  { type: "pcb_stackup" }
->["layers"][number]
-type DielectricData = {
+type MaskData = {
   loss_tangent?: number
-  dielectric_properties_frequency_hz?: number
+  dielectric_frequency_hz?: number
 }
 
 function uniform(values: (number | undefined)[]): number | undefined {
@@ -43,17 +39,20 @@ export function stackupMaterials({
     supplied.maskThicknessMm ?? uniform(masks.map((layer) => layer.thickness))
   const bare = thickness === 0
   const roughness = uniform(copper.map((layer) => layer.rms_surface_roughness))
-  const properties: (Layer & DielectricData)[] = [...laminate]
-  if (!bare) properties.push(...masks)
+  const frequencies = laminate.map(
+    (layer) => layer.dielectric_properties_frequency_hz,
+  )
+  if (!bare)
+    frequencies.push(
+      ...masks.map((layer) => (layer as MaskData).dielectric_frequency_hz),
+    )
   const values: Partial<Record<Material, number>> = {
     copperConductivitySm: uniform(
       copper.map((layer) => layer.electrical_conductivity_s_per_m),
     ),
     copperRoughnessRmsUm:
       roughness === undefined ? undefined : roughness * 1000,
-    permittivityFrequencyHz: uniform(
-      properties.map((layer) => layer.dielectric_properties_frequency_hz),
-    ),
+    permittivityFrequencyHz: uniform(frequencies),
     laminateLossTangent: uniform(laminate.map((layer) => layer.loss_tangent)),
     maskThicknessMm: thickness,
     // No dielectric volume exists for an explicitly bare surface.
@@ -62,7 +61,7 @@ export function stackupMaterials({
       : uniform(masks.map((layer) => layer.relative_permittivity)),
     maskLossTangent: bare
       ? 0
-      : uniform(masks.map((layer) => (layer as DielectricData).loss_tangent)),
+      : uniform(masks.map((layer) => (layer as MaskData).loss_tangent)),
   }
   for (const [field, value] of Object.entries(supplied)) {
     if (!Object.hasOwn(values, field) || !Number.isFinite(value))
