@@ -56,7 +56,14 @@ export interface CircuithubBoard {
   boardId?: number
   hasCamReport?: boolean
   messages?: { level: string; message: string }[]
-  spec?: Record<string, unknown>
+  design?: {
+    numLayers?: number | null
+    widthMm?: number | null
+    lengthMm?: number | null
+    minTraceWidthMm?: number | null
+    minPitchMm?: number | null
+    minHoleSizeMm?: number | null
+  }
   [key: string]: unknown
 }
 

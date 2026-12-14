@@ -106,7 +106,9 @@ test("an Unfinished import is retried with the same session and target before qu
         if (attempts.length === 1)
           return Response.json(
             {
-              error: { code: "IMPORT_BLOCKED", message: "Import blocked" },
+              code: "IMPORT_BLOCKED",
+              error: "Import blocked",
+              message: "Import blocked",
               blockers: [{ tag: "Unfinished" }],
             },
             { status: 409 },
@@ -137,7 +139,9 @@ test("an import needing confirmation reports its blockers and does not retry or 
           attempts++
           return Response.json(
             {
-              error: { code: "IMPORT_BLOCKED", message: "Import blocked" },
+              code: "IMPORT_BLOCKED",
+              error: "Import blocked",
+              message: "Import blocked",
               blockers: [
                 { tag: "ConfirmationsMissing", contents: ["drill-file"] },
               ],
@@ -187,7 +191,11 @@ test.each(["lost response", "server error"])(
           if (failure === "lost response")
             throw new TypeError("Connection closed")
           return Response.json(
-            { error: { message: "Unavailable" } },
+            {
+              code: "SERVICE_UNAVAILABLE",
+              error: "Unavailable",
+              message: "Unavailable",
+            },
             { status: 503 },
           )
         }

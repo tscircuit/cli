@@ -49,6 +49,9 @@ test(
       "GET /v1/projects/9001/bom",
     ])
     expect(stdout).toContain("Discount is CircuitHub's Grid Proto price")
+    expect(stdout).toContain(
+      "Board   20 × 20 mm, 2 layers, trace 0.15 mm, gap 0.15 mm, drill 0.3 mm",
+    )
     expect(stdout).not.toContain("PRELIMINARY")
   },
   { timeout: 120_000 },

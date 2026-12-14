@@ -82,20 +82,17 @@ const pollUntil = async <T>(
 
 /**
  * Whether CircuitHub has measured the board. `hasCamReport` alone isn't
- * enough: it turns true while the spec still holds the import's preliminary
- * values (outline + 0.1mm, trace gap 0, no drill size). The real values
+ * enough: it turns true while the design still holds the import's preliminary
+ * values (outline + 0.1mm, no trace gap or drill size). The real values
  * arrive in a later board version, so wait for a measured gap and drill.
  * A board with no holes never gets a drill size and waits out the timeout.
  */
 export const isBoardMeasured = (board: CircuithubBoard) => {
-  const spec = (board.spec ?? {}) as {
-    minPitchMM?: number | null
-    minHoleSizeMM?: number | null
-  }
+  const design = board.design
   return Boolean(
     board.hasCamReport &&
-      (spec.minPitchMM ?? 0) > 0 &&
-      spec.minHoleSizeMM != null,
+      (design?.minPitchMm ?? 0) > 0 &&
+      design?.minHoleSizeMm != null,
   )
 }
 
@@ -131,7 +128,7 @@ const isUnfinishedImport = (error: unknown) => {
   try {
     const body = JSON.parse(error.body)
     return (
-      body.error?.code === "IMPORT_BLOCKED" &&
+      body.code === "IMPORT_BLOCKED" &&
       body.blockers?.length === 1 &&
       body.blockers[0].tag === "Unfinished"
     )

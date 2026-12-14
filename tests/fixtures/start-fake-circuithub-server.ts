@@ -283,7 +283,10 @@ export const startFakeCircuithubServer = async ({
             workspace !== undefined ||
             !exportClassification?.tag
           ) {
-            return json({ error: { code: "VALIDATION_ERROR" } }, 400)
+            return json(
+              { code: "VALIDATION_ERROR", error: "Invalid upload session" },
+              400,
+            )
           }
           session = {
             sessionId,
@@ -303,14 +306,17 @@ export const startFakeCircuithubServer = async ({
           return json(session, 201)
         }
         case `GET /v1/upload-sessions/${sessionId}`:
-          if (!session) return json({ error: { code: "NOT_FOUND" } }, 404)
+          if (!session)
+            return json({ code: "NOT_FOUND", error: "Session not found" }, 404)
           return json({ ...session, uploadUrls: null })
         case `POST /v1/upload-sessions/${sessionId}/import`: {
-          if (!session) return json({ error: { code: "NOT_FOUND" } }, 404)
+          if (!session)
+            return json({ code: "NOT_FOUND", error: "Session not found" }, 404)
           if (session.imported)
             return json(
               {
-                error: { code: "SESSION_ALREADY_IMPORTED" },
+                code: "SESSION_ALREADY_IMPORTED",
+                error: "Session already imported",
                 imported: session.imported,
               },
               409,
@@ -322,7 +328,8 @@ export const startFakeCircuithubServer = async ({
           )
             return json(
               {
-                error: { code: "IMPORT_BLOCKED" },
+                code: "IMPORT_BLOCKED",
+                error: "Import blocked",
                 blockers: [{ tag: "FilesNotRead" }],
               },
               409,
@@ -366,13 +373,13 @@ export const startFakeCircuithubServer = async ({
                     message: "Minimum trace gap cannot be less than 0.0899mm",
                   },
                 ],
-            spec: {
-              widthMM: measured ? 20 : 20.1,
-              lengthMM: measured ? 20 : 20.1,
+            design: {
+              widthMm: measured ? 20 : 20.1,
+              lengthMm: measured ? 20 : 20.1,
               numLayers: 2,
-              minTraceWidthMM: 0.15,
-              minPitchMM: measured ? 0.15 : 0,
-              minHoleSizeMM: measured ? 0.3 : null,
+              minTraceWidthMm: 0.15,
+              minPitchMm: measured ? 0.15 : null,
+              minHoleSizeMm: measured ? 0.3 : null,
             },
           })
         }
@@ -415,7 +422,7 @@ export const startFakeCircuithubServer = async ({
         case "POST /v1/quotes": {
           const { revisionId, quantity } = JSON.parse(text)
           const boards = 40 + quantity * 2
-          // Like CircuitHub: before the board is measured (trace gap 0),
+          // Like CircuitHub: before the board is measured (no trace gap yet),
           // Grid Proto is refused and the quote says why.
           const measured = boardReads >= 2
           return json({
@@ -436,7 +443,7 @@ export const startFakeCircuithubServer = async ({
                     type: "grid_proto",
                     summary: "This design doesn't qualify for Grid Proto.",
                     reasons: [
-                      "Minimum trace gap cannot be less than 0.127mm; this board's minimum trace gap is 0mm.",
+                      "The board's minimum trace gap has not been measured yet.",
                     ],
                   },
                 ],
