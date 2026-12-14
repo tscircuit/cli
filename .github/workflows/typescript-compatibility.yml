@@ -30,7 +30,11 @@ jobs:
           TSCIRCUIT_VERSION=$(bun -p 'require("./package.json").devDependencies.tscircuit')
           mkdir -p "$RUNNER_TEMP/tsci-typescript"
           cd "$RUNNER_TEMP/tsci-typescript"
-          echo '{"private":true,"type":"module"}' > package.json
+          # All packed-consumer jobs must exercise the same immutable PR stack.
+          bun -e '
+            const { overrides } = await Bun.file(`${process.env.GITHUB_WORKSPACE}/package.json`).json()
+            await Bun.write("package.json", JSON.stringify({ private: true, type: "module", overrides }))
+          '
           bun add --exact "$PACKAGE_FILE" "tscircuit@$TSCIRCUIT_VERSION" "typescript@$TYPESCRIPT_VERSION"
 
       - name: Verify startup, circuit build, export, and transpilation
