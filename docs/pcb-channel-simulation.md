@@ -29,7 +29,16 @@ above copper (0.01524 mm, relative permittivity 3.8). The guide has no
 separate values for Standard and Economy. These are planar calculator
 assumptions. Two-layer and S1000-2M stacks do not inherit them.
 
-The preset supplies copper conductivity. It does not establish loss tangents,
+Like [KiCad](https://docs.kicad.org/doxygen/board__stackup_8cpp_source.html#l00331),
+soldermask carries thickness, relative permittivity and loss tangent.
+The CLI reads the common reference frequency from laminate
+`dielectric_properties_frequency_hz` or requires `permittivityFrequencyHz`
+if missing. The model assumes mask values apply at that same frequency.
+Check both datasheets before combining them. A settings override cannot
+relabel a known laminate frequency.
+
+The preset uses nominal annealed copper conductivity (58 MS/m at 20 °C),
+not a measurement of the finished foil. It does not establish loss tangents,
 frequency or roughness. Supply those in the imported stack or with
 `--pcb-settings materials.json`. This synthetic example assumes smooth foil.
 
