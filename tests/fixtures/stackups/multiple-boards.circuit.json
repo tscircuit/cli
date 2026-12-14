@@ -1,0 +1,110 @@
+[
+  {
+    "type": "pcb_board",
+    "pcb_board_id": "main",
+    "subcircuit_id": "subcircuit_main",
+    "width": 30,
+    "height": 20,
+    "center": {
+      "x": 0,
+      "y": 0
+    },
+    "num_layers": 2,
+    "thickness": 1.6,
+    "material": "fr4"
+  },
+  {
+    "type": "pcb_stackup",
+    "pcb_stackup_id": "stackup_main",
+    "pcb_board_id": "main",
+    "layers": [
+      {
+        "layer_type": "copper",
+        "layer": "top",
+        "thickness": 0.035
+      },
+      {
+        "layer_type": "dielectric",
+        "dielectric_type": "core",
+        "thickness": 1.53,
+        "material_name": "MAIN-FR4"
+      },
+      {
+        "layer_type": "copper",
+        "layer": "bottom",
+        "thickness": 0.035
+      }
+    ]
+  },
+  {
+    "type": "pcb_via",
+    "pcb_via_id": "main_via",
+    "subcircuit_id": "subcircuit_main",
+    "x": 0,
+    "y": 0,
+    "outer_diameter": 0.6,
+    "hole_diameter": 0.3,
+    "layers": ["top", "bottom"],
+    "through_hole": true
+  },
+  {
+    "type": "pcb_board",
+    "pcb_board_id": "sensor",
+    "subcircuit_id": "subcircuit_sensor",
+    "width": 30,
+    "height": 20,
+    "center": {
+      "x": 0,
+      "y": 0
+    },
+    "num_layers": 2,
+    "thickness": 0.8,
+    "material": "fr4"
+  },
+  {
+    "type": "pcb_stackup",
+    "pcb_stackup_id": "stackup_sensor",
+    "pcb_board_id": "sensor",
+    "layers": [
+      {
+        "layer_type": "copper",
+        "layer": "top",
+        "thickness": 0.035
+      },
+      {
+        "layer_type": "dielectric",
+        "dielectric_type": "core",
+        "thickness": 0.73,
+        "material_name": "SENSOR-FR4"
+      },
+      {
+        "layer_type": "copper",
+        "layer": "bottom",
+        "thickness": 0.035
+      }
+    ]
+  },
+  {
+    "type": "pcb_via",
+    "pcb_via_id": "sensor_via",
+    "subcircuit_id": "subcircuit_sensor",
+    "x": 0,
+    "y": 0,
+    "outer_diameter": 0.6,
+    "hole_diameter": 0.3,
+    "layers": ["top", "bottom"],
+    "through_hole": true
+  },
+  {
+    "type": "pcb_board",
+    "pcb_board_id": "without-stackup",
+    "subcircuit_id": "subcircuit_empty",
+    "width": 10,
+    "height": 10,
+    "center": {
+      "x": 0,
+      "y": 0
+    },
+    "num_layers": 2
+  }
+]

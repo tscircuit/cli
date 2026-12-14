@@ -37,6 +37,10 @@ export const resolveBuildOptions = ({
     configAppliedOpts.push("drawings")
   if (!cliOptions?.drawing && configBuild?.drawing)
     configAppliedOpts.push("drawing")
+  if (!cliOptions?.stackups && configBuild?.stackups)
+    configAppliedOpts.push("stackups")
+  if (!cliOptions?.stackup && configBuild?.stackup)
+    configAppliedOpts.push("stackup")
   if (!cliOptions?.glbs && configBuild?.glbs) {
     configAppliedOpts.push("glbs")
   }
@@ -63,6 +67,8 @@ export const resolveBuildOptions = ({
     previewImages: cliOptions?.previewImages ?? configBuild?.previewImages,
     drawings: cliOptions?.drawings ?? configBuild?.drawings,
     drawing: cliOptions?.drawing ?? configBuild?.drawing,
+    stackups: cliOptions?.stackups ?? configBuild?.stackups,
+    stackup: cliOptions?.stackup ?? configBuild?.stackup,
     glbs: cliOptions?.glbs ?? configBuild?.glbs,
     step: cliOptions?.step ?? configBuild?.step,
     routingDisabled:

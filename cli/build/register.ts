@@ -27,6 +27,7 @@ import { validateMainInDist } from "../utils/validate-main-in-dist"
 import { type BuildCommandOptions, applyCiBuildOptions } from "./build-ci"
 import { buildFile } from "./build-file"
 import { buildDrawings } from "./build-drawings"
+import { buildStackups } from "./build-stackups"
 import { buildGlbs } from "./build-glbs"
 import { buildKicadPcm } from "./build-kicad-pcm"
 import { buildStepFiles } from "./build-step-files"
@@ -220,6 +221,11 @@ export const registerBuild = (program: Command) => {
       "Generate a drawing selected by name or SVG filename",
     )
     .option("--glbs", "Generate GLB 3D model files for every successful build")
+    .option("--stackups", "Generate stackup SVGs for every successful build")
+    .option(
+      "--stackup <board-id-or-filename>",
+      "Generate a stackup selected by PCB board ID or SVG filename",
+    )
     .option("--step", "Generate STEP 3D model files for every successful build")
     .option(
       "--routing-history",
@@ -904,6 +910,9 @@ export const registerBuild = (program: Command) => {
         if (resolvedOptions?.drawings || resolvedOptions?.drawing) {
           await buildDrawings({ builtFiles, drawing: resolvedOptions.drawing })
         }
+        if (resolvedOptions?.stackups || resolvedOptions?.stackup) {
+          await buildStackups({ builtFiles, stackup: resolvedOptions.stackup })
+        }
 
         if (resolvedOptions?.previewGltf) {
           console.log("Generating preview GLTF...")
@@ -1170,6 +1179,8 @@ export const registerBuild = (program: Command) => {
           resolvedOptions?.drawings && "drawings",
           resolvedOptions?.drawing && `drawing=${resolvedOptions.drawing}`,
           resolvedOptions?.glbs && "glbs",
+          resolvedOptions?.stackups && "stackups",
+          resolvedOptions?.stackup && `stackup=${resolvedOptions.stackup}`,
           resolvedOptions?.step && "step",
           resolvedOptions?.routingHistory && "routing-history",
           resolvedOptions?.kicadProject && "kicad-project",

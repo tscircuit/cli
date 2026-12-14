@@ -29,6 +29,8 @@ export interface BuildCommandOptions {
   previewGltf?: boolean
   drawings?: boolean
   drawing?: string
+  stackups?: boolean
+  stackup?: string
   glbs?: boolean
   step?: boolean
   routingHistory?: boolean

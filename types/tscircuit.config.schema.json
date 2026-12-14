@@ -160,6 +160,14 @@
         "drawing": {
           "type": "string",
           "description": "Select a drawing page by name or SVG filename."
+        },
+        "stackups": {
+          "type": "boolean",
+          "description": "Generate physical stackup SVGs for every successful build."
+        },
+        "stackup": {
+          "type": "string",
+          "description": "Select a physical stackup by PCB board ID or SVG filename."
         }
       },
       "description": "Build output toggles."
