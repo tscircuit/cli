@@ -67,19 +67,6 @@ export function stackupMaterials({
       )
     values[field as Material] = value
   }
-  const declared = new Set(frequencies.filter((hz) => hz !== undefined))
-  if (supplied.permittivityFrequencyHz !== undefined)
-    declared.add(supplied.permittivityFrequencyHz)
-  if (declared.size > 1)
-    throw new Diagnostic(
-      "pipeline",
-      "stackup",
-      `Conflicting dielectric reference frequencies (Hz): ${[...declared].join(", ")}`,
-      {
-        subjects: [{ kind: "option", id: "materials.permittivityFrequencyHz" }],
-        hint: "Use relative permittivity and loss tangent from the same datasheet frequency for every laminate and soldermask layer. Changing the frequency alone cannot convert the values.",
-      },
-    )
   const missing = Object.keys(values).filter(
     (key) => values[key as Material] === undefined,
   )
