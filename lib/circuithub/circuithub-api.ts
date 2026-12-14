@@ -223,11 +223,15 @@ export const createCircuithubApi = ({
   }
 
   return {
-    createUploadSession: (
-      workspace: string,
-      files: { filename: string; size: number }[],
-      exportClassification: CircuithubExportClassification,
-    ) =>
+    createUploadSession: ({
+      workspace,
+      files,
+      exportClassification,
+    }: {
+      workspace: string
+      files: { filename: string; size: number }[]
+      exportClassification: CircuithubExportClassification
+    }) =>
       call<CircuithubUploadSession>(
         "POST",
         `/upload-sessions?workspace=${encodeURIComponent(workspace)}`,

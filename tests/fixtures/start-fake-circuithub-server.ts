@@ -26,6 +26,26 @@ interface FakeGrant {
   previousRefreshToken?: { token: string; replacedAt: number; reused: boolean }
 }
 
+interface FakeUploadSession {
+  sessionId: string
+  imported: {
+    projectId: number
+    revisionId: number
+    revisionNumber: number
+  } | null
+  importRequirements: { assumptions: unknown[] }
+  exportClassification:
+    | { tag: "EAR99" | "not_export_controlled" | "ITAR" }
+    | { tag: "ECCN"; contents: string }
+  uploadUrls: {
+    fileId: string
+    filename: string
+    size: number
+    uploadUrl: string
+    expiresAt: string
+  }[]
+}
+
 /**
  * A stand-in for api.circuithub.com that walks a project through import and
  * CAM analysis and answers quote requests with recorded-shape responses.
@@ -52,7 +72,7 @@ export const startFakeCircuithubServer = async ({
   const oauthRequests: FakeCircuithubOauthRequest[] = []
   const uploads = new Map<string, string>()
   const sessionId = "fb742764-89fd-4e2a-bf46-04ceb4efb0f8"
-  let session: any
+  let session: FakeUploadSession | undefined
   let boardReads = 0
   let issued = 0
   const clientId = "tscircuit-cli-client"
@@ -283,8 +303,10 @@ export const startFakeCircuithubServer = async ({
           return json(session, 201)
         }
         case `GET /v1/upload-sessions/${sessionId}`:
+          if (!session) return json({ error: { code: "NOT_FOUND" } }, 404)
           return json({ ...session, uploadUrls: null })
         case `POST /v1/upload-sessions/${sessionId}/import`: {
+          if (!session) return json({ error: { code: "NOT_FOUND" } }, 404)
           if (session.imported)
             return json(
               {

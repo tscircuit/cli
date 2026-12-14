@@ -269,11 +269,11 @@ export const createCircuithubQuote = async (
     )
   }
   log(`Uploading ${encoded.length} files to CircuitHub...`)
-  const session = await api.createUploadSession(
-    options.workspace!,
-    result.files,
+  const session = await api.createUploadSession({
+    workspace: options.workspace!,
+    files: result.files,
     exportClassification,
-  )
+  })
   const uploads = session.uploadUrls
   if (
     !uploads ||
