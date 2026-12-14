@@ -1,7 +1,7 @@
 import { type Board, Diagnostic } from "@tscircuit/signal-integrity-pipeline"
 
 // circuit-json#1106. The pinned solver consumes one frequency per run.
-type DielectricProperty = {
+type DielectricCharacteristic = {
   frequency_hz: number
   relative_permittivity?: number
   loss_tangent?: number
@@ -10,7 +10,7 @@ type Layer = Extract<
   Board["circuitJson"][number],
   { type: "pcb_stackup" }
 >["layers"][number] & {
-  dielectric_properties?: DielectricProperty[]
+  dielectric_characteristics?: DielectricCharacteristic[]
 }
 
 export function selectDielectricFrequency({
@@ -34,7 +34,7 @@ export function selectDielectricFrequency({
         (supplied?.maskThicknessMm ?? layer.thickness) === 0
       )
         continue
-      const rows = layer.dielectric_properties
+      const rows = layer.dielectric_characteristics
       let frequencies: number[]
       if (rows !== undefined) {
         if (
@@ -87,7 +87,7 @@ export function selectDielectricFrequency({
     return {
       ...record,
       layers: layers.map((layer) => {
-        const row = layer.dielectric_properties?.find(
+        const row = layer.dielectric_characteristics?.find(
           (item) => item.frequency_hz === frequency,
         )
         if (!row || layer.layer_type === "copper") return layer
