@@ -39,7 +39,7 @@
     "@types/semver": "^7.5.8",
     "bun-match-svg": "^0.0.12",
     "chokidar": "4.0.1",
-    "circuit-json": "https://pkg.pr.new/circuit-json@b4353a1251bec3e6b235470c6c166ebac2c0d683",
+    "circuit-json": "https://pkg.pr.new/circuit-json@418d6a99b92b3628094b45df57ca7fe290c1f513",
     "circuit-json-to-3d-png": "^0.0.6",
     "circuit-json-to-altium": "github:tscircuit/circuit-json-to-altium#1a50d0dd2c0737cf940d92c0315852dc0111dd87",
     "circuit-json-to-bom-csv": "^0.0.26",
@@ -84,14 +84,14 @@
     "simulate-return-current": "https://pkg.pr.new/tscircuit/simulate-return-current@a3736c708149885c12f17a072b8a60ea4a7cd2b2",
     "stepts": "^0.0.3",
     "tempy": "^3.1.0",
-    "tscircuit": "https://pkg.pr.new/tscircuit@b0670a121cc0b53fb251c01a7bd03b8b7ddf0f80",
+    "tscircuit": "0.0.3354-libonly",
     "tsx": "^4.7.1",
     "typed-ky": "^0.0.4",
-    "@tscircuit/parts-engine": "https://pkg.pr.new/@tscircuit/parts-engine@c4371fb053a307b5fb20dc1d6dd2bc45a1b48255",
-    "circuit-json-to-sysconfig": "https://pkg.pr.new/tscircuit/circuit-json-to-sysconfig@f02780019862e01b139fbf3cac160efc796747fb"
+    "@tscircuit/parts-engine": "0.0.42",
+    "circuit-json-to-sysconfig": "https://pkg.pr.new/tscircuit/circuit-json-to-sysconfig@793b177969514626c9d602bc0e995fd848a41837"
   },
   "peerDependencies": {
-    "tscircuit": "https://pkg.pr.new/tscircuit@b0670a121cc0b53fb251c01a7bd03b8b7ddf0f80"
+    "tscircuit": "*"
   },
   "bin": {
     "tscircuit-cli": "./cli/entrypoint.js"
@@ -109,11 +109,10 @@
   },
   "overrides": {
     "altiumts": "0.0.59",
-    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@1b77264dbb0b11d199ba88499985f806f303979a",
-    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@20d69064eaa88a05f1d2f6c4f31651223dc62910",
-    "@tscircuit/core": "https://pkg.pr.new/@tscircuit/core@bdbb9ec0f1490d441f67e8a648edd61a5ed747d1",
-    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@3786cd5a50d3cb13cd931df415eb5e925e8ff828",
-    "circuit-json": "https://pkg.pr.new/circuit-json@b4353a1251bec3e6b235470c6c166ebac2c0d683"
+    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@e13ff17eea6a0504a023d89b1387c9a872a8c0cd",
+    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@cac5281c41d090420be1316b5d4c5f9cb98ab813",
+    "@tscircuit/core": "https://pkg.pr.new/@tscircuit/core@fa3da59fd922b4784e26c53140fa902cbd9c5886",
+    "circuit-json": "https://pkg.pr.new/circuit-json@418d6a99b92b3628094b45df57ca7fe290c1f513"
   },
   "scripts": {
     "start": "bun run dev",

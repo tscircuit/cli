@@ -3,17 +3,11 @@ import { writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
-test("malformed Circuit JSON still fails firmware checks and Gerber export", async () => {
+test("malformed Circuit JSON still fails checks, builds and Gerber export", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   const entry = join(tmpDir, "invalid.circuit.json")
   await writeFile(entry, "[invalid json")
-  for (const command of [
-    "check",
-    "check netlist",
-    "check firmware",
-    "build",
-    "export",
-  ]) {
+  for (const command of ["check", "check netlist", "build", "export"]) {
     const args = command === "export" ? " --format gerbers" : ""
     const result = await runCommand(`tsci ${command} ${entry}${args}`)
     expect(result.exitCode).toBe(1)

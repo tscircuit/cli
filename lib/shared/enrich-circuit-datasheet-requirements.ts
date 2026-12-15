@@ -1,8 +1,7 @@
 import {
-  findSourcePortByPinReference,
+  getUnpopulatedSourceComponentIds,
   getReadableCircuitName,
 } from "@tscircuit/circuit-json-util"
-import { getReadableDatasheetPinName } from "./get-readable-datasheet-pin-name"
 import {
   createDatasheetInformationLoader,
   reconcileDatasheetCircuitJson,
@@ -27,11 +26,13 @@ interface DatasheetChip extends SourceSimpleChip {
 export async function enrichCircuitDatasheetRequirements(
   circuitJson: AnyCircuitElement[],
 ): Promise<AnyCircuitElement[]> {
+  const unpopulatedSourceComponentIds =
+    getUnpopulatedSourceComponentIds(circuitJson)
   const chips = circuitJson.filter(
     (chip): chip is DatasheetChip =>
       chip.type === "source_component" &&
       chip.ftype === "simple_chip" &&
-      !chip.do_not_place &&
+      !unpopulatedSourceComponentIds.has(chip.source_component_id) &&
       !!chip.manufacturer_part_number,
   )
   const load = createDatasheetInformationLoader({
@@ -89,49 +90,25 @@ export async function enrichCircuitDatasheetRequirements(
           const datasheetPorts = response.value!.circuitJson.filter(
             (pin) => pin.type === "source_port",
           )
-          const requiredPins = datasheetPorts.filter(
-            (pin) =>
-              pin.requires_decoupling_capacitor ||
-              pin.is_software_control ||
-              pin.controlled_power_pins?.length ||
-              pin.min_decoupling_capacitance !== undefined ||
-              pin.max_decoupling_capacitance !== undefined,
-          )
-          const requiredPinIds = new Set(
-            requiredPins.map((pin) => pin.source_port_id),
-          )
-          const unresolvedReferences: string[] = []
-          for (const pin of requiredPins) {
-            for (const pinReference of [
-              ...(pin.decoupling_ground_pin ? [pin.decoupling_ground_pin] : []),
-              ...(pin.controlled_power_pins ?? []),
-            ]) {
-              const referencedPort = findSourcePortByPinReference(
-                datasheetPorts,
-                pinReference,
-              )
-              if (referencedPort)
-                requiredPinIds.add(referencedPort.source_port_id)
-              else
-                unresolvedReferences.push(
-                  getReadableCircuitName({
-                    name: pinReference,
-                    id: "",
-                    fallback: "unnamed pin",
-                  }),
-                )
-            }
-          }
-          const requiredPinsMissing = [
-            ...datasheetPorts
-              .filter(
-                (pin) =>
-                  requiredPinIds.has(pin.source_port_id) &&
-                  unmatched.has(pin.source_port_id),
-              )
-              .map(getReadableDatasheetPinName),
-            ...unresolvedReferences,
-          ]
+          const requiredPinsMissing = datasheetPorts
+            .filter(
+              (pin) =>
+                pin.should_have_decoupling_capacitor &&
+                unmatched.has(pin.source_port_id),
+            )
+            .map((pin) => {
+              const label = getReadableCircuitName({
+                name:
+                  pin.port_hints?.find(
+                    (hint) =>
+                      hint !== `pin${pin.pin_number}` &&
+                      hint !== String(pin.pin_number),
+                  ) ?? pin.name,
+                id: pin.source_port_id,
+                fallback: "unnamed pin",
+              })
+              return `${label} (pin ${pin.pin_number ?? "unspecified"})`
+            })
           if (requiredPinsMissing.length) {
             enriched = [
               ...enriched,

@@ -24,7 +24,7 @@ test("legacy PCB-only population flags skip MCU validation and cannot count inac
     )
     const port = circuit.find((element) => element.type === "source_port")!
     if (port.type !== "source_port") throw new Error("Missing MCU pin")
-    port.requires_decoupling_capacitor = true
+    port.should_have_decoupling_capacitor = true
     circuit.push({
       type: "pcb_component",
       pcb_component_id: "legacy_mcu",
@@ -39,10 +39,9 @@ test("legacy PCB-only population flags skip MCU validation and cannot count inac
     })
     const entry = join(tmpDir, "unpopulated.circuit.json")
     await writeFile(entry, JSON.stringify(circuit))
-    expect((await runCommand(`tsci check netlist ${entry}`)).exitCode).toBe(0)
-    const focused = await runCommand(`tsci check firmware ${entry}`)
-    expect(focused.exitCode).toBe(0)
-    expect(focused.stdout).toContain("Compatibility is not verified")
+    const checked = await runCommand(`tsci check netlist ${entry}`)
+    expect(checked.exitCode).toBe(0)
+    expect(checked.stdout).toContain("Warnings: 0")
   } finally {
     server.stop(true)
   }

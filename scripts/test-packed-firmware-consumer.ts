@@ -68,13 +68,12 @@ try {
     JSON.stringify({
       private: true,
       type: "module",
-      overrides: Object.fromEntries(
-        Object.entries(
-          (await Bun.file("node_modules/tscircuit/package.json").json())
-            .dependencies,
-        ).filter(([, spec]) => String(spec).startsWith("https://pkg.pr.new/")),
-      ),
-      dependencies: { "@tscircuit/cli": `file:${join(consumerDir, archive)}` },
+      overrides: (await Bun.file("package.json").json()).overrides,
+      dependencies: {
+        "@tscircuit/cli": `file:${join(consumerDir, archive)}`,
+        tscircuit: (await Bun.file("package.json").json()).devDependencies
+          .tscircuit,
+      },
     }),
   )
   await runConsumerCommand([process.execPath, "install", "--ignore-scripts"], {
@@ -85,13 +84,13 @@ try {
   await writeFile(entry, regulatorBoard.replace("OUTPUT_CAPACITOR", ""))
   await runConsumerCommand([process.execPath, cli, "check", entry], {
     cwd: consumerDir,
-    expectedText: "requires a populated capacitor",
+    expectedText: "should have a populated decoupling capacitor",
   })
   await runConsumerCommand(
     [process.execPath, cli, "build", entry, "--disable-pcb"],
     {
       cwd: consumerDir,
-      expectedText: "requires a populated capacitor",
+      expectedText: "should have a populated decoupling capacitor",
     },
   )
   const gerbers = join(consumerDir, "reference-gerbers.zip")
@@ -151,6 +150,20 @@ try {
   const zip = await JSZip.loadAsync(await Bun.file(gerbers).arrayBuffer())
   if (!zip.file("Edge_Cuts.gbr"))
     throw new Error("Corrected circuit did not produce a Gerber board outline")
+  await writeFile(
+    entry,
+    regulatorBoard.replace(
+      "OUTPUT_CAPACITOR",
+      populatedOutputCapacitor.replace(
+        'name="C_OUT"',
+        'name="C_OUT" doNotPlace',
+      ),
+    ),
+  )
+  await runConsumerCommand([process.execPath, cli, "check", "netlist", entry], {
+    cwd: consumerDir,
+    expectedText: "should have a populated decoupling capacitor",
+  })
   console.log(
     "Packed CLI: missing hardware produces warnings in check/build; both Gerber exports succeed; adding the capacitor clears the compatibility warning",
   )

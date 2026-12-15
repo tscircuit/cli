@@ -16,7 +16,6 @@ import { registerAuthSetToken } from "./auth/set-token/register"
 import { registerAuthSetupNpmrc } from "./auth/setup-npmrc/register"
 import { registerAuthWhoami } from "./auth/whoami/register"
 import { registerBuild } from "./build/register"
-import { registerCheckFirmware } from "./check/firmware/register"
 import { registerCheckNetlist } from "./check/netlist/register"
 import { registerCheckPcbStyle } from "./check/pcb-style/register"
 import { registerCheckPinSpecification } from "./check/pin-specification/register"
@@ -105,7 +104,6 @@ registerDoctor(program)
 registerReport(program)
 registerReportAutorouter(program)
 registerCheck(program)
-registerCheckFirmware(program)
 registerCheckNetlist(program)
 registerCheckPcbStyle(program)
 registerCheckPinSpecification(program)

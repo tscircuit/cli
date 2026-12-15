@@ -4,15 +4,15 @@ import path from "node:path"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 import { firmwareReferenceJson } from "../../fixtures/firmware-reference-json"
 
-test("prebuilt JSON is freshly checked by focused checks, normal checks, and builds", async () => {
+test("prebuilt JSON is refreshed by normal checks and builds", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   const entry = path.join(tmpDir, "reference.circuit.json")
   await writeFile(entry, JSON.stringify(firmwareReferenceJson()))
-  for (const command of ["check firmware", "check", "check netlist", "build"]) {
+  for (const command of ["check", "check netlist", "build"]) {
     const result = await runCommand(`tsci ${command} ${entry}`)
     expect(result.exitCode).toBe(0)
     expect(result.stdout + result.stderr).toContain(
-      "requires a populated capacitor",
+      "should have a populated decoupling capacitor",
     )
   }
   const built = JSON.parse(

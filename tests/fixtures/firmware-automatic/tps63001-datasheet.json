@@ -9,10 +9,7 @@
         "isOutput": true,
         "providesPower": true,
         "shouldHaveDecouplingCapacitor": true,
-        "providesVoltage": 3.3,
-        "requiresDecouplingCapacitor": true,
-        "decouplingGroundPin": "pin3",
-        "recommendedDecouplingCapacitorCapacitance": "15uF"
+        "providesVoltage": 3.3
       },
       "pin2": {
         "isBidirectional": true
@@ -29,10 +26,7 @@
         "isInput": true,
         "requiresPower": true,
         "mustBeConnected": true,
-        "shouldHaveDecouplingCapacitor": true,
-        "requiresDecouplingCapacitor": true,
-        "decouplingGroundPin": "pin3",
-        "recommendedDecouplingCapacitorCapacitance": "4.7uF"
+        "shouldHaveDecouplingCapacitor": true
       },
       "pin6": {
         "isInput": true

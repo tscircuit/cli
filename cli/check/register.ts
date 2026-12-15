@@ -16,8 +16,7 @@ export const check = async (file?: string) => {
     }),
   )
 
-  const diagnostics = analyzeCircuitJson(circuitJson)
-  return formatCircuitJsonDiagnostics(diagnostics)
+  return formatCircuitJsonDiagnostics(analyzeCircuitJson(circuitJson))
 }
 
 export const registerCheck = (program: Command) => {

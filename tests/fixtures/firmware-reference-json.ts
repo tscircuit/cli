@@ -14,8 +14,7 @@ export function firmwareReferenceJson(): AnyCircuitElement[] {
       name: "VREF",
       source_component_id: "source_component_mcu",
       source_port_id: "source_port_vref",
-      requires_decoupling_capacitor: true,
-      decoupling_ground_pin: "VSS",
+      should_have_decoupling_capacitor: true,
     },
     {
       type: "source_port",

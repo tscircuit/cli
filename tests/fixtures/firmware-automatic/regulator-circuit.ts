@@ -32,6 +32,13 @@ export function regulatorCircuit(): AnyCircuitElement[] {
       pin_number: 5,
     },
     {
+      type: "source_port",
+      source_port_id: "vina",
+      source_component_id: "reg",
+      name: "VINA",
+      pin_number: 8,
+    },
+    {
       type: "source_component",
       ftype: "simple_capacitor",
       source_component_id: "input_cap",
@@ -55,7 +62,7 @@ export function regulatorCircuit(): AnyCircuitElement[] {
     {
       type: "source_trace",
       source_trace_id: "to_vin",
-      connected_source_port_ids: ["vin", "input_cap1"],
+      connected_source_port_ids: ["vin", "vina", "input_cap1"],
       connected_source_net_ids: [],
     },
     {

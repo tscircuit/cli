@@ -1,17 +1,51 @@
 import { refreshFirmwareCompatibility } from "lib/shared/refresh-firmware-compatibility"
+import { getCircuitJsonForCheck } from "../shared"
 import { convertCircuitJsonToReadableNetlist } from "circuit-json-to-readable-netlist"
-import { categorizeErrorOrWarning } from "@tscircuit/circuit-json-util"
+import {
+  categorizeErrorOrWarning,
+  type DrcCategory,
+} from "@tscircuit/circuit-json-util"
 import type { Command } from "commander"
+import { getEntrypoint } from "lib/shared/get-entrypoint"
 import {
   analyzeCircuitJson,
-  formatCircuitJsonDiagnostics,
+  type CircuitJsonIssue,
 } from "lib/shared/circuit-json-diagnostics"
-import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
+import path from "node:path"
+
+const normalizeCategory = (category: string): DrcCategory =>
+  category === "netlist" ||
+  category === "pin_specification" ||
+  category === "placement" ||
+  category === "routing"
+    ? category
+    : "unknown"
+
+const isNetlistDiagnostic = (issue: CircuitJsonIssue) =>
+  normalizeCategory(categorizeErrorOrWarning(issue)) === "netlist"
+
+const resolveInputFilePath = async (file?: string) => {
+  if (file) {
+    return path.isAbsolute(file) ? file : path.resolve(process.cwd(), file)
+  }
+
+  const entrypoint = await getEntrypoint({
+    projectDir: process.cwd(),
+  })
+
+  if (!entrypoint) {
+    throw new Error("No input file provided and no entrypoint found")
+  }
+
+  return entrypoint
+}
 
 export const checkNetlist = async (file?: string) => {
-  const circuitJson = await refreshFirmwareCompatibility(
+  const resolvedInputFilePath = await resolveInputFilePath(file)
+
+  const typedCircuitJson = await refreshFirmwareCompatibility(
     await getCircuitJsonForCheck({
-      filePath: await resolveCheckInputFilePath(file),
+      filePath: resolvedInputFilePath,
       allowPrebuiltCircuitJson: true,
       platformConfig: {
         pcbDisabled: true,
@@ -20,25 +54,46 @@ export const checkNetlist = async (file?: string) => {
       },
     }),
   )
-  const diagnostics = analyzeCircuitJson(circuitJson)
-  const errors = diagnostics.errors.filter(
-    (issue) => categorizeErrorOrWarning(issue) === "netlist",
-  )
-  const warnings = diagnostics.warnings.filter(
-    (issue) => categorizeErrorOrWarning(issue) === "netlist",
-  )
-  return `${formatCircuitJsonDiagnostics({ errors, warnings })}\n\nReadable Netlist:\n${convertCircuitJsonToReadableNetlist(circuitJson)}`
+
+  const diagnostics = analyzeCircuitJson(typedCircuitJson)
+  const netlistErrors = diagnostics.errors.filter(isNetlistDiagnostic)
+  const netlistWarnings = diagnostics.warnings.filter(isNetlistDiagnostic)
+  const readableNetlist = convertCircuitJsonToReadableNetlist(typedCircuitJson)
+
+  const diagnosticsLines = [
+    `Errors: ${netlistErrors.length}`,
+    `Warnings: ${netlistWarnings.length}`,
+  ]
+
+  if (netlistErrors.length > 0) {
+    diagnosticsLines.push(
+      ...netlistErrors.map((err) => `- ${err.type}: ${err.message ?? ""}`),
+    )
+  }
+
+  if (netlistWarnings.length > 0) {
+    diagnosticsLines.push(
+      ...netlistWarnings.map((warning) => {
+        const issueType =
+          warning.warning_type ?? warning.error_type ?? warning.type
+        return `- ${issueType}: ${warning.message ?? ""}`
+      }),
+    )
+  }
+
+  return `${diagnosticsLines.join("\n")}\n\nReadable Netlist:\n${readableNetlist}`
 }
 
 export const registerCheckNetlist = (program: Command) => {
   program.commands
-    .find((command) => command.name() === "check")!
+    .find((c) => c.name() === "check")!
     .command("netlist")
     .description("Partially build and validate the netlist")
     .argument("[file]", "Path to the entry file")
     .action(async (file?: string) => {
       try {
-        console.log(await checkNetlist(file))
+        const output = await checkNetlist(file)
+        console.log(output)
       } catch (error) {
         console.error(error instanceof Error ? error.message : String(error))
         process.exit(1)

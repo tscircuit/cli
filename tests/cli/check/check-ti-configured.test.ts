@@ -23,13 +23,23 @@ test("existing configured TI pin attributes pass without a separate firmware pla
         ),
       ),
     )
-    const result = await runCommand(`tsci check firmware ${entry}`)
+    const result = await runCommand(`tsci check netlist ${entry}`)
     expect(result.exitCode).toBe(0)
-    expect(result.stdout).toContain("TI pin configurations checked: 1")
+    expect(result.stdout).toContain("Warnings: 0")
     expect(result.stdout).toContain("Errors: 0")
     const circuit: AnyCircuitElement[] = JSON.parse(
       await readFile(entry, "utf8"),
     )
+    const missingDirection = circuit.map((pin) => {
+      if (pin.type !== "source_port" || pin.pin_number !== 5) return pin
+      const { is_output, ...unconfiguredPin } = pin
+      return unconfiguredPin
+    })
+    await writeFile(entry, JSON.stringify(missingDirection))
+    const warning = await runCommand(`tsci check netlist ${entry}`)
+    expect(warning.exitCode).toBe(0)
+    expect(warning.stdout).toContain("GPIO direction is missing")
+    expect(warning.stdout).toContain("Errors: 0")
     await writeFile(
       entry,
       JSON.stringify(
@@ -40,9 +50,9 @@ test("existing configured TI pin attributes pass without a separate firmware pla
         ),
       ),
     )
-    const unpopulated = await runCommand(`tsci check firmware ${entry}`)
+    const unpopulated = await runCommand(`tsci check netlist ${entry}`)
     expect(unpopulated.exitCode).toBe(0)
-    expect(unpopulated.stdout).toContain("Compatibility is not verified")
+    expect(unpopulated.stdout).toContain("Warnings: 0")
   } finally {
     server.stop(true)
   }
