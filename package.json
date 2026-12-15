@@ -84,14 +84,14 @@
     "simulate-return-current": "https://pkg.pr.new/tscircuit/simulate-return-current@a3736c708149885c12f17a072b8a60ea4a7cd2b2",
     "stepts": "^0.0.3",
     "tempy": "^3.1.0",
-    "tscircuit": "https://pkg.pr.new/tscircuit@e92a021889b42fe6a155dfbd456c281ebb7db06c",
+    "tscircuit": "https://pkg.pr.new/tscircuit@de2ede434a1793760c7a96513c10af23b7793717",
     "tsx": "^4.7.1",
     "typed-ky": "^0.0.4",
     "@tscircuit/parts-engine": "0.0.42",
-    "circuit-json-to-sysconfig": "https://pkg.pr.new/tscircuit/circuit-json-to-sysconfig@793b177969514626c9d602bc0e995fd848a41837"
+    "circuit-json-to-sysconfig": "https://pkg.pr.new/tscircuit/circuit-json-to-sysconfig@657bd6e235366ea04c9f0cea51051a0c630e74e0"
   },
   "peerDependencies": {
-    "tscircuit": "https://pkg.pr.new/tscircuit@e92a021889b42fe6a155dfbd456c281ebb7db06c"
+    "tscircuit": "https://pkg.pr.new/tscircuit@de2ede434a1793760c7a96513c10af23b7793717"
   },
   "bin": {
     "tscircuit-cli": "./cli/entrypoint.js"
@@ -109,9 +109,9 @@
   },
   "overrides": {
     "altiumts": "0.0.59",
-    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@e13ff17eea6a0504a023d89b1387c9a872a8c0cd",
-    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@cac5281c41d090420be1316b5d4c5f9cb98ab813",
-    "@tscircuit/core": "https://pkg.pr.new/@tscircuit/core@fa3da59fd922b4784e26c53140fa902cbd9c5886",
+    "@tscircuit/checks": "https://pkg.pr.new/@tscircuit/checks@01bd95dae114cc82981df9e5c892a21d46cfffce",
+    "@tscircuit/circuit-json-util": "https://pkg.pr.new/@tscircuit/circuit-json-util@0f4addcac1486df1e0260e086fd8b1bd276b7f68",
+    "@tscircuit/core": "https://pkg.pr.new/@tscircuit/core@8bb1d1861679f296fe856037829218045d3cc473",
     "circuit-json": "https://pkg.pr.new/circuit-json@418d6a99b92b3628094b45df57ca7fe290c1f513"
   },
   "scripts": {
