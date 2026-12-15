@@ -19,6 +19,7 @@ import {
   type DrcIgnoreOptions,
   filterDiagnosticsByDrcCategory,
 } from "./drc-diagnostic-filter"
+import { getRoutingRecoveryHint } from "./get-routing-recovery-hint"
 
 export type BuildFileOutcome = {
   ok: boolean
@@ -52,6 +53,7 @@ export const buildFile = async (
       normalizedInputPath.endsWith(".circuit.json") ||
       normalizedInputPath.endsWith("/circuit.json")
     let circuitJson: AnyCircuitElement[] = []
+    let hasFailedRoutingPhase = false
 
     if (isPrebuiltCircuitJson) {
       const parsed = JSON.parse(fs.readFileSync(input, "utf-8"))
@@ -74,6 +76,7 @@ export const buildFile = async (
         solverDiagnostics: options?.solverDiagnostics,
       })
       circuitJson = result.circuitJson
+      hasFailedRoutingPhase = result.hasFailedRoutingPhase
     }
 
     fs.mkdirSync(path.dirname(output), { recursive: true })
@@ -124,6 +127,17 @@ export const buildFile = async (
             ].join("\n"),
           ),
         )
+        if (
+          !isPrebuiltCircuitJson &&
+          !options?.ignoreRoutingDrc &&
+          !platformConfigWithCliDefaults.routingDisabled
+        ) {
+          const hint = getRoutingRecoveryHint({
+            errors: filteredDiagnostics.errors,
+            hasFailedRoutingPhase,
+          })
+          if (hint) console.error(kleur.yellow(hint))
+        }
       }
     }
 

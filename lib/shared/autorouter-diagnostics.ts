@@ -210,6 +210,10 @@ export class AutorouterDiagnostics {
     }
   }
 
+  get hasFailedPhase() {
+    return this.summary.some((phase) => phase.error !== undefined)
+  }
+
   get isActive() {
     return Boolean(
       this.options.enabled ||

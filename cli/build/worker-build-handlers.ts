@@ -15,6 +15,7 @@ import { getPlatformConfigWithCliDefaults } from "../../lib/shared/get-platform-
 import { mergePlatformConfigs } from "../../lib/shared/platform-config-utils"
 import { registerStaticAssetLoaders } from "../../lib/shared/register-static-asset-loaders"
 import { filterDiagnosticsByDrcCategory } from "./drc-diagnostic-filter"
+import { getRoutingRecoveryHint } from "./get-routing-recovery-hint"
 import { DEFAULT_IMAGE_FORMAT_SELECTION } from "./image-format-selection"
 import {
   writeGlbFromCircuitJson,
@@ -70,31 +71,32 @@ export const handleBuildFile = async (
       normalizedInputPath.endsWith(".circuit.json") ||
       normalizedInputPath.endsWith("/circuit.json")
 
-    const circuitJson = isPrebuiltCircuitJson
-      ? loadCircuitJsonFromInputFile(filePath)
-      : (
-          await generateCircuitJson({
-            filePath,
-            projectDir,
-            platformConfig: platformConfigWithCliDefaults,
-            injectedProps: options?.injectedProps,
-            autorouterDiagnostics: options?.autorouterDiagnostics
-              ? {
-                  ...options.autorouterDiagnostics,
-                  log: (message) => workerLog(message),
-                }
-              : undefined,
-            solverDiagnostics: options?.solverDiagnostics
-              ? {
-                  ...options.solverDiagnostics,
-                  log: (message) => workerLog(message),
-                }
-              : undefined,
-            onAsyncEffectStatus: (asyncEffectName) => {
-              workerStatus(`waiting on ${asyncEffectName}…`)
-            },
-          })
-        ).circuitJson
+    const { circuitJson, hasFailedRoutingPhase } = isPrebuiltCircuitJson
+      ? {
+          circuitJson: loadCircuitJsonFromInputFile(filePath),
+          hasFailedRoutingPhase: false,
+        }
+      : await generateCircuitJson({
+          filePath,
+          projectDir,
+          platformConfig: platformConfigWithCliDefaults,
+          injectedProps: options?.injectedProps,
+          autorouterDiagnostics: options?.autorouterDiagnostics
+            ? {
+                ...options.autorouterDiagnostics,
+                log: (message) => workerLog(message),
+              }
+            : undefined,
+          solverDiagnostics: options?.solverDiagnostics
+            ? {
+                ...options.solverDiagnostics,
+                log: (message) => workerLog(message),
+              }
+            : undefined,
+          onAsyncEffectStatus: (asyncEffectName) => {
+            workerStatus(`waiting on ${asyncEffectName}…`)
+          },
+        })
 
     fs.mkdirSync(path.dirname(outputPath), { recursive: true })
     archiveCircuitJsonBuild({
@@ -150,6 +152,17 @@ export const handleBuildFile = async (
         )
         for (const line of getIssueTypeCountLines(filteredDiagnostics.errors)) {
           workerLog(line)
+        }
+        if (
+          !isPrebuiltCircuitJson &&
+          !options?.ignoreRoutingDrc &&
+          !platformConfigWithCliDefaults.routingDisabled
+        ) {
+          const hint = getRoutingRecoveryHint({
+            errors: filteredDiagnostics.errors,
+            hasFailedRoutingPhase,
+          })
+          if (hint) workerLog(hint)
         }
       }
     }
