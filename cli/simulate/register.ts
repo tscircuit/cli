@@ -1,5 +1,8 @@
 import type { PlatformConfig } from "@tscircuit/props"
-import { Diagnostic } from "@tscircuit/signal-integrity-pipeline"
+import {
+  Diagnostic,
+  pcbSimulationInput,
+} from "@tscircuit/signal-integrity-pipeline"
 import type { Command } from "commander"
 import { runSimulation } from "lib/eecircuit-engine/run-simulation"
 import { loadRuntimeProjectConfig } from "lib/project-config"
@@ -50,16 +53,12 @@ export const registerSimulate = (program: Command) => {
             projectDir,
           }),
         })
-        if (
-          circuitJson.some(
-            (record) =>
-              record.type === "simulation_pcb_transient_channel_simulation",
-          )
-        ) {
+        const pcbInput = pcbSimulationInput(circuitJson)
+        if (pcbInput) {
           await runPcbSpiceSimulation({
             file,
             projectDir,
-            circuitJson,
+            pcbInput,
             output: options.output,
             baseDir,
           })

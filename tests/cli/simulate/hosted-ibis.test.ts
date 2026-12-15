@@ -5,7 +5,7 @@ import { getHostedIbisInput } from "./get-hosted-ibis-input"
 
 test("TSX sources opt into public HTTPS validation for hosted IBIS models", async () => {
   const input = await getHostedIbisInput()
-  const model = input.circuitJson.find(
+  const model = input.pcbInput.circuitJson.find(
     (record) => record.type === "simulation_ibis_model",
   )
   expect(
