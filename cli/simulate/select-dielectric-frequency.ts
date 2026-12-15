@@ -1,18 +1,5 @@
 import { type Board, Diagnostic } from "@tscircuit/signal-integrity-pipeline"
 
-// circuit-json#1106. The pinned solver consumes one frequency per run.
-type DielectricCharacteristic = {
-  frequency_hz: number
-  relative_permittivity?: number
-  loss_tangent?: number
-}
-type Layer = Extract<
-  Board["circuitJson"][number],
-  { type: "pcb_stackup" }
->["layers"][number] & {
-  dielectric_characteristics?: DielectricCharacteristic[]
-}
-
 export function selectDielectricFrequency({
   circuit,
   supplied,
@@ -22,7 +9,7 @@ export function selectDielectricFrequency({
 }): Board["circuitJson"] {
   return circuit.map((record) => {
     if (record.type !== "pcb_stackup") return record
-    const layers: Layer[] = record.layers
+    const { layers } = record
     let common =
       supplied?.permittivityFrequencyHz === undefined
         ? undefined
@@ -87,26 +74,30 @@ export function selectDielectricFrequency({
     return {
       ...record,
       layers: layers.map((layer) => {
+        if (layer.layer_type === "copper") return layer
         const row = layer.dielectric_characteristics?.find(
           (item) => item.frequency_hz === frequency,
         )
-        if (!row || layer.layer_type === "copper") return layer
+        if (!row) return layer
         const selected = {
           ...layer,
           relative_permittivity:
             row.relative_permittivity ?? layer.relative_permittivity,
-          loss_tangent: row.loss_tangent,
         }
         if (layer.layer_type === "dielectric") {
+          const dielectric = { ...selected, loss_tangent: row.loss_tangent }
           if (
             layer.dielectric_properties_frequency_hz !== undefined &&
             layer.dielectric_properties_frequency_hz !== frequency
           ) {
-            selected.relative_permittivity = row.relative_permittivity
+            dielectric.relative_permittivity = row.relative_permittivity
           } else {
-            selected.loss_tangent = row.loss_tangent ?? layer.loss_tangent
+            dielectric.loss_tangent = row.loss_tangent ?? layer.loss_tangent
           }
-          return { ...selected, dielectric_properties_frequency_hz: frequency }
+          return {
+            ...dielectric,
+            dielectric_properties_frequency_hz: frequency,
+          }
         }
         return selected
       }),

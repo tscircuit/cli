@@ -23,7 +23,7 @@ Use the existing board preset when it matches your fabrication order.
 ```
 
 Core derives the stack from the construction. Imported stacks take precedence.
-With tscircuit/core#6219, JLCPCB 4, 6 and 8 layer NP-155F presets include
+With Core 0.0.2533 or later, JLCPCB 4, 6 and 8 layer NP-155F presets include
 the [calculator mask](https://jlcpcb.com/help/article/user-guide-to-the-jlcpcb-impedance-calculator)
 above copper (0.01524 mm, relative permittivity 3.8). The guide has no
 separate values for Standard and Economy. These are planar calculator
@@ -74,5 +74,5 @@ Explicit settings override individual fields. Per-layer foil conductivity still
 takes precedence in extraction. The CLI converts RMS roughness from mm to µm.
 The pipeline requires a uniform profile and one dielectric reference frequency.
 The structured `stackup` error lists missing or nonuniform fields. Older
-exports may also need mask thickness and permittivity. Only use zero mask
+exports and TSX builds using older Core releases also need mask thickness and permittivity. Only use zero mask
 thickness for bare copper. No mask record means the surface is unknown.
