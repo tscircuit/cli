@@ -210,8 +210,13 @@ export class AutorouterDiagnostics {
     }
   }
 
-  get hasFailedPhase() {
-    return this.summary.some((phase) => phase.error !== undefined)
+  get canDumpFailedPhase() {
+    return this.summary.some(
+      ({ error, routingPhaseIndex }) =>
+        error !== undefined &&
+        typeof routingPhaseIndex === "number" &&
+        !this.shouldDumpFailedInput(routingPhaseIndex),
+    )
   }
 
   get isActive() {

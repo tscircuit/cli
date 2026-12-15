@@ -23,7 +23,7 @@ test("build prints one routing hint for missing connections and keeps errors.jso
     stderr.split("\n").filter((line) => line.startsWith("Routing hint:")),
   ).toMatchInlineSnapshot(`
     [
-      "Routing hint: Check routeRemaining. Route the missing connection in an earlier <autoroutingphase /> or set pcbPath on its <trace />.",
+      "Routing hint: Check routeRemaining or set pcbPath on the missing <trace /> to route it by hand.",
     ]
   `)
 

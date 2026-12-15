@@ -53,7 +53,7 @@ export const buildFile = async (
       normalizedInputPath.endsWith(".circuit.json") ||
       normalizedInputPath.endsWith("/circuit.json")
     let circuitJson: AnyCircuitElement[] = []
-    let hasFailedRoutingPhase = false
+    let canDumpFailedPhase = false
 
     if (isPrebuiltCircuitJson) {
       const parsed = JSON.parse(fs.readFileSync(input, "utf-8"))
@@ -76,7 +76,7 @@ export const buildFile = async (
         solverDiagnostics: options?.solverDiagnostics,
       })
       circuitJson = result.circuitJson
-      hasFailedRoutingPhase = result.hasFailedRoutingPhase
+      canDumpFailedPhase = result.canDumpFailedPhase
     }
 
     fs.mkdirSync(path.dirname(output), { recursive: true })
@@ -134,7 +134,7 @@ export const buildFile = async (
         ) {
           const hint = getRoutingRecoveryHint({
             errors: filteredDiagnostics.errors,
-            hasFailedRoutingPhase,
+            canDumpFailedPhase,
           })
           if (hint) console.error(kleur.yellow(hint))
         }

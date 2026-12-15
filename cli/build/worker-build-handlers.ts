@@ -71,10 +71,10 @@ export const handleBuildFile = async (
       normalizedInputPath.endsWith(".circuit.json") ||
       normalizedInputPath.endsWith("/circuit.json")
 
-    const { circuitJson, hasFailedRoutingPhase } = isPrebuiltCircuitJson
+    const { circuitJson, canDumpFailedPhase } = isPrebuiltCircuitJson
       ? {
           circuitJson: loadCircuitJsonFromInputFile(filePath),
-          hasFailedRoutingPhase: false,
+          canDumpFailedPhase: false,
         }
       : await generateCircuitJson({
           filePath,
@@ -160,7 +160,7 @@ export const handleBuildFile = async (
         ) {
           const hint = getRoutingRecoveryHint({
             errors: filteredDiagnostics.errors,
-            hasFailedRoutingPhase,
+            canDumpFailedPhase,
           })
           if (hint) workerLog(hint)
         }
