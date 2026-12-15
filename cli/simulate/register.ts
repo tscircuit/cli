@@ -50,25 +50,12 @@ export const registerSimulate = (program: Command) => {
             projectDir,
           }),
         })
-        const engines = circuitJson.flatMap((record) =>
-          record.type === "simulation_experiment" ? [record.spice_engine] : [],
-        )
-        if (engines.includes("pcb_spice")) {
-          throw new Error(
-            'Replace spiceEngine="pcb_spice" with <simulation.pcbtransientchannelsimulation> and regenerate Circuit JSON',
-          )
-        }
         if (
           circuitJson.some(
             (record) =>
               record.type === "simulation_pcb_transient_channel_simulation",
           )
         ) {
-          if (engines.length > 0) {
-            throw new Error(
-              "Run PCB channel simulations and analog experiments in separate entries",
-            )
-          }
           await runPcbSpiceSimulation({
             file,
             projectDir,
@@ -77,9 +64,6 @@ export const registerSimulate = (program: Command) => {
             baseDir,
           })
           return
-        }
-        if (engines.some((engine) => engine && engine !== "ngspice")) {
-          throw new Error("simulate supports ngspice for analog experiments")
         }
         if (options.output) {
           throw new Error(

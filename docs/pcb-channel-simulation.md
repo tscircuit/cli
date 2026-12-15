@@ -44,14 +44,14 @@ A synthetic example for one layer follows.
 }
 ```
 
-The solver takes one reference frequency per run. The CLI selects a unique
+The solver takes one reference frequency per run. The pipeline selects a unique
 exact match across tables and single-frequency laminate layers. If several
 match, keep just the desired common frequency in the exported tables. If none match,
 provide compatible data. No averaging, interpolation or nearest-row selection.
 A table takes precedence over a scalar frequency on the same layer. A partial
 row can use scalar values declared at the same frequency or nominal values
 without a specified frequency. Confirm those nominal values apply at the
-selected frequency. The CLI never borrows from another row.
+selected frequency. The pipeline never borrows from another row.
 
 The preset supplies nominal annealed copper conductivity (58 MS/m at 20 °C).
 It does not specify foil roughness, reference frequency or losses. Complete
@@ -65,7 +65,7 @@ the exported `pcb_stackup.layers` with data for your construction before running
 | `soldermask` | `thickness` in mm, `relative_permittivity` and a `dielectric_characteristics` row with `frequency_hz` and `loss_tangent`. The row can also specify permittivity. |
 
 Declare zero soldermask thickness only for bare copper. An absent mask is
-unknown. The CLI converts foil roughness from mm to µm. It requires uniform
+unknown. The pipeline converts foil roughness from mm to µm. It requires uniform
 foil and mask properties and laminate loss, but laminate permittivity can
 vary by layer. A structured `stackup` error identifies missing or conflicting
 data before the CLI creates the output directory.
