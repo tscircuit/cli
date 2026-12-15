@@ -7,7 +7,6 @@ export function firmwareReferenceJson(): AnyCircuitElement[] {
       ftype: "simple_chip",
       name: "U1",
       source_component_id: "source_component_mcu",
-      manufacturer_part_number: "MSPM0G3507",
     },
     {
       type: "source_port",
