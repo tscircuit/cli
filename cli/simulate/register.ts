@@ -9,6 +9,7 @@ import { getSpiceWithPaddedSim } from "lib/shared/get-spice-with-sim"
 import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
 import { resultToTable } from "lib/shared/result-to-table"
 import { loadPcbSettings } from "./load-pcb-settings"
+import { registerIndependent } from "./register-independent"
 import { registerReturnCurrentSimulation } from "./register-return-current"
 
 import { loadAnalogInput } from "./load-analog-input"
@@ -24,9 +25,11 @@ export const registerSimulate = (program: Command) => {
   const simulateCommand = program
     .enablePositionalOptions()
     .command("simulate")
+    .enablePositionalOptions()
     .description("Run a simulation")
 
   registerReturnCurrentSimulation(simulateCommand)
+  registerIndependent(simulateCommand)
 
   simulateCommand
     .argument("<file>", "Path to tscircuit tsx or circuit json file")

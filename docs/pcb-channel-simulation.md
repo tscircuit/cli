@@ -76,3 +76,24 @@ The pipeline requires a uniform profile and one dielectric reference frequency.
 The structured `stackup` error lists missing or nonuniform fields. Older
 exports and TSX builds using older Core releases also need mask thickness and permittivity. Only use zero mask
 thickness for bare copper. No mask record means the surface is unknown.
+
+## Existing lossless transmission line decks
+
+Use native ngspice with a flat SPICE transient deck. Choose a new output file.
+
+```sh
+tsci simulate independent write.cir --sample-step-seconds 5e-12 --workers 10 --output write.raw
+```
+
+The example requests a 5 ps output grid and at most ten ngspice processes.
+The grid must divide the transient duration. Interpolation can miss peaks
+between samples. The worker limit controls concurrency only. Without it the
+pipeline uses its native queue limit. Shared loads stay together.
+
+Add `--relax-line-breakpoints` to explicitly set REL=2 on lossless lines.
+This can shift crossings. Compare against a run without the flag using
+the same grid. The JSON summary records the choice and job count.
+There is no automatic retry or change to routed PCB simulations.
+
+Only the [pipeline's flat deck subset](https://github.com/tscircuit/signal-integrity-pipeline/tree/v0.1.60#parallel-execution-of-independent-transmission-lines)
+is supported. Unsupported elements such as mutual inductors cause an error.
