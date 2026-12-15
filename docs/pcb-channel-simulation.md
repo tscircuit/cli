@@ -7,10 +7,9 @@ tsci simulate board.tsx --output results
 ```
 
 The CLI uses the typical IBIS corner and ideal supplies. Ideal supplies
-exclude package supply bounce on inferred rails. Use the optional
-`--pcb-settings overrides.json` for a different corner or supply model,
-for example `{"ibisCorner":"minimum"}`. The pipeline API still requires
-explicit choices. A complete imported stackup needs no settings file.
+exclude package supply bounce on inferred rails. PCB materials come exclusively from
+the Circuit JSON `pcb_stackup`. Use the pipeline API for other corners or
+supply models.
 
 ## Deriving materials
 
@@ -47,32 +46,26 @@ A synthetic example for one layer follows.
 
 The solver takes one reference frequency per run. The CLI selects a unique
 exact match across tables and single-frequency laminate layers. If several
-match, choose one with `materials.permittivityFrequencyHz`. If none match,
+match, keep just the desired common frequency in the exported tables. If none match,
 provide compatible data. No averaging, interpolation or nearest-row selection.
 A table takes precedence over a scalar frequency on the same layer. A partial
 row can use scalar values declared at the same frequency or nominal values
 without a specified frequency. Confirm those nominal values apply at the
 selected frequency. The CLI never borrows from another row.
 
-The preset uses nominal annealed copper conductivity (58 MS/m at 20 °C),
-not a measurement of the finished foil. It does not establish loss tangents,
-frequency or roughness. Supply those in the imported stack or with
-`--pcb-settings materials.json`. This synthetic example assumes smooth foil.
+The preset supplies nominal annealed copper conductivity (58 MS/m at 20 °C).
+It does not specify foil roughness, reference frequency or losses. Complete
+the exported `pcb_stackup.layers` with data for your construction before running
+`tsci simulate board.circuit.json --output results`.
 
-```json
-{
-  "materials": {
-    "copperRoughnessRmsUm": 0,
-    "permittivityFrequencyHz": 1000000000,
-    "laminateLossTangent": 0.02,
-    "maskLossTangent": 0.025
-  }
-}
-```
+| Layer type | Required Circuit JSON fields |
+| --- | --- |
+| `copper` | `electrical_conductivity_s_per_m` and `rms_surface_roughness` in mm |
+| `dielectric` | `relative_permittivity`, `loss_tangent` and `dielectric_properties_frequency_hz`, or a matching table row |
+| `soldermask` | `thickness` in mm, `relative_permittivity` and a `dielectric_characteristics` row with `frequency_hz` and `loss_tangent`. The row can also specify permittivity. |
 
-Explicit settings override individual fields. Per-layer foil conductivity still
-takes precedence in extraction. The CLI converts RMS roughness from mm to µm.
-The pipeline requires a uniform profile and one dielectric reference frequency.
-The structured `stackup` error lists missing or nonuniform fields. Older
-exports and TSX builds using older Core releases also need mask thickness and permittivity. Only use zero mask
-thickness for bare copper. No mask record means the surface is unknown.
+Declare zero soldermask thickness only for bare copper. An absent mask is
+unknown. The CLI converts foil roughness from mm to µm. It requires uniform
+foil and mask properties and laminate loss, but laminate permittivity can
+vary by layer. A structured `stackup` error identifies missing or conflicting
+data before the CLI creates the output directory.

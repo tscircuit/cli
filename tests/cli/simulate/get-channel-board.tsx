@@ -1,6 +1,6 @@
 import { Circuit, simulation } from "tscircuit"
 
-export async function getPcbSettingsBoard() {
+export async function getChannelBoard() {
   const board = new Circuit()
   board.add(
     <board routingDisabled fabricatorPreset="jlcpcb_standard">

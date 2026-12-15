@@ -1,26 +1,15 @@
 import { type Board, Diagnostic } from "@tscircuit/signal-integrity-pipeline"
 
-export function selectDielectricFrequency({
-  circuit,
-  supplied,
-}: {
-  circuit: Board["circuitJson"]
-  supplied?: Partial<Board["materials"]>
-}): Board["circuitJson"] {
+export function selectDielectricFrequency(
+  circuit: Board["circuitJson"],
+): Board["circuitJson"] {
   return circuit.map((record) => {
     if (record.type !== "pcb_stackup") return record
     const { layers } = record
-    let common =
-      supplied?.permittivityFrequencyHz === undefined
-        ? undefined
-        : [supplied.permittivityFrequencyHz]
+    let common: number[] | undefined
     for (const layer of layers) {
       if (layer.layer_type === "copper") continue
-      if (
-        layer.layer_type === "soldermask" &&
-        (supplied?.maskThicknessMm ?? layer.thickness) === 0
-      )
-        continue
+      if (layer.layer_type === "soldermask" && layer.thickness === 0) continue
       const rows = layer.dielectric_characteristics
       let frequencies: number[]
       if (rows !== undefined) {
@@ -64,10 +53,8 @@ export function selectDielectricFrequency({
           ? "Multiple common dielectric frequencies (Hz): " + common.join(", ")
           : "Conflicting dielectric reference frequencies (Hz)",
         {
-          subjects: [
-            { kind: "option", id: "materials.permittivityFrequencyHz" },
-          ],
-          hint: "Select an exact materials.permittivityFrequencyHz shared by every characterized layer. No interpolation is performed.",
+          subjects: [{ kind: "record", id: record.pcb_stackup_id }],
+          hint: "Provide one common frequency_hz in pcb_stackup layer dielectric_characteristics. Match dielectric_properties_frequency_hz on single-frequency laminate layers.",
         },
       )
     const frequency = common[0]

@@ -8,7 +8,6 @@ import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config
 import { getSpiceWithPaddedSim } from "lib/shared/get-spice-with-sim"
 import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
 import { resultToTable } from "lib/shared/result-to-table"
-import { loadPcbSettings } from "./load-pcb-settings"
 import { registerReturnCurrentSimulation } from "./register-return-current"
 
 import { loadAnalogInput } from "./load-analog-input"
@@ -16,7 +15,6 @@ import { runPcbSpiceSimulation } from "./run-pcb-spice-simulation"
 
 type AnalogOptions = {
   disablePartsEngine?: boolean
-  pcbSettings?: string
   output?: string
 }
 
@@ -31,10 +29,6 @@ export const registerSimulate = (program: Command) => {
   simulateCommand
     .argument("<file>", "Path to tscircuit tsx or circuit json file")
     .option("--disable-parts-engine", "Disable the parts engine")
-    .option(
-      "--pcb-settings <file>",
-      "Optional PCB simulation overrides (defaults to board materials, typical IBIS and ideal supplies)",
-    )
     .option("--output <directory>", "Fresh PCB channel simulation directory")
     .action(async (file: string, options: AnalogOptions) => {
       try {
@@ -78,10 +72,7 @@ export const registerSimulate = (program: Command) => {
           await runPcbSpiceSimulation({
             file,
             projectDir,
-            ...(await loadPcbSettings({
-              file: options.pcbSettings,
-              circuitJson,
-            })),
+            circuitJson,
             output: options.output,
             baseDir,
           })
@@ -90,10 +81,6 @@ export const registerSimulate = (program: Command) => {
         if (engines.some((engine) => engine && engine !== "ngspice")) {
           throw new Error("simulate supports ngspice for analog experiments")
         }
-        if (options.pcbSettings !== undefined)
-          throw new Error(
-            "--pcb-settings requires a PCB transient channel simulation",
-          )
         if (options.output) {
           throw new Error(
             "--output requires a PCB transient channel simulation",

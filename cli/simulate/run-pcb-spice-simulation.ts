@@ -8,23 +8,24 @@ import {
   createNativeSolver,
   loadIbisSources,
 } from "@tscircuit/signal-integrity-pipeline/node"
-import type { PcbSettings } from "./load-pcb-settings"
+import { selectDielectricFrequency } from "./select-dielectric-frequency"
+import { stackupMaterials } from "./stackup-materials"
 
 export const runPcbSpiceSimulation = async ({
-  settings,
   file,
   projectDir,
   circuitJson,
   output,
   baseDir,
 }: {
-  settings: PcbSettings
   file: string
   projectDir: string
   circuitJson: CircuitJson
   output?: string
   baseDir: string
 }) => {
+  const circuit = selectDielectricFrequency(circuitJson)
+  const materials = stackupMaterials(circuit)
   const name = relative(projectDir, resolve(file))
     .replace(/(?:\.(?:board|circuit))?\.(?:[jt]sx?|json(?:\.gz)?)$/i, "")
     .replace(/[^a-z0-9_-]+/gi, "-")
@@ -47,14 +48,13 @@ export const runPcbSpiceSimulation = async ({
   try {
     const solver = new RoutedPipelineSolver({
       input: {
-        ...settings,
+        ibisCorner: "typical",
+        supplyImpedance: "ideal",
+        materials,
         // v0.1.60 validates physical layers as positive lengths. Bare surfaces
-        // have no layer and retain their explicit zero in settings.materials.
-        circuitJson: circuitJson.map((record) => {
-          if (
-            record.type !== "pcb_stackup" ||
-            settings.materials.maskThicknessMm !== 0
-          )
+        // have no layer and retain their explicit zero in materials.
+        circuitJson: circuit.map((record) => {
+          if (record.type !== "pcb_stackup" || materials.maskThicknessMm !== 0)
             return record
           return {
             ...record,
