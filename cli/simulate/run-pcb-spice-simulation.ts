@@ -8,17 +8,14 @@ import {
   createNativeSolver,
   loadIbisSources,
 } from "@tscircuit/signal-integrity-pipeline/node"
-import type { PcbSettings } from "./load-pcb-settings"
 
 export const runPcbSpiceSimulation = async ({
-  settings,
   file,
   projectDir,
   circuitJson,
   output,
   baseDir,
 }: {
-  settings: PcbSettings
   file: string
   projectDir: string
   circuitJson: CircuitJson
@@ -47,23 +44,7 @@ export const runPcbSpiceSimulation = async ({
   try {
     const solver = new RoutedPipelineSolver({
       input: {
-        ...settings,
-        // v0.1.60 validates physical layers as positive lengths. Bare surfaces
-        // have no layer and retain their explicit zero in settings.materials.
-        circuitJson: circuitJson.map((record) => {
-          if (
-            record.type !== "pcb_stackup" ||
-            settings.materials.maskThicknessMm !== 0
-          )
-            return record
-          return {
-            ...record,
-            layers: record.layers.filter(
-              (layer) =>
-                layer.layer_type !== "soldermask" || layer.thickness !== 0,
-            ),
-          }
-        }),
+        circuitJson,
         ibisSources: await loadIbisSources({
           circuitJson,
           baseDir,
