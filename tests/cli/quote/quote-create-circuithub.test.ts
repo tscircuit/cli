@@ -2,7 +2,6 @@ import { expect, test } from "bun:test"
 import { writeFile } from "node:fs/promises"
 import path from "node:path"
 import { getCliTestFixture } from "tests/fixtures/get-cli-test-fixture"
-import { startFakeCircuithubServer } from "tests/fixtures/start-fake-circuithub-server"
 
 const BOARD_SOURCE = `export default () => (
   <board width="20mm" height="20mm">
@@ -30,10 +29,9 @@ const BOARD_SOURCE = `export default () => (
 test(
   "tsci quote create --circuithub uploads the KiCad project, quotes right away, and refresh re-quotes once it's measured",
   async () => {
-    const circuithub = await startFakeCircuithubServer()
-    const { tmpDir, runCommand } = await getCliTestFixture({
+    const { tmpDir, runCommand, circuithub } = await getCliTestFixture({
+      circuithub: true,
       env: {
-        CIRCUITHUB_API_URL: circuithub.apiUrl,
         CIRCUITHUB_TOKEN: "test-circuithub-token",
       },
     })
@@ -70,15 +68,15 @@ test(
       circuithub.requests.map((request) => `${request.method} ${request.path}`),
     ).toEqual([
       "POST /v1/upload-sessions?workspace=acme",
-      "POST /v1/upload-sessions/fb742764-89fd-4e2a-bf46-04ceb4efb0f8/import",
-      "GET /v1/projects/9001/status",
-      "GET /v1/revisions/77/board",
+      `POST /v1/upload-sessions/${[...circuithub.db.uploadSessions.keys()][0]}/import`,
+      "GET /v1/projects/9002/status",
+      "GET /v1/revisions/78/board",
       "POST /v1/quotes",
       "POST /v1/quotes",
-      "GET /v1/projects/9001/bom",
+      "GET /v1/projects/9002/bom",
     ])
     expect(created.stdout.trim()).toMatchInlineSnapshot(`
-      "CircuitHub quote: project 9001, revision 77 (workspace acme)
+      "CircuitHub quote: project 9002, revision 78 (workspace acme)
 
         Parts   1 of 2 matched by CircuitHub (1 do-not-place skipped)
         Board   20.1 × 20.1 mm, 2 layers, PRELIMINARY: CircuitHub is still measuring it
@@ -101,9 +99,10 @@ test(
         Order (cheapest): https://app.circuithub.example/order?quantity=10&offer=2
 
       PRELIMINARY: CircuitHub is still measuring the board (usually ~1.5 min after upload), so these prices may be wrong and miss Grid Proto.
-      For final prices run: tsci quote refresh --circuithub 77"
+      For final prices run: tsci quote refresh --circuithub 78"
     `)
 
+    circuithub.db.completeCamReport(78)
     // The board is measured now; refresh re-quotes the same revision
     // without uploading again.
     circuithub.requests.length = 0
@@ -114,13 +113,13 @@ test(
     expect(
       circuithub.requests.map((request) => `${request.method} ${request.path}`),
     ).toEqual([
-      "GET /v1/revisions/77/board",
+      "GET /v1/revisions/78/board",
       "POST /v1/quotes",
       "POST /v1/quotes",
-      "GET /v1/projects/9001/bom",
+      "GET /v1/projects/9002/bom",
     ])
     expect(refreshed.stdout.trim()).toMatchInlineSnapshot(`
-      "CircuitHub quote: project 9001, revision 77
+      "CircuitHub quote: project 9002, revision 78
 
         Parts   1 of 2 matched by CircuitHub (1 do-not-place skipped)
         Board   20 × 20 mm, 2 layers, trace 0.15 mm, gap 0.15 mm, drill 0.3 mm

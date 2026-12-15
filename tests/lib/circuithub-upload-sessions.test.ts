@@ -98,27 +98,19 @@ test("uploads use the session URLs without the API token or legacy storage heade
 
 test("an Unfinished import is retried with the same session and target before quoting", async () => {
   const { server, quote } = await setup()
-  const attempts: unknown[] = []
-  await quote({
-    fetch: (async (input, init) => {
-      if (String(input).endsWith("/import")) {
-        attempts.push({ url: String(input), body: init?.body })
-        if (attempts.length === 1)
-          return Response.json(
-            {
-              code: "IMPORT_BLOCKED",
-              error: "Import blocked",
-              message: "Import blocked",
-              blockers: [{ tag: "Unfinished" }],
-            },
-            { status: 409 },
-          )
-      }
-      return fetch(input, init)
-    }) as typeof fetch,
-  })
-  expect(attempts).toHaveLength(2)
-  expect(attempts[0]).toEqual(attempts[1])
+  server.db.processingDelayMs = 5
+  await quote()
+  const attempts = server.requests.filter((request) =>
+    request.path.endsWith("/import"),
+  )
+  expect(attempts.length).toBeGreaterThanOrEqual(2)
+  expect(
+    attempts.every(
+      (attempt) =>
+        attempt.path === attempts[0].path &&
+        JSON.stringify(attempt.body) === JSON.stringify(attempts[0].body),
+    ),
+  ).toBe(true)
   expect(
     server.requests.filter((request) =>
       request.path.startsWith("/v1/upload-sessions?"),
@@ -131,29 +123,11 @@ test("an Unfinished import is retried with the same session and target before qu
 
 test("an import needing confirmation reports its blockers and does not retry or quote", async () => {
   const { server, quote } = await setup()
-  let attempts = 0
-  await expect(
-    quote({
-      fetch: (async (input, init) => {
-        if (String(input).endsWith("/import")) {
-          attempts++
-          return Response.json(
-            {
-              code: "IMPORT_BLOCKED",
-              error: "Import blocked",
-              message: "Import blocked",
-              blockers: [
-                { tag: "ConfirmationsMissing", contents: ["drill-file"] },
-              ],
-            },
-            { status: 409 },
-          )
-        }
-        return fetch(input, init)
-      }) as typeof fetch,
-    }),
-  ).rejects.toThrow("ConfirmationsMissing")
-  expect(attempts).toBe(1)
+  server.db.confirmationsNeeded = ["drill-file"]
+  await expect(quote()).rejects.toThrow("ConfirmationsMissing")
+  expect(
+    server.requests.filter((request) => request.path.endsWith("/import")),
+  ).toHaveLength(1)
   expect(server.requests.some((request) => request.path === "/v1/quotes")).toBe(
     false,
   )
@@ -161,19 +135,8 @@ test("an import needing confirmation reports its blockers and does not retry or 
 
 test("an import that could not be queued stops before status polling or quoting", async () => {
   const { server, quote } = await setup()
-  await expect(
-    quote({
-      fetch: (async (input, init) => {
-        const response = await fetch(input, init)
-        if (String(input).endsWith("/import"))
-          return Response.json(
-            { ...(await response.json()), importQueued: false },
-            { status: 201 },
-          )
-        return response
-      }) as typeof fetch,
-    }),
-  ).rejects.toThrow("could not queue its import")
+  server.db.queueImports = false
+  await expect(quote()).rejects.toThrow("could not queue its import")
   expect(server.requests).toHaveLength(2)
 })
 
@@ -202,11 +165,11 @@ test.each(["lost response", "server error"])(
         return response
       }) as typeof fetch,
     })
-    expect(result).toMatchObject({ projectId: 9001, revisionId: 77 })
+    expect(result).toMatchObject({ projectId: 9002, revisionId: 78 })
     expect(attempts).toBe(1)
     expect(server.requests[2]).toMatchObject({
       method: "GET",
-      path: "/v1/upload-sessions/fb742764-89fd-4e2a-bf46-04ceb4efb0f8",
+      path: `/v1/upload-sessions/${[...server.db.uploadSessions.keys()][0]}`,
     })
   },
 )
