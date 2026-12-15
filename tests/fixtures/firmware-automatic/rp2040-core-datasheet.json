@@ -1,0 +1,41 @@
+{
+  "datasheet": {
+    "datasheet_id": "00000000-0000-4000-8000-000000000002",
+    "chip_name": "RP2040",
+    "datasheet_pdf_urls": [
+      "https://pip-assets.raspberrypi.com/categories/814-rp2040/documents/RP-008371-DS-1-rp2040-datasheet.pdf",
+      "https://pip-assets.raspberrypi.com/categories/814-rp2040/documents/RP-008279-DS-2-hardware-design-with-rp2040.pdf"
+    ],
+    "ai_description": "Dual-core microcontroller with separate I/O, core, USB, and ADC supplies. GPIO0–29 reset with pull-downs; firmware selects a hardware peripheral, software-controlled I/O, or a programmable-I/O state machine for each output. PWM B channels can also measure input frequency or duty cycle, and the GPIO mux offers USB over-current/VBUS control routes listed in the pin aliases.\n\nAll GPIO logic levels follow IOVDD; the documented digital-input operating upper limit is IOVDD + 0.3 V, so these are not 5 V interfaces. Fault-tolerant GPIOs have low input leakage up to 3.63 V when IOVDD is unpowered, which does not expand their powered operating range. Total GPIO/QSPI source current and total sink current are each limited to 50 mA. I2C routes require external bus pull-ups; internal pulls are not a substitute for suitable bus pull-ups. At nominal 1.8 V I/O, configure VOLTAGE_SELECT for the lower thresholds and do not keep that setting at a higher I/O voltage.\n\nThe core regulator output is connected to DVDD off-chip; using an external core supply does not remove the requirement to power VREG_VIN. Before analog measurement, disable the ADC pin's digital input/output; the measured signal must remain within both IOVDD and ADC_AVDD. Reserve QSPI pins while executing from external flash and use short memory connections. The recommended crystal circuit is tuned for 3.3 V I/O and requires retuning and startup verification if the crystal or I/O voltage changes.",
+    "pin_attributes": {
+      "pin23": {
+        "isInput": true,
+        "capabilities": [],
+        "requiresPower": true,
+        "mustBeConnected": true,
+        "shouldHaveDecouplingCapacitor": true,
+        "recommendedDecouplingCapacitorCapacitance": "100nF"
+      },
+      "pin57": {
+        "capabilities": [],
+        "requiresGround": true,
+        "requiresVoltage": 0,
+        "mustBeConnected": true
+      }
+    },
+    "pin_information": [
+      {
+        "name": ["DVDD"],
+        "pin_number": "23",
+        "description": "Core-logic supply input, normally 1.1 V with a 1.05–1.16 V operating range. Connect it off-chip to VREG_VOUT or a suitable external core regulator and place 100 nF to ground close to the pin; the documented 200 MHz operating condition uses 1.15 V.",
+        "capabilities": []
+      },
+      {
+        "name": ["GND", "thermalpad"],
+        "pin_number": "57",
+        "description": "Common ground connection through the central exposed pad. Solder and connect it to board ground; it provides the chip’s ground return.",
+        "capabilities": []
+      }
+    ]
+  }
+}

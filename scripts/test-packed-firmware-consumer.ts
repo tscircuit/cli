@@ -2,11 +2,13 @@ import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import JSZip from "jszip"
+import type { CircuitJson } from "circuit-json"
 import {
   regulatorBoard,
   populatedOutputCapacitor,
 } from "../tests/fixtures/firmware-automatic/regulator-board"
 import datasheet from "../tests/fixtures/firmware-automatic/tps63001-datasheet.json"
+import rp2040Datasheet from "../tests/fixtures/firmware-automatic/rp2040-core-datasheet.json"
 
 interface ConsumerCommandOptions {
   cwd: string
@@ -46,10 +48,13 @@ const datasheetServer = Bun.serve({
   port: 0,
   fetch(request) {
     const url = new URL(request.url)
-    return url.pathname === "/datasheets/get" &&
-      url.searchParams.get("chip_name") === "tps63001drcr"
-      ? Response.json(datasheet)
-      : new Response(null, { status: 404 })
+    if (url.pathname !== "/datasheets/get")
+      return new Response(null, { status: 404 })
+    if (url.searchParams.get("chip_name") === "tps63001drcr")
+      return Response.json(datasheet)
+    if (url.searchParams.get("chip_name") === "rp2040")
+      return Response.json(rp2040Datasheet)
+    return new Response(null, { status: 404 })
   },
 })
 const consumerDir = await mkdtemp(join(tmpdir(), "firmware-cli-consumer-"))
@@ -164,8 +169,57 @@ try {
     cwd: consumerDir,
     expectedText: "should have a populated decoupling capacitor",
   })
+  const publishedMotorCircuit: CircuitJson = JSON.parse(
+    new TextDecoder().decode(
+      Bun.gunzipSync(
+        new Uint8Array(
+          await Bun.file(
+            "tests/fixtures/explosion/assembled.circuit.json.gz",
+          ).arrayBuffer(),
+        ),
+      ),
+    ),
+  )
+  const motorCircuit = publishedMotorCircuit.filter((element) =>
+    element.type.startsWith("source_"),
+  )
+  const motorSource = JSON.stringify(motorCircuit)
+  const motorEntry = join(consumerDir, "motor-controller.circuit.json")
+  await writeFile(motorEntry, motorSource)
+  const motorOriginal = await runConsumerCommand(
+    [process.execPath, cli, "check", "netlist", motorEntry],
+    { cwd: consumerDir, expectedText: "Errors: 0" },
+  )
+  if (motorOriginal.includes("source_firmware_compatibility_warning"))
+    throw new Error(
+      "The original motor controller retained a compatibility warning",
+    )
+  for (const capacitor of motorCircuit) {
+    if (
+      capacitor.type === "source_component" &&
+      ["C_CORE", "C_DVDD1", "C_DVDD2"].includes(capacitor.name)
+    )
+      capacitor.do_not_place = true
+  }
+  await writeFile(motorEntry, JSON.stringify(motorCircuit))
+  await runConsumerCommand(
+    [process.execPath, cli, "check", "netlist", motorEntry],
+    {
+      cwd: consumerDir,
+      expectedText: "U1.DVDD2 should have a populated decoupling capacitor",
+    },
+  )
+  await writeFile(motorEntry, motorSource)
+  const motorRestored = await runConsumerCommand(
+    [process.execPath, cli, "check", "netlist", motorEntry],
+    { cwd: consumerDir, expectedText: "Errors: 0" },
+  )
+  if (motorRestored.includes("source_firmware_compatibility_warning"))
+    throw new Error(
+      "The restored motor controller retained a compatibility warning",
+    )
   console.log(
-    "Packed CLI: missing hardware produces warnings in check/build; both Gerber exports succeed; adding the capacitor clears the compatibility warning",
+    "Packed CLI: missing hardware warns; both Gerber exports succeed; real motor-controller DNP capacitors warn and restoring them clears the warning",
   )
 } finally {
   datasheetServer.stop(true)
