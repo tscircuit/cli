@@ -60,11 +60,13 @@ export const renderDrawingPages = async (
   const geometry = convertModelUrlsToFileUrls(
     circuitJson.filter((e) => !e.type.startsWith("drawing_")),
   ) as AnyCircuitElement[]
+  const drawingInput = circuitJson.filter(
+    (item) => item.type !== "datasheet_document",
+  )
   const scenes = new Map<string, ReturnType<typeof createSceneFromGLTF>>()
   const rendered = []
-  const drawingCircuitJson = circuitJson.map((elm) => ({ ...elm }))
   for (const { page, fileName } of pages) {
-    const outputs = await convertCircuitJsonToDrawingPages(drawingCircuitJson, {
+    const outputs = await convertCircuitJsonToDrawingPages(drawingInput, {
       drawingPageId: page.drawing_page_id,
       resolveScene: async (view) => {
         const key = JSON.stringify([

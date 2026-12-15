@@ -44,7 +44,7 @@ test("tsci check trace-length prints trace-length XML for a routed pin target", 
       },
     })
     const expected = analyzeCircuitJsonTraceLength(
-      circuitJson.map((elm) => ({ ...elm })),
+      circuitJson.filter((item) => item.type !== "datasheet_document"),
       {
         targetPinOrNet: "R1.pin1",
       },

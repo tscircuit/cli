@@ -23,6 +23,20 @@ export async function getHostedIbisInput() {
     rm(baseDir, { recursive: true, force: true }),
   )
   return {
+    // Synthetic test values only. Asset validation runs before simulation.
+    settings: {
+      ibisCorner: "typical",
+      supplyImpedance: "ideal",
+      materials: {
+        copperConductivitySm: 58e6,
+        copperRoughnessRmsUm: 0,
+        permittivityFrequencyHz: 1e9,
+        laminateLossTangent: 0.02,
+        maskThicknessMm: 0,
+        maskRelativePermittivity: 1,
+        maskLossTangent: 0,
+      },
+    } as const,
     baseDir,
     projectDir: baseDir,
     circuitJson,

@@ -392,7 +392,7 @@ export const exportSnippet = async ({
       }
 
       const converter = new CircuitJsonToAltiumConverter(
-        circuitJson.map((elm) => ({ ...elm })),
+        circuitJson.filter((item) => item.type !== "datasheet_document"),
         {
           projectName: outputBaseName,
         },
