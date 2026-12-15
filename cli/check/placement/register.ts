@@ -167,12 +167,9 @@ export const getCheckPlacementResult = async (
     allowPrebuiltCircuitJson: true,
   })) as AnyCircuitElement[]
 
-  const placementInput = circuitJson.filter(
-    (item) => item.type !== "datasheet_document",
-  )
-  const placementAnalysis = analyzeAllPlacements(placementInput)
+  const placementAnalysis = analyzeAllPlacements(circuitJson)
   const analysisReport = refdes
-    ? analyzeComponentPlacement(placementInput, refdes).getString()
+    ? analyzeComponentPlacement(circuitJson, refdes).getString()
     : placementAnalysis.getString()
   const placementAnalysisIssues = refdes
     ? placementAnalysis
