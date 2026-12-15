@@ -1,20 +1,20 @@
 import { expect, test } from "bun:test"
 import { getCliTestFixture } from "tests/fixtures/get-cli-test-fixture"
 import { signInToFakeCircuithub } from "tests/fixtures/sign-in-to-fake-circuithub"
-import { startFakeCircuithubServer } from "tests/fixtures/start-fake-circuithub-server"
 
 test(
   "tsci auth add-provider circuithub warns when CircuitHub only allows reading, which can't quote",
   async () => {
     // The user picked "Read only" on CircuitHub's sign-in page.
-    const circuithub = await startFakeCircuithubServer({ grantedScope: "read" })
-    const env = {
+    const authEnv = {
       CIRCUITHUB_TOKEN: undefined,
       CIRCUITHUB_API_KEY: undefined,
-      CIRCUITHUB_API_URL: circuithub.apiUrl,
-      CIRCUITHUB_LOGIN_URL: circuithub.loginUrl,
     }
-    const { tmpDir, runCommand } = await getCliTestFixture({ env })
+    const { tmpDir, runCommand, circuithub } = await getCliTestFixture({
+      circuithub: { grantedScope: "read" },
+      env: authEnv,
+    })
+    const env = { ...authEnv, ...circuithub.env }
     const signedIn = await signInToFakeCircuithub({ tmpDir, env })
     expect(signedIn.exitCode).toBe(0)
     expect(

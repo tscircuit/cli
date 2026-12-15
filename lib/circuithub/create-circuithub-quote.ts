@@ -5,7 +5,9 @@ import {
   type CircuithubBom,
   type CircuithubBoard,
   type CircuithubQuote,
+  CircuithubApiError,
   createCircuithubApi,
+  parseCircuithubExportClassification,
 } from "./circuithub-api"
 import {
   getCircuithubApiUrl,
@@ -29,7 +31,7 @@ export interface CreateCircuithubQuoteOptions {
   workspace?: string
   /** Upload as a new revision of this project instead of a new project. */
   projectId?: number
-  /** Required by CircuitHub for new projects, e.g. EAR99. */
+  /** Required for new projects; defaults to the existing project's classification. */
   exportClassification?: string
   /** Write the uploaded files here. */
   outputDir?: string
@@ -80,20 +82,17 @@ const pollUntil = async <T>(
 
 /**
  * Whether CircuitHub has measured the board. `hasCamReport` alone isn't
- * enough: it turns true while the spec still holds the import's preliminary
- * values (outline + 0.1mm, trace gap 0, no drill size). The real values
+ * enough: it turns true while the design still holds the import's preliminary
+ * values (outline + 0.1mm, no trace gap or drill size). The real values
  * arrive in a later board version, so wait for a measured gap and drill.
  * A board with no holes never gets a drill size and waits out the timeout.
  */
 export const isBoardMeasured = (board: CircuithubBoard) => {
-  const spec = (board.spec ?? {}) as {
-    minPitchMM?: number | null
-    minHoleSizeMM?: number | null
-  }
+  const design = board.design
   return Boolean(
     board.hasCamReport &&
-      (spec.minPitchMM ?? 0) > 0 &&
-      spec.minHoleSizeMM != null,
+      (design?.minPitchMm ?? 0) > 0 &&
+      design?.minHoleSizeMm != null,
   )
 }
 
@@ -117,6 +116,24 @@ export const validateCircuithubQuoteOptions = (
     throw new Error(
       "CircuitHub needs the board's export classification to create a project. Pass --export-classification (for example EAR99), or --project <id> to add a revision to an existing project.",
     )
+  }
+  if (options.exportClassification)
+    parseCircuithubExportClassification(options.exportClassification)
+}
+
+/** Only this blocker says to repeat an import without changing anything. */
+const isUnfinishedImport = (error: unknown) => {
+  if (!(error instanceof CircuithubApiError) || error.status !== 409)
+    return false
+  try {
+    const body = JSON.parse(error.body)
+    return (
+      body.code === "IMPORT_BLOCKED" &&
+      body.blockers?.length === 1 &&
+      body.blockers[0].tag === "Unfinished"
+    )
+  } catch {
+    return false
   }
 }
 
@@ -195,7 +212,7 @@ const quoteRevision = async ({
  *
  * 1. Export the KiCad project the way tsci always does. CircuitHub reads
  *    the part numbers from it and reports what it can't match.
- * 2. Upload it and create a project, or a revision of `projectId`.
+ * 2. Upload it in a session and import a project, or a revision of `projectId`.
  * 3. Wait for the import, then quote. CircuitHub measures the board about
  *    1.5 minutes after the upload; quotes before that use preliminary
  *    values (see `isBoardMeasured`) and can miss Grid Proto pricing, so
@@ -207,8 +224,8 @@ export const createCircuithubQuote = async (
 ): Promise<CircuithubQuoteResult> => {
   const log = options.log ?? (() => {})
   const pollIntervalMs = options.pollIntervalMs ?? 3000
-  const api = options.dryRun ? null : requireAuthenticatedApi(options.fetch)
   validateCircuithubQuoteOptions(options)
+  const api = options.dryRun ? null : requireAuthenticatedApi(options.fetch)
 
   const files = generateCircuithubProjectFiles({
     circuitJson: options.circuitJson,
@@ -240,8 +257,28 @@ export const createCircuithubQuote = async (
   }
   if (options.dryRun || !api) return result
 
+  const exportClassification = options.exportClassification
+    ? parseCircuithubExportClassification(options.exportClassification)
+    : (await api.getProject(options.projectId!)).exportClassification
+  if (!exportClassification) {
+    throw new Error(
+      "The CircuitHub project has no export classification. Set it on CircuitHub before uploading a new revision.",
+    )
+  }
   log(`Uploading ${encoded.length} files to CircuitHub...`)
-  const { uploads } = await api.getUploadUrls(options.workspace!, result.files)
+  const session = await api.createUploadSession({
+    workspace: options.workspace!,
+    files: result.files,
+    exportClassification,
+  })
+  const uploads = session.uploadUrls
+  if (
+    !uploads ||
+    uploads.length !== encoded.length ||
+    new Set(uploads.map((upload) => upload.filename)).size !== encoded.length
+  ) {
+    throw new Error("CircuitHub did not return an upload URL for every file")
+  }
   for (const upload of uploads) {
     const file = encoded.find(
       (candidate) => candidate.filename === upload.filename,
@@ -252,21 +289,51 @@ export const createCircuithubQuote = async (
       )
     await api.uploadFile(upload, file.content)
   }
-  const fileRefs = uploads.map((upload) => ({
-    objectKey: upload.objectKey,
-    filename: upload.filename,
-  }))
-  const created =
+  const target =
     options.projectId !== undefined
-      ? await api.createRevision(options.projectId, fileRefs)
-      : await api.createProject({
-          name: options.projectName,
-          workspace: options.workspace!,
-          files: fileRefs,
-          exportClassification: options.exportClassification!,
-        })
+      ? { tag: "ExistingProject" as const, contents: options.projectId }
+      : { tag: "NewProject" as const, contents: options.projectName }
+  const imported = await pollUntil(
+    async () => {
+      try {
+        return await api.importUploadSession(session.sessionId, target)
+      } catch (error) {
+        if (isUnfinishedImport(error)) return undefined
+        // A lost response or server error can happen after creating a revision.
+        // Read the session instead of submitting the import a second time.
+        if (!(error instanceof CircuithubApiError) || error.status >= 500) {
+          const current = await api.getUploadSession(session.sessionId)
+          if (current.imported)
+            return {
+              project: current.imported,
+              importQueued: undefined,
+              assumptions: current.importRequirements.assumptions,
+            }
+        }
+        throw error
+      }
+    },
+    {
+      timeoutMs: options.importTimeoutMs ?? 10 * 60_000,
+      intervalMs: pollIntervalMs,
+    },
+  )
+  if (!imported)
+    throw new Error(
+      `Timed out waiting for CircuitHub upload session ${session.sessionId} to be ready to import`,
+    )
+  const created = imported.project
   result.projectId = created.projectId
   result.revisionId = created.revisionId
+  if (imported.importQueued === false) {
+    throw new Error(
+      `CircuitHub created project ${created.projectId}, revision ${created.revisionId}, but could not queue its import. Contact CircuitHub; do not import this session again.`,
+    )
+  }
+  if (imported.assumptions.length)
+    log(
+      `CircuitHub import assumptions: ${JSON.stringify(imported.assumptions)}`,
+    )
   log(
     options.projectId !== undefined
       ? `Created revision ${created.revisionId} of project ${created.projectId}`
