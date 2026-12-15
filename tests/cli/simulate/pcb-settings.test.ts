@@ -1,43 +1,12 @@
 import { expect, test } from "bun:test"
 import { writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { Circuit, simulation } from "tscircuit"
+import { getPcbSettingsBoard } from "./get-pcb-settings-board"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
 test("PCB settings are explicit and pipeline errors retain structured codes", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
-  const board = new Circuit()
-  board.add(
-    <board routingDisabled fabricatorPreset="jlcpcb_standard">
-      <chip name="TX" footprint="soic4" pinLabels={{ pin1: "Y" }} pcbX={-5} />
-      <chip name="RX" footprint="soic4" pinLabels={{ pin1: "A" }} pcbX={5} />
-      <simulation.ibismodel
-        componentRef=".TX"
-        ibisModelUrl="./test.ibs"
-        ibisComponentName="CHIP"
-        ibisPinNameToPortLabel={{ "1": "Y" }}
-      />
-      <simulation.ibismodel
-        componentRef=".RX"
-        ibisModelUrl="./test.ibs"
-        ibisComponentName="CHIP"
-        ibisPinNameToPortLabel={{ "1": "A" }}
-      />
-      <trace from=".TX > .Y" to=".RX > .A" />
-      <simulation.pcbtransientchannelsimulation
-        name="TEST"
-        allowUnroutedTraces
-        bitRate="20Mbps"
-      >
-        <simulation.pcbdriverreceiverchannel
-          name="DATA"
-          driverRef=".TX > .Y"
-          receiverRef=".RX > .A"
-        />
-      </simulation.pcbtransientchannelsimulation>
-    </board>,
-  )
-  await board.renderUntilSettled()
+  const board = await getPcbSettingsBoard()
   await writeFile(join(tmpDir, "test.ibs"), "[IBIS Ver] 4.2")
   await writeFile(
     join(tmpDir, "board.json"),

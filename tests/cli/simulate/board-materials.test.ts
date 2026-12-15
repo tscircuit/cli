@@ -1,19 +1,10 @@
 import { expect, test } from "bun:test"
 import { selectDielectricFrequency } from "../../../cli/simulate/select-dielectric-frequency"
-import { Circuit } from "tscircuit"
+import { getPresetBoard } from "./get-preset-board"
 import { loadPcbSettings } from "../../../cli/simulate/load-pcb-settings"
 
 test("board stackup supplies materials without a settings file and keeps explicit zero loss", async () => {
-  const circuit = new Circuit()
-  circuit.add(
-    <board
-      width={20}
-      height={20}
-      layers={4}
-      fabricatorPreset="jlcpcb_standard"
-    />,
-  )
-  await circuit.renderUntilSettled()
+  const circuit = await getPresetBoard()
   const records = circuit.getCircuitJson()
   // Model an imported stack with measured surfaces on the rendered laminate.
   const mask = {
@@ -76,16 +67,7 @@ test("board stackup supplies materials without a settings file and keeps explici
 })
 
 test("partial material settings retain the preset conductivity and explicit bare surface", async () => {
-  const circuit = new Circuit()
-  circuit.add(
-    <board
-      width={20}
-      height={20}
-      layers={4}
-      fabricatorPreset="jlcpcb_standard"
-    />,
-  )
-  await circuit.renderUntilSettled()
+  const circuit = await getPresetBoard()
   const { stackupMaterials } = await import(
     "../../../cli/simulate/stackup-materials"
   )
@@ -106,16 +88,7 @@ test("partial material settings retain the preset conductivity and explicit bare
 })
 
 test("select a common frequency without averaging or mutating the board", async () => {
-  const circuit = new Circuit()
-  circuit.add(
-    <board
-      width={20}
-      height={20}
-      layers={4}
-      fabricatorPreset="jlcpcb_standard"
-    />,
-  )
-  await circuit.renderUntilSettled()
+  const circuit = await getPresetBoard()
   const rows = [
     { frequency_hz: 1e8, relative_permittivity: 4.3, loss_tangent: 0.01 },
     { frequency_hz: 1e9, relative_permittivity: 4.1, loss_tangent: 0.02 },
@@ -153,17 +126,7 @@ test("select a common frequency without averaging or mutating the board", async 
 })
 
 test("a four-layer JLCPCB preset supplies the mask geometry and permittivity", async () => {
-  const circuit = new Circuit()
-  circuit.add(
-    <board
-      width={20}
-      height={20}
-      layers={4}
-      thickness="1.6mm"
-      fabricatorPreset="jlcpcb_standard"
-    />,
-  )
-  await circuit.renderUntilSettled()
+  const circuit = await getPresetBoard()
   const { stackupMaterials } = await import(
     "../../../cli/simulate/stackup-materials"
   )
