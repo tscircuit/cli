@@ -391,9 +391,12 @@ export const exportSnippet = async ({
         return onExit(1)
       }
 
-      const converter = new CircuitJsonToAltiumConverter(circuitJson, {
-        projectName: outputBaseName,
-      })
+      const converter = new CircuitJsonToAltiumConverter(
+        circuitJson.filter((item) => item.type !== "datasheet_document"),
+        {
+          projectName: outputBaseName,
+        },
+      )
       converter.runUntilFinished()
       if (outputExtension === ".pcbdoc") {
         outputContent = Buffer.from(converter.getOutput().pcb.content)

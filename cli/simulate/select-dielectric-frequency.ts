@@ -1,18 +1,5 @@
 import { type Board, Diagnostic } from "@tscircuit/signal-integrity-pipeline"
 
-// Remove this local extension when tscircuit ships circuit-json 0.0.572.
-type DielectricCharacteristic = {
-  frequency_hz: number
-  relative_permittivity?: number
-  loss_tangent?: number
-}
-export type StackupLayer = Extract<
-  Board["circuitJson"][number],
-  { type: "pcb_stackup" }
->["layers"][number] & {
-  dielectric_characteristics?: DielectricCharacteristic[]
-}
-
 export function selectDielectricFrequency({
   circuit,
   supplied,
@@ -22,7 +9,7 @@ export function selectDielectricFrequency({
 }): Board["circuitJson"] {
   return circuit.map((record) => {
     if (record.type !== "pcb_stackup") return record
-    const layers: StackupLayer[] = record.layers
+    const { layers } = record
     let common =
       supplied?.permittivityFrequencyHz === undefined
         ? undefined
