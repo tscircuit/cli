@@ -43,9 +43,12 @@ test("tsci check trace-length prints trace-length XML for a routed pin target", 
         routingDisabled: false,
       },
     })
-    const expected = analyzeCircuitJsonTraceLength(circuitJson, {
-      targetPinOrNet: "R1.pin1",
-    }).toString()
+    const expected = analyzeCircuitJsonTraceLength(
+      circuitJson.filter((item) => item.type !== "datasheet_document"),
+      {
+        targetPinOrNet: "R1.pin1",
+      },
+    ).toString()
 
     const { stdout, stderr, exitCode } = await runCommand(
       `tsci check trace-length R1.pin1 ${circuitPath}`,
