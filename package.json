@@ -1,6 +1,6 @@
 {
   "name": "@tscircuit/cli",
-  "version": "0.1.2507",
+  "version": "0.1.2510",
   "repository": {
     "type": "git",
     "url": "https://github.com/tscircuit/cli"
@@ -26,7 +26,7 @@
     "@tscircuit/fake-snippets": "^0.0.229",
     "@tscircuit/file-server": "0.0.39",
     "@tscircuit/footprinter": "^0.0.451",
-    "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.60/tscircuit-signal-integrity-pipeline-0.1.60.tgz",
+    "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.31/tscircuit-signal-integrity-pipeline-0.1.31.tgz",
     "@tscircuit/schematic-trace-solver": "^0.0.204",
     "@types/bun": "^1.2.2",
     "@types/configstore": "^6.0.2",
@@ -84,7 +84,7 @@
     "simulate-return-current": "https://pkg.pr.new/tscircuit/simulate-return-current@a3736c708149885c12f17a072b8a60ea4a7cd2b2",
     "stepts": "^0.0.3",
     "tempy": "^3.1.0",
-    "tscircuit": "0.0.3354-libonly",
+    "tscircuit": "0.0.3342-libonly",
     "tsx": "^4.7.1",
     "typed-ky": "^0.0.4",
     "@tscircuit/parts-engine": "0.0.42",
