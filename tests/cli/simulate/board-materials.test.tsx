@@ -151,3 +151,34 @@ test("select a common frequency without averaging or mutating the board", async 
   }
   expect(JSON.stringify(input)).toBe(original)
 })
+
+test("a four-layer JLCPCB preset supplies the mask geometry and permittivity", async () => {
+  const circuit = new Circuit()
+  circuit.add(
+    <board
+      width={20}
+      height={20}
+      layers={4}
+      thickness="1.6mm"
+      fabricatorPreset="jlcpcb_standard"
+    />,
+  )
+  await circuit.renderUntilSettled()
+  const { stackupMaterials } = await import(
+    "../../../cli/simulate/stackup-materials"
+  )
+  const supplied = {
+    copperRoughnessRmsUm: 0,
+    permittivityFrequencyHz: 1e9,
+    laminateLossTangent: 0.02,
+    maskLossTangent: 0.025,
+  }
+  expect(
+    stackupMaterials({ circuit: circuit.getCircuitJson(), supplied }),
+  ).toEqual({
+    ...supplied,
+    copperConductivitySm: 58e6,
+    maskThicknessMm: 0.01524,
+    maskRelativePermittivity: 3.8,
+  })
+})

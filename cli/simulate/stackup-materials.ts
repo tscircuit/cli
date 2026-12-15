@@ -1,9 +1,6 @@
 import { type Board, Diagnostic } from "@tscircuit/signal-integrity-pipeline"
 
 type Material = keyof Board["materials"]
-type MaskData = {
-  loss_tangent?: number
-}
 
 function uniform(values: (number | undefined)[]): number | undefined {
   if (values.length === 0 || !values.every((value) => value === values[0]))
@@ -41,13 +38,14 @@ export function stackupMaterials({
   const frequencies = laminate.map(
     (layer) => layer.dielectric_properties_frequency_hz,
   )
+  const frequency = supplied.permittivityFrequencyHz ?? uniform(frequencies)
   const values: Partial<Record<Material, number>> = {
     copperConductivitySm: uniform(
       copper.map((layer) => layer.electrical_conductivity_s_per_m),
     ),
     copperRoughnessRmsUm:
       roughness === undefined ? undefined : roughness * 1000,
-    permittivityFrequencyHz: uniform(frequencies),
+    permittivityFrequencyHz: frequency,
     laminateLossTangent: uniform(laminate.map((layer) => layer.loss_tangent)),
     maskThicknessMm: thickness,
     // No dielectric volume exists for an explicitly bare surface.
@@ -56,7 +54,14 @@ export function stackupMaterials({
       : uniform(masks.map((layer) => layer.relative_permittivity)),
     maskLossTangent: bare
       ? 0
-      : uniform(masks.map((layer) => (layer as MaskData).loss_tangent)),
+      : uniform(
+          masks.map(
+            (layer) =>
+              layer.dielectric_characteristics?.find(
+                (row) => row.frequency_hz === frequency,
+              )?.loss_tangent,
+          ),
+        ),
   }
   for (const [field, value] of Object.entries(supplied)) {
     if (!Object.hasOwn(values, field) || !Number.isFinite(value))
