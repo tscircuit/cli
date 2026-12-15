@@ -8,7 +8,7 @@ import {
 } from "lib/shared/circuit-json-diagnostics"
 import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
 
-export const getCheckNetlistResult = async (file?: string) => {
+export const checkNetlist = async (file?: string) => {
   const circuitJson = await refreshFirmwareCompatibility(
     await getCircuitJsonForCheck({
       filePath: await resolveCheckInputFilePath(file),
@@ -27,14 +27,8 @@ export const getCheckNetlistResult = async (file?: string) => {
   const warnings = diagnostics.warnings.filter(
     (issue) => categorizeErrorOrWarning(issue) === "netlist",
   )
-  return {
-    output: `${formatCircuitJsonDiagnostics({ errors, warnings })}\n\nReadable Netlist:\n${convertCircuitJsonToReadableNetlist(circuitJson)}`,
-    hasErrors: errors.length > 0,
-  }
+  return `${formatCircuitJsonDiagnostics({ errors, warnings })}\n\nReadable Netlist:\n${convertCircuitJsonToReadableNetlist(circuitJson)}`
 }
-
-export const checkNetlist = async (file?: string) =>
-  (await getCheckNetlistResult(file)).output
 
 export const registerCheckNetlist = (program: Command) => {
   program.commands
@@ -44,9 +38,7 @@ export const registerCheckNetlist = (program: Command) => {
     .argument("[file]", "Path to the entry file")
     .action(async (file?: string) => {
       try {
-        const { output, hasErrors } = await getCheckNetlistResult(file)
-        console.log(output)
-        if (hasErrors) process.exitCode = 1
+        console.log(await checkNetlist(file))
       } catch (error) {
         console.error(error instanceof Error ? error.message : String(error))
         process.exit(1)

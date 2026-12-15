@@ -8,7 +8,7 @@ import {
   reconcileDatasheetCircuitJson,
 } from "@tscircuit/parts-engine"
 import {
-  source_firmware_compatibility_error,
+  source_firmware_compatibility_warning,
   type AnyCircuitElement,
   type SourceSimpleChip,
 } from "circuit-json"
@@ -22,7 +22,7 @@ interface DatasheetChip extends SourceSimpleChip {
 }
 
 /** Refresh chip facts for legacy TSX, cached builds and prebuilt JSON, using the existing parts-engine boundary.
- * Exact MPN/pin reconciliation preserves geometry and project choices. Requirements cannot be weakened.
+ * Exact MPN/pin reconciliation preserves geometry and explicit project attribute precedence.
  */
 export async function enrichCircuitDatasheetRequirements(
   circuitJson: AnyCircuitElement[],
@@ -135,8 +135,8 @@ export async function enrichCircuitDatasheetRequirements(
           if (requiredPinsMissing.length) {
             enriched = [
               ...enriched,
-              source_firmware_compatibility_error.parse({
-                type: "source_firmware_compatibility_error",
+              source_firmware_compatibility_warning.parse({
+                type: "source_firmware_compatibility_warning",
                 rule: "configuration_incomplete",
                 source_component_ids: [chip.source_component_id],
                 source_port_ids: [],
@@ -149,8 +149,8 @@ export async function enrichCircuitDatasheetRequirements(
         } catch {
           enriched = [
             ...enriched,
-            source_firmware_compatibility_error.parse({
-              type: "source_firmware_compatibility_error",
+            source_firmware_compatibility_warning.parse({
+              type: "source_firmware_compatibility_warning",
               rule: "configuration_incomplete",
               source_component_ids: [chip.source_component_id],
               source_port_ids: [],

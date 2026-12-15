@@ -23,7 +23,7 @@ test("ordinary CLI checks catch missing pin choices on the original published pe
       ),
     )
     const result = await runCommand(`tsci check netlist ${entry}`)
-    expect(result.exitCode).toBe(1)
+    expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain("GPIO direction is missing")
     expect(result.stdout).toContain("U1_MCU pin")
     expect(result.stdout).not.toContain("source_port_")

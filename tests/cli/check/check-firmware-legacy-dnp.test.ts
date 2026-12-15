@@ -41,8 +41,8 @@ test("legacy PCB-only population flags skip MCU validation and cannot count inac
     await writeFile(entry, JSON.stringify(circuit))
     expect((await runCommand(`tsci check netlist ${entry}`)).exitCode).toBe(0)
     const focused = await runCommand(`tsci check firmware ${entry}`)
-    expect(focused.exitCode).toBe(1)
-    expect(focused.stderr).toContain("Compatibility is not verified")
+    expect(focused.exitCode).toBe(0)
+    expect(focused.stdout).toContain("Compatibility is not verified")
   } finally {
     server.stop(true)
   }

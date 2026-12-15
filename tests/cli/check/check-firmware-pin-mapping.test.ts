@@ -25,7 +25,7 @@ test("missing required physical pins cannot silently bypass automatic requiremen
       ),
     )
     const result = await runCommand(`tsci check netlist ${entry}`)
-    expect(result.exitCode).toBe(1)
+    expect(result.exitCode).toBe(0)
     expect(result.stdout + result.stderr).toContain(
       "required datasheet pins are missing or ambiguous: VIN (pin 5)",
     )

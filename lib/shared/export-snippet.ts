@@ -1,4 +1,3 @@
-import { refreshFirmwareCompatibility } from "./refresh-firmware-compatibility"
 import { renderDrawingPages, selectDrawingPages } from "./render-drawing-pages"
 import { convertSvgToPngBuffer } from "./convert-svg-to-png"
 import { convertCircuitJsonToPcbSvg } from "lib/shared/render-pcb-svg"
@@ -245,25 +244,6 @@ export const exportSnippet = async ({
       )
     ) {
       srjSourceBoard = circuitData.rootCircuit?._getBoard()
-    }
-  }
-
-  if (format === "gerbers") {
-    try {
-      circuitJson = await refreshFirmwareCompatibility(circuitJson)
-      const firmwareErrors = circuitJson.filter(
-        (elm) => elm.type === "source_firmware_compatibility_error",
-      )
-      if (firmwareErrors.length) {
-        for (const error of firmwareErrors) onError(error.message)
-        onError(
-          "Gerber export blocked by firmware hardware compatibility errors. Run tsci check firmware and resolve the requirements before fabrication.",
-        )
-        return onExit(1)
-      }
-    } catch (error) {
-      onError(error instanceof Error ? error.message : String(error))
-      return onExit(1)
     }
   }
 

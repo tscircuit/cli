@@ -8,7 +8,7 @@ import {
 } from "../../fixtures/firmware-automatic/regulator-circuit"
 import datasheet from "../../fixtures/firmware-automatic/tps63001-datasheet.json"
 
-test("ordinary checks fetch component requirements and reject missing capacitors without manual TSX flags", async () => {
+test("ordinary checks fetch component requirements and warn about missing capacitors without manual TSX flags", async () => {
   const server = Bun.serve({ port: 0, fetch: () => Response.json(datasheet) })
   try {
     const { tmpDir, runCommand } = await getCliTestFixture({
@@ -23,7 +23,11 @@ test("ordinary checks fetch component requirements and reject missing capacitors
       "build",
     ]) {
       const broken = await runCommand(`tsci ${command} ${entry}`)
-      expect(broken.exitCode).toBe(1)
+      expect(broken.exitCode).toBe(0)
+      if (command !== "build") {
+        expect(broken.stdout).toContain("source_firmware_compatibility_warning")
+        expect(broken.stdout).toContain("Errors: 0")
+      }
       expect(broken.stdout + broken.stderr).toContain(
         "U1.VOUT requires a populated capacitor",
       )

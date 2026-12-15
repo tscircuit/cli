@@ -10,13 +10,12 @@ import datasheet from "../tests/fixtures/firmware-automatic/tps63001-datasheet.j
 
 interface ConsumerCommandOptions {
   cwd: string
-  expectedExitCode?: number
   expectedText?: string
 }
 
 async function runConsumerCommand(
   command: string[],
-  { cwd, expectedExitCode = 0, expectedText }: ConsumerCommandOptions,
+  { cwd, expectedText }: ConsumerCommandOptions,
 ) {
   const child = Bun.spawn(command, {
     cwd,
@@ -35,14 +34,12 @@ async function runConsumerCommand(
     child.exited,
   ])
   const output = stdout + stderr
-  if (
-    exitCode !== expectedExitCode ||
-    (expectedText && !output.includes(expectedText))
-  ) {
+  if (exitCode !== 0 || (expectedText && !output.includes(expectedText))) {
     throw new Error(
-      `${command.join(" ")} exited ${exitCode}, expected ${expectedExitCode}\n${output}`,
+      `${command.join(" ")} exited ${exitCode}, expected 0\n${output}`,
     )
   }
+  return output
 }
 
 const datasheetServer = Bun.serve({
@@ -88,15 +85,13 @@ try {
   await writeFile(entry, regulatorBoard.replace("OUTPUT_CAPACITOR", ""))
   await runConsumerCommand([process.execPath, cli, "check", entry], {
     cwd: consumerDir,
-    expectedExitCode: 1,
     expectedText: "requires a populated capacitor",
   })
   await runConsumerCommand(
     [process.execPath, cli, "build", entry, "--disable-pcb"],
     {
       cwd: consumerDir,
-      expectedExitCode: 1,
-      expectedText: "source_firmware_compatibility_error",
+      expectedText: "requires a populated capacitor",
     },
   )
   const gerbers = join(consumerDir, "reference-gerbers.zip")
@@ -113,20 +108,29 @@ try {
     ],
     {
       cwd: consumerDir,
-      expectedExitCode: 1,
-      expectedText: "Gerber export blocked",
     },
   )
-  if (await Bun.file(gerbers).exists())
-    throw new Error("Incompatible hardware produced a fabrication archive")
+  const warningZip = await JSZip.loadAsync(
+    await Bun.file(gerbers).arrayBuffer(),
+  )
+  if (!warningZip.file("Edge_Cuts.gbr"))
+    throw new Error(
+      "Warning-only circuit did not produce a Gerber board outline",
+    )
+  await rm(gerbers)
   await writeFile(
     entry,
     regulatorBoard.replace("OUTPUT_CAPACITOR", populatedOutputCapacitor),
   )
-  await runConsumerCommand([process.execPath, cli, "check", entry], {
-    cwd: consumerDir,
-    expectedText: "Errors: 0",
-  })
+  const fixedOutput = await runConsumerCommand(
+    [process.execPath, cli, "check", entry],
+    {
+      cwd: consumerDir,
+      expectedText: "Errors: 0",
+    },
+  )
+  if (fixedOutput.includes("source_firmware_compatibility_warning"))
+    throw new Error("The fixed circuit retained a compatibility warning")
   await runConsumerCommand(
     [process.execPath, cli, "build", entry, "--disable-pcb"],
     { cwd: consumerDir },
@@ -148,7 +152,7 @@ try {
   if (!zip.file("Edge_Cuts.gbr"))
     throw new Error("Corrected circuit did not produce a Gerber board outline")
   console.log(
-    "Packed CLI: automatic datasheet requirements reject missing hardware in check/build/export; adding the capacitor passes all three",
+    "Packed CLI: missing hardware produces warnings in check/build; both Gerber exports succeed; adding the capacitor clears the compatibility warning",
   )
 } finally {
   datasheetServer.stop(true)

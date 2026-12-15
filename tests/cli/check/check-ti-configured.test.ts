@@ -41,8 +41,8 @@ test("existing configured TI pin attributes pass without a separate firmware pla
       ),
     )
     const unpopulated = await runCommand(`tsci check firmware ${entry}`)
-    expect(unpopulated.exitCode).toBe(1)
-    expect(unpopulated.stderr).toContain("Compatibility is not verified")
+    expect(unpopulated.exitCode).toBe(0)
+    expect(unpopulated.stdout).toContain("Compatibility is not verified")
   } finally {
     server.stop(true)
   }

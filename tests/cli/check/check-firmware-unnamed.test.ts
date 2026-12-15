@@ -22,7 +22,7 @@ test("metadata failures use honest unnamed labels rather than generated componen
     const entry = join(tmpDir, "unnamed.circuit.json")
     await writeFile(entry, JSON.stringify(circuit))
     const result = await runCommand(`tsci check firmware ${entry}`)
-    expect(result.exitCode).toBe(1)
+    expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain("unnamed chip (TPS63001DRCR)")
     expect(result.stdout).not.toContain(`${regulator.source_component_id} (`)
   } finally {

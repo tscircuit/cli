@@ -10,7 +10,7 @@ test("prebuilt JSON is freshly checked by focused checks, normal checks, and bui
   await writeFile(entry, JSON.stringify(firmwareReferenceJson()))
   for (const command of ["check firmware", "check", "check netlist", "build"]) {
     const result = await runCommand(`tsci ${command} ${entry}`)
-    expect(result.exitCode).toBe(1)
+    expect(result.exitCode).toBe(0)
     expect(result.stdout + result.stderr).toContain(
       "requires a populated capacitor",
     )
@@ -21,7 +21,7 @@ test("prebuilt JSON is freshly checked by focused checks, normal checks, and bui
   expect(
     built.filter(
       (elm: { type: string }) =>
-        elm.type === "source_firmware_compatibility_error",
+        elm.type === "source_firmware_compatibility_warning",
     ),
   ).toHaveLength(1)
 }, 30000)

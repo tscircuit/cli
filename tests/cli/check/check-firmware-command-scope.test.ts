@@ -21,7 +21,7 @@ test("placement checks stay local while firmware checks refresh chip requirement
     await writeFile(entry, JSON.stringify(regulatorCircuit()))
     expect((await runCommand(`tsci check placement ${entry}`)).exitCode).toBe(0)
     expect(requests).toBe(0)
-    expect((await runCommand(`tsci check firmware ${entry}`)).exitCode).toBe(1)
+    expect((await runCommand(`tsci check firmware ${entry}`)).exitCode).toBe(0)
     expect(requests).toBe(1)
   } finally {
     server.stop(true)
