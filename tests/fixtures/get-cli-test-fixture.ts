@@ -52,7 +52,6 @@ export async function getCliTestFixture(
         opts.circuithub === true ? {} : opts.circuithub,
       )
     : undefined
-  const testEnv = { ...circuithub?.env, ...opts.env }
 
   // Setup registry server
   const port = await getPort()
@@ -117,7 +116,8 @@ export async function getCliTestFixture(
     // Set test mode environment variable
     const env = {
       ...process.env,
-      ...testEnv,
+      ...circuithub?.env,
+      ...opts.env,
       TSCI_TEST_MODE: "true",
       ...(opts.skipSkillSetup ? { TSCI_SKIP_SKILL_SETUP: "true" } : {}),
       FORCE_COLOR: "0",
