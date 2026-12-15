@@ -40,7 +40,13 @@ test("installed core and autorouter follow the tscircuit dependency contract", (
   const tscircuitPackage = readPackage(tscircuitEntry)
   // The public tscircuit package includes the CLI. Developing the CLI against
   // libonly breaks that installation cycle while preserving its library deps.
-  expect(cliPackage.devDependencies.tscircuit).toEndWith("-libonly")
+  if (cliPackage.devDependencies.tscircuit.startsWith("https://pkg.pr.new/")) {
+    expect(cliPackage.devDependencies.tscircuit.split("@").at(-1)).toMatch(
+      /^[a-f0-9]{40}$/,
+    )
+  } else {
+    expect(cliPackage.devDependencies.tscircuit).toEndWith("-libonly")
+  }
   expect(tscircuitPackage.version).toEndWith("-libonly")
   expect(tscircuitPackage.dependencies).not.toHaveProperty("@tscircuit/cli")
   expect(tscircuitPackage.optionalDependencies ?? {}).not.toHaveProperty(

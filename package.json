@@ -84,14 +84,14 @@
     "simulate-return-current": "https://pkg.pr.new/tscircuit/simulate-return-current@a3736c708149885c12f17a072b8a60ea4a7cd2b2",
     "stepts": "^0.0.3",
     "tempy": "^3.1.0",
-    "tscircuit": "0.0.3342-libonly",
+    "tscircuit": "https://pkg.pr.new/tscircuit@e92a021889b42fe6a155dfbd456c281ebb7db06c",
     "tsx": "^4.7.1",
     "typed-ky": "^0.0.4",
     "@tscircuit/parts-engine": "0.0.42",
     "circuit-json-to-sysconfig": "https://pkg.pr.new/tscircuit/circuit-json-to-sysconfig@793b177969514626c9d602bc0e995fd848a41837"
   },
   "peerDependencies": {
-    "tscircuit": "*"
+    "tscircuit": "https://pkg.pr.new/tscircuit@e92a021889b42fe6a155dfbd456c281ebb7db06c"
   },
   "bin": {
     "tscircuit-cli": "./cli/entrypoint.js"
