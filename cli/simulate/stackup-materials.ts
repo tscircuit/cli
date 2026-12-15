@@ -1,5 +1,7 @@
 import { type Board, Diagnostic } from "@tscircuit/signal-integrity-pipeline"
 
+import type { StackupLayer } from "./select-dielectric-frequency"
+
 type Material = keyof Board["materials"]
 
 function uniform(values: (number | undefined)[]): number | undefined {
@@ -27,7 +29,7 @@ export function stackupMaterials({
         hint: 'Use one <board fabricatorPreset="jlcpcb_standard" ...> or import one matching board stackup.',
       },
     )
-  const layers = stacks[0].layers
+  const layers: StackupLayer[] = stacks[0].layers
   const copper = layers.filter((layer) => layer.layer_type === "copper")
   const laminate = layers.filter((layer) => layer.layer_type === "dielectric")
   const masks = layers.filter((layer) => layer.layer_type === "soldermask")
