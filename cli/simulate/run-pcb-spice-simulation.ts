@@ -18,7 +18,7 @@ export const runPcbSpiceSimulation = async ({
 }: {
   file: string
   projectDir: string
-  pcbInput: Pick<Board, "circuitJson" | "materials">
+  pcbInput: Pick<Board, "circuitJson">
   output?: string
   baseDir: string
 }) => {
