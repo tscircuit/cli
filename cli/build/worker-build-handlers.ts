@@ -15,7 +15,7 @@ import { getPlatformConfigWithCliDefaults } from "../../lib/shared/get-platform-
 import { mergePlatformConfigs } from "../../lib/shared/platform-config-utils"
 import { registerStaticAssetLoaders } from "../../lib/shared/register-static-asset-loaders"
 import { filterDiagnosticsByDrcCategory } from "./drc-diagnostic-filter"
-import { getRoutingRecoveryHint } from "./get-routing-recovery-hint"
+import { getRoutingRecoveryHints } from "./get-routing-recovery-hints"
 import { DEFAULT_IMAGE_FORMAT_SELECTION } from "./image-format-selection"
 import {
   writeGlbFromCircuitJson,
@@ -153,17 +153,14 @@ export const handleBuildFile = async (
         for (const line of getIssueTypeCountLines(filteredDiagnostics.errors)) {
           workerLog(line)
         }
-        if (
-          !isPrebuiltCircuitJson &&
-          !options?.ignoreRoutingDrc &&
-          !platformConfigWithCliDefaults.routingDisabled
-        ) {
-          const hint = getRoutingRecoveryHint({
-            errors: filteredDiagnostics.errors,
-            canDumpFailedPhase,
-          })
-          if (hint) workerLog(hint)
-        }
+        const hints = getRoutingRecoveryHints({
+          errors: filteredDiagnostics.errors,
+          canDumpFailedPhase,
+          isPrebuiltCircuitJson,
+          routingDisabled: platformConfigWithCliDefaults.routingDisabled,
+          ignoreRoutingDrc: options?.ignoreRoutingDrc,
+        })
+        for (const hint of hints) workerLog(hint)
       }
     }
 

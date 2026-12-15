@@ -19,7 +19,7 @@ import {
   type DrcIgnoreOptions,
   filterDiagnosticsByDrcCategory,
 } from "./drc-diagnostic-filter"
-import { getRoutingRecoveryHint } from "./get-routing-recovery-hint"
+import { getRoutingRecoveryHints } from "./get-routing-recovery-hints"
 
 export type BuildFileOutcome = {
   ok: boolean
@@ -127,17 +127,14 @@ export const buildFile = async (
             ].join("\n"),
           ),
         )
-        if (
-          !isPrebuiltCircuitJson &&
-          !options?.ignoreRoutingDrc &&
-          !platformConfigWithCliDefaults.routingDisabled
-        ) {
-          const hint = getRoutingRecoveryHint({
-            errors: filteredDiagnostics.errors,
-            canDumpFailedPhase,
-          })
-          if (hint) console.error(kleur.yellow(hint))
-        }
+        const hints = getRoutingRecoveryHints({
+          errors: filteredDiagnostics.errors,
+          canDumpFailedPhase,
+          isPrebuiltCircuitJson,
+          routingDisabled: platformConfigWithCliDefaults.routingDisabled,
+          ignoreRoutingDrc: options?.ignoreRoutingDrc,
+        })
+        for (const hint of hints) console.error(kleur.yellow(hint))
       }
     }
 

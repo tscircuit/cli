@@ -7,11 +7,15 @@ const board = `export default () => (
   <board width={16} height={10} routeRemaining={false}>
     <testpoint name="TP1" pcbX={-5} />
     <testpoint name="TP2" pcbX={5} />
+    <testpoint name="TP3" pcbY={3} />
+    <testpoint name="TP4" pcbY={-3} />
     <trace name="CLK" from="TP1.pin1" to="TP2.pin1" />
+    <trace from="TP3.pin1" to="net.GND" />
+    <trace from="TP4.pin1" to="net.GND" />
   </board>
 )`
 
-test("build prints one routing hint for missing connections and keeps errors.json unchanged", async () => {
+test("build reports a separate disconnected net alongside a missing trace", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   await writeFile(path.join(tmpDir, "package.json"), "{}")
   await writeFile(path.join(tmpDir, "board.circuit.tsx"), board)
@@ -24,6 +28,7 @@ test("build prints one routing hint for missing connections and keeps errors.jso
   ).toMatchInlineSnapshot(`
     [
       "Routing hint: Check routeRemaining or set pcbPath on the missing <trace /> to route it by hand.",
+      "Routing hint: Check that the copper reaches each listed port on the correct layer.",
     ]
   `)
 
