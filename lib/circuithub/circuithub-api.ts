@@ -1,3 +1,5 @@
+import { offerPrice } from "./offer-price"
+
 /**
  * A small client for CircuitHub's public REST API
  * (https://api.circuithub.com/docs). Only the calls `tsci quote create` needs.
@@ -104,24 +106,30 @@ export interface CircuithubLineItem {
 export interface CircuithubOffer {
   id: number
   service: string
+  type?: string
   fabricationCountry?: string
   assemblyLine?: string
   checkoutUrl?: string
   shipDate?: { earliest?: string; latest?: string }
   price: {
-    lineItems: CircuithubLineItem[]
-    discounts: { type: string; amount?: string; [key: string]: unknown }[]
+    lineItems: CircuithubLineItem[] | null
+    discounts:
+      | { type: string; amount?: string; [key: string]: unknown }[]
+      | null
     excludes?: unknown[]
-    manufacturingSubtotal?: string
-    manufacturingTotal: string
-    manufacturingUnitPrice?: string
+    manufacturingSubtotal?: string | null
+    lineItemsTotal?: string | null
+    subtotal?: string | null
+    unitPrice?: string | null
+    manufacturingTotal?: string | null
+    manufacturingUnitPrice?: string | null
   }
 }
 
 export interface CircuithubQuote {
   id: number
   status: string
-  type?: string
+  type?: string | null
   quantity: number
   currency?: string
   orderable?: boolean
@@ -293,8 +301,14 @@ export const createCircuithubApi = ({
     getBom: (projectId: number) =>
       call<CircuithubBom>("GET", `/projects/${projectId}/bom`),
 
-    createQuote: (revisionId: number, quantity: number) =>
-      call<CircuithubQuote>("POST", "/quotes", { revisionId, quantity }),
+    createQuote: async (revisionId: number, quantity: number) => {
+      const quote = await call<CircuithubQuote>("POST", "/quotes", {
+        revisionId,
+        quantity,
+      })
+      for (const offer of quote.offers) offerPrice(offer.price)
+      return quote
+    },
   }
 }
 
