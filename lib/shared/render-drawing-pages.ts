@@ -1,6 +1,7 @@
 import { buildSubtree } from "@tscircuit/circuit-json-util"
 import type { AnyCircuitElement, DrawingPage } from "circuit-json"
-import { getCircuitJsonToGltfOptions } from "./get-circuit-json-to-gltf-options"
+import { getDrawingSceneParts } from "./get-drawing-scene-parts"
+import { loadDrawingGltf } from "./load-drawing-gltf"
 import { convertModelUrlsToFileUrls } from "../../cli/build/convert-model-urls-to-file-urls"
 
 export const getDrawingPages = (circuitJson: AnyCircuitElement[]) => {
@@ -53,18 +54,17 @@ export const renderDrawingPages = async (
   const { convertCircuitJsonToDrawingPages } = await import(
     "@tscircuit/circuit-json-to-drawing"
   )
-  const { convertCircuitJsonToGltf } = await import("circuit-json-to-gltf")
-  const { createSceneFromGLTF, loadGLTFWithResourcesFromURL } = await import(
-    "poppygl"
-  )
+  const { createSceneFromGLTF } = await import("poppygl")
   const geometry = convertModelUrlsToFileUrls(
     circuitJson.filter((e) => !e.type.startsWith("drawing_")),
   ) as AnyCircuitElement[]
   const scenes = new Map<string, ReturnType<typeof createSceneFromGLTF>>()
+  let sceneParts: ReturnType<typeof getDrawingSceneParts> | undefined
   const rendered = []
   for (const { page, fileName } of pages) {
     const outputs = await convertCircuitJsonToDrawingPages(circuitJson, {
       drawingPageId: page.drawing_page_id,
+      resolveSceneParts: () => (sceneParts ??= getDrawingSceneParts(geometry)),
       resolveScene: async (view) => {
         const key = JSON.stringify([
           view.source_group_id,
@@ -103,14 +103,7 @@ export const renderDrawingPages = async (
             ),
           )
         }
-        const glb = await convertCircuitJsonToGltf(selected, {
-          ...getCircuitJsonToGltfOptions({ format: "glb" }),
-          includeModels: true,
-          showBoundingBoxes: false,
-        })
-        const { gltf, resources } = await loadGLTFWithResourcesFromURL(
-          `data:model/gltf-binary;base64,${Buffer.from(glb as ArrayBuffer).toString("base64")}`,
-        )
+        const { gltf, resources } = await loadDrawingGltf(selected)
         const scene = createSceneFromGLTF(gltf, resources)
         scenes.set(key, scene)
         return scene

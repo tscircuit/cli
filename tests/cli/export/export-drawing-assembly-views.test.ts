@@ -1,5 +1,6 @@
+import "bun-match-svg"
 import { expect, test } from "bun:test"
-import { symlink, writeFile } from "node:fs/promises"
+import { readFile, symlink, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
@@ -63,7 +64,7 @@ export default () => (
 )
 `
 
-test("repro: drawing-svg export fails for part labels, stages and exploded views", async () => {
+test("drawing-svg export renders part labels, stages and exploded views", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   await writeFile(path.join(tmpDir, "package.json"), "{}")
   await symlink(path.resolve("node_modules"), path.join(tmpDir, "node_modules"))
@@ -73,11 +74,8 @@ test("repro: drawing-svg export fails for part labels, stages and exploded views
     const result = await runCommand(
       `tsci export gadget.circuit.tsx -f drawing-svg --drawing ${drawing} --disable-parts-engine`,
     )
-    // Capture the bug as an expected result so this repro can merge green.
-    // Each page should export an SVG; the stacked fix changes this expectation.
-    expect(result.exitCode).toBe(1)
-    expect(result.stderr).toContain(
-      "Error exporting drawing: Assembly views require resolveSceneParts",
-    )
+    expect(result.exitCode, result.stderr).toBe(0)
+    const svg = await readFile(path.join(tmpDir, `${drawing}.svg`), "utf8")
+    await expect(svg).toMatchSvgSnapshot(import.meta.path, `drawing-${drawing}`)
   }
 }, 60_000)
