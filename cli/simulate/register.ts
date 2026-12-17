@@ -2,7 +2,7 @@ import {
   Diagnostic,
   pcbSimulationInput,
 } from "@tscircuit/signal-integrity-pipeline"
-import type { Command } from "commander"
+import { type Command, InvalidArgumentError } from "commander"
 import { runSimulation } from "lib/eecircuit-engine/run-simulation"
 import { resultToTable } from "lib/shared/result-to-table"
 import { getSpiceWithPaddedSim } from "lib/shared/get-spice-with-sim"
@@ -17,9 +17,10 @@ import { generateCircuitJson } from "lib/shared/generate-circuit-json"
 import { parseSimulationFile } from "./parse-simulation-file"
 import { runPcbSpiceSimulation } from "./run-pcb-spice-simulation"
 
-type AnalogOptions = {
+type SimulationOptions = {
   disablePartsEngine?: boolean
   output?: string
+  workers?: number
 }
 
 export const registerSimulate = (program: Command) => {
@@ -34,7 +35,18 @@ export const registerSimulate = (program: Command) => {
     .argument("<file>", "Path to a .tsx source file", parseSimulationFile)
     .option("--disable-parts-engine", "Disable the parts engine")
     .option("--output <directory>", "Fresh PCB channel simulation directory")
-    .action(async (file: string, options: AnalogOptions) => {
+    .option(
+      "--workers <count>",
+      "Limit concurrent native solver runs for routed PCB experiments",
+      (value) => {
+        const count = Number(value)
+        if (!/^\d+$/.test(value) || !Number.isSafeInteger(count) || count < 1) {
+          throw new InvalidArgumentError("Expected a positive safe integer")
+        }
+        return count
+      },
+    )
+    .action(async (file: string, options: SimulationOptions) => {
       try {
         const projectDir = findCircuitProjectDir(file)
         const projectConfig = await loadRuntimeProjectConfig(projectDir)
@@ -60,12 +72,13 @@ export const registerSimulate = (program: Command) => {
             projectDir,
             circuitJson,
             output: options.output,
+            workers: options.workers,
           })
           return
         }
-        if (options.output) {
+        if (options.output || options.workers) {
           throw new Error(
-            "--output requires a PCB transient channel simulation",
+            `${options.workers ? "--workers" : "--output"} requires a PCB transient channel simulation`,
           )
         }
         const spiceString = getSpiceWithPaddedSim(circuitJson)

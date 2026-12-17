@@ -118,3 +118,26 @@ test.each([
   },
   30000,
 )
+
+test.each(["0", "-1", "1.5", "2x", "9007199254740992"])(
+  "simulate rejects invalid worker count %s before loading TSX",
+  async (count) => {
+    const { runCommand } = await getCliTestFixture()
+    const result = await runCommand(
+      `tsci simulate board.tsx --workers ${count}`,
+    )
+    expect(result.exitCode).toBe(1)
+    expect(result.stderr).toContain("Expected a positive safe integer")
+  },
+  30000,
+)
+
+test("analog simulation rejects --workers", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+  await writeFile(path.join(tmpDir, "board.tsx"), circuitCode)
+  const result = await runCommand("tsci simulate board.tsx --workers 2")
+  expect(result.exitCode).toBe(1)
+  expect(result.stderr).toContain(
+    "--workers requires a PCB transient channel simulation",
+  )
+}, 30000)

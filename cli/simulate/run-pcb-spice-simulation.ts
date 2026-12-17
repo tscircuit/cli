@@ -14,11 +14,13 @@ export const runPcbSpiceSimulation = async ({
   projectDir,
   circuitJson,
   output,
+  workers,
 }: {
   file: string
   projectDir: string
   circuitJson: CircuitJson
   output?: string
+  workers?: number
 }) => {
   const name = relative(projectDir, resolve(file))
     .replace(/(?:\.(?:board|circuit))?\.tsx$/i, "")
@@ -51,7 +53,10 @@ export const runPcbSpiceSimulation = async ({
           allowRemote: true,
         }),
       },
-      context: { runSolver: createNativeSolver(), progress: console.log },
+      context: {
+        runSolver: createNativeSolver({ maxConcurrentRuns: workers }),
+        progress: console.log,
+      },
     })
     await solver.solveAsync()
     for (const [path, contents] of Object.entries(solver.getOutput().files)) {
