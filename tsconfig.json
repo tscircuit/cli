@@ -9,6 +9,8 @@
     "allowJs": true,
     "baseUrl": ".",
     "paths": {
+      // Remove when tscircuit includes circuit-json#1108. Its JS matches 0.0.572.
+      "circuit-json": ["node_modules/circuit-json-preview"],
       // The pinned pipeline commit ships source until its next release.
       "@tscircuit/signal-integrity-pipeline": ["node_modules/@tscircuit/signal-integrity-pipeline/src/index.ts"],
       "@tscircuit/signal-integrity-pipeline/node": ["node_modules/@tscircuit/signal-integrity-pipeline/src/adapters/index.ts"],
