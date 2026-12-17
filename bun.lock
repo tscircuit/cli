@@ -21,7 +21,7 @@
         "@tscircuit/file-server": "0.0.39",
         "@tscircuit/footprinter": "^0.0.451",
         "@tscircuit/schematic-trace-solver": "^0.0.204",
-        "@tscircuit/signal-integrity-pipeline": "https://api.github.com/repos/tscircuit/signal-integrity-pipeline/tarball/131e04fe0bed7181c5047a4992160ccea015fe68",
+        "@tscircuit/signal-integrity-pipeline": "https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.64/tscircuit-signal-integrity-pipeline-0.1.64.tgz",
         "@types/bun": "^1.2.2",
         "@types/configstore": "^6.0.2",
         "@types/debug": "^4.1.12",
@@ -533,7 +533,7 @@
 
     "@tscircuit/schematic-trace-solver": ["@tscircuit/schematic-trace-solver@0.0.204", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-mkKVQe5RA5DG+r8Hh4dHdRMY0gK8DWgTHcvy3KaZLj/dng//9ZreQkOtmQJJXDTAK/KOFGMGD9r2t2LNfscOxA=="],
 
-    "@tscircuit/signal-integrity-pipeline": ["@tscircuit/signal-integrity-pipeline@https://api.github.com/repos/tscircuit/signal-integrity-pipeline/tarball/131e04fe0bed7181c5047a4992160ccea015fe68", { "dependencies": { "@flatten-js/core": "1.6.14", "@noble/hashes": "1.8.0", "@stdlib/math": "0.4.1", "@tscircuit/circuit-json-util": "https://pkg.pr.new/tscircuit/circuit-json-util/@tscircuit/circuit-json-util@d22d831fdbacb9e130b288da4e0f9e06b57e203e", "@tscircuit/ibis-to-spice": "https://api.github.com/repos/tscircuit/ibis-to-spice/tarball/5f3e2f225cc8c34d85b5b6c6854d94db408a533d", "@tscircuit/solver-utils": "https://pkg.pr.new/tscircuit/solver-utils/@tscircuit/solver-utils@127f17012c7c391005254993864b26801f418249", "circuit-json-to-connectivity-map": "0.0.35", "format-si-unit": "0.0.12", "graphics-debug": "0.0.101", "ipaddr.js": "2.5.0", "zod": "3.25.76" }, "peerDependencies": { "@tscircuit/core": ">=0.0.2409", "@tscircuit/props": ">=0.0.746", "circuit-json": ">=0.0.572", "react": "^19.0.0" }, "optionalPeers": ["@tscircuit/core", "@tscircuit/props", "react"] }, "sha512-e/fI6y1P8cql39lVJUmnrNxeIbkKkTc7t4JR5CLyCpGGUG5EFY8lWh9Jf2aXIIi1H041AmwVWtkFsuQSeY8/Kg=="],
+    "@tscircuit/signal-integrity-pipeline": ["@tscircuit/signal-integrity-pipeline@https://github.com/tscircuit/signal-integrity-pipeline/releases/download/v0.1.64/tscircuit-signal-integrity-pipeline-0.1.64.tgz", { "dependencies": { "@flatten-js/core": "1.6.14", "@noble/hashes": "1.8.0", "@stdlib/math": "0.4.1", "@tscircuit/circuit-json-util": "https://pkg.pr.new/tscircuit/circuit-json-util/@tscircuit/circuit-json-util@d22d831fdbacb9e130b288da4e0f9e06b57e203e", "@tscircuit/ibis-to-spice": "https://api.github.com/repos/tscircuit/ibis-to-spice/tarball/5f3e2f225cc8c34d85b5b6c6854d94db408a533d", "@tscircuit/solver-utils": "https://pkg.pr.new/tscircuit/solver-utils/@tscircuit/solver-utils@127f17012c7c391005254993864b26801f418249", "circuit-json-to-connectivity-map": "0.0.35", "format-si-unit": "0.0.12", "graphics-debug": "0.0.101", "ipaddr.js": "2.5.0", "zod": "3.25.76" }, "peerDependencies": { "@tscircuit/core": ">=0.0.2409", "@tscircuit/props": ">=0.0.746", "circuit-json": ">=0.0.572", "react": "^19.0.0" }, "optionalPeers": ["@tscircuit/core", "@tscircuit/props", "react"] }, "sha512-mbqxW67KqiXU7Ab5bQ/WB1Tis9pl++WNH1Zv3ZntToOWfhX8vEvyf/TwAVo1IogB/ukpPmzSly2cMYbrEscHMg=="],
 
     "@tscircuit/simple-3d-svg": ["@tscircuit/simple-3d-svg@0.0.41", "", { "dependencies": { "fast-xml-parser": "^5.2.5", "fflate": "^0.8.2" } }, "sha512-2iwhHhMLElq5t0fcC0Gr7cCpZhEOAKh+6NN0NIJ9YWUCcsB7UN8uYko7jqNTxDlYOe6E0ZYaDZWsQ3amOZ3dlw=="],
 
