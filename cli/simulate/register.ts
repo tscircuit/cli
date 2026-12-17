@@ -11,6 +11,7 @@ import { loadRuntimeProjectConfig } from "lib/project-config"
 import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
 import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
+import { registerIndependent } from "./register-independent"
 import { registerReturnCurrentSimulation } from "./register-return-current"
 
 import { loadAnalogInput } from "./load-analog-input"
@@ -25,9 +26,11 @@ export const registerSimulate = (program: Command) => {
   const simulateCommand = program
     .enablePositionalOptions()
     .command("simulate")
+    .enablePositionalOptions()
     .description("Run a simulation")
 
   registerReturnCurrentSimulation(simulateCommand)
+  registerIndependent(simulateCommand)
 
   simulateCommand
     .argument("<file>", "Path to tscircuit tsx or circuit json file")
