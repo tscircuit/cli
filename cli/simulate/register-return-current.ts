@@ -1,12 +1,12 @@
-import { parseSimulationFile } from "./parse-simulation-file"
-import { InvalidArgumentError, Option, type Command } from "commander"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import type { CopperLayer } from "simulate-return-current"
+import { type Command, InvalidArgumentError, Option } from "commander"
 import { loadRuntimeProjectConfig } from "lib/project-config"
 import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
-import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
+import { generateCircuitJson } from "lib/shared/generate-circuit-json"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
+import type { CopperLayer } from "simulate-return-current"
+import { parseSimulationFile } from "./parse-simulation-file"
 
 const positiveNumber = (value: string) => {
   const parsed = Number(value)
@@ -108,10 +108,9 @@ export const registerReturnCurrentSimulation = (simulateCommand: Command) => {
 
       const projectDir = findCircuitProjectDir(file)
       const config = await loadRuntimeProjectConfig(projectDir)
-      const generated = await getOrGenerateCircuitJson({
-        filePath: file,
+      const generated = await generateCircuitJson({
+        filePath: resolve(file),
         projectDir,
-        saveToFile: false,
         platformConfig: getPlatformConfigWithCliDefaults(
           config?.platformConfig,
           {
