@@ -149,6 +149,37 @@ for (const useExactFootprint of [true, false]) {
   }, 30_000)
 }
 
+test("JLCPCB import maps both USB differential pair pins into generated TSX", async () => {
+  const directory = temporaryDirectory()
+  const pinAttributes = {
+    "68": {
+      isBidirectional: true,
+      differentialPair: { name: "USB", polarity: "negative" },
+    },
+    "69": {
+      isBidirectional: true,
+      differentialPair: { name: "USB", polarity: "positive" },
+    },
+  } as const
+  const fetchMock = mockSupplierFetch(rawF1c, {
+    chip_name: f1c.datasheet.chip_name,
+    pin_attributes: pinAttributes,
+  })
+  try {
+    const { filePath } = await importComponentFromJlcpcb(
+      rawF1c.lcsc.number,
+      directory,
+      { useExactFootprint: false },
+    )
+    const props = getChipProps(await readFile(filePath, "utf8"))
+    expect(props.pinAttributes.pin68).toEqual(pinAttributes["68"])
+    expect(props.pinAttributes.pin69).toEqual(pinAttributes["69"])
+  } finally {
+    fetchMock.mockRestore()
+    await rm(directory, { recursive: true, force: true })
+  }
+})
+
 test("import passes numeric and prefixed API rows to the converter without losing false, zero or capabilities", async () => {
   const directory = temporaryDirectory()
   const fetchMock = mockSupplierFetch(rawRegulator, {
