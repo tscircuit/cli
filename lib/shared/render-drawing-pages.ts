@@ -97,8 +97,7 @@ export const renderDrawingPages = async (
               (e) =>
                 e.type.startsWith("pcb_") &&
                 "subcircuit_id" in e &&
-                typeof e.subcircuit_id === "string" &&
-                subcircuits.has(e.subcircuit_id) &&
+                subcircuits.has(e.subcircuit_id!) &&
                 !("pcb_component_id" in e && e.pcb_component_id) &&
                 !included.has(e),
             ),
