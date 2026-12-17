@@ -1,7 +1,7 @@
-import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
-import { test, expect } from "bun:test"
-import { writeFile, readFile } from "node:fs/promises"
+import { expect, test } from "bun:test"
+import { readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
+import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
 const kicadMod = `
 (footprint "R_01005_0402Metric"
@@ -167,3 +167,27 @@ test("convert rejects TSX footprinter discovery without --footprinter", async ()
   expect(exitCode).toBe(1)
   expect(stderr).toContain("Use --footprinter")
 })
+
+test.each([
+  ["", "Mounting-Slot.tsx", "Mounting_Slot"],
+  ["--name Slot", "Slot.tsx", "Slot"],
+  ["--output custom.tsx", "custom.tsx", "Mounting_Slot"],
+  ["--name Other --output override.tsx", "override.tsx", "Other"],
+])(
+  "convert Mounting-Slot.kicad_mod %s writes %s exporting %s",
+  async (flags, filename, name) => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    await writeFile(path.join(tmpDir, "Mounting-Slot.kicad_mod"), kicadMod)
+    const { exitCode } = await runCommand(
+      `tsci convert Mounting-Slot.kicad_mod ${flags}`.trim(),
+    )
+    expect(exitCode).toBe(0)
+    const file = path.join(tmpDir, filename)
+    expect(await readFile(file, "utf8")).toContain(`export const ${name} =`)
+    const result = await Bun.build({
+      entrypoints: [file],
+      external: ["tscircuit", "react/jsx-runtime", "react/jsx-dev-runtime"],
+    })
+    expect(result.success).toBe(true)
+  },
+)
