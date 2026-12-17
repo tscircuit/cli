@@ -1,16 +1,16 @@
-import type { PlatformConfig } from "@tscircuit/props"
 import {
   Diagnostic,
   pcbSimulationInput,
 } from "@tscircuit/signal-integrity-pipeline"
 import type { Command } from "commander"
 import { runSimulation } from "lib/eecircuit-engine/run-simulation"
-import { loadRuntimeProjectConfig } from "lib/project-config"
-import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
-import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
-import { getSpiceWithPaddedSim } from "lib/shared/get-spice-with-sim"
-import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
 import { resultToTable } from "lib/shared/result-to-table"
+import { getSpiceWithPaddedSim } from "lib/shared/get-spice-with-sim"
+import type { PlatformConfig } from "@tscircuit/props"
+import { loadRuntimeProjectConfig } from "lib/project-config"
+import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
+import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
+import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
 import { registerReturnCurrentSimulation } from "./register-return-current"
 
 import { loadAnalogInput } from "./load-analog-input"
@@ -53,12 +53,11 @@ export const registerSimulate = (program: Command) => {
             projectDir,
           }),
         })
-        const pcbInput = pcbSimulationInput(circuitJson)
-        if (pcbInput) {
+        if (pcbSimulationInput(circuitJson)) {
           await runPcbSpiceSimulation({
             file,
             projectDir,
-            pcbInput,
+            circuitJson,
             output: options.output,
             baseDir,
           })

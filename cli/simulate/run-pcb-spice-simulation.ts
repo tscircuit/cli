@@ -1,7 +1,7 @@
 import { mkdir, rm, writeFile } from "node:fs/promises"
 import { dirname, join, relative, resolve } from "node:path"
 import {
-  type Board,
+  type CircuitJson,
   RoutedPipelineSolver,
 } from "@tscircuit/signal-integrity-pipeline"
 import {
@@ -12,13 +12,13 @@ import {
 export const runPcbSpiceSimulation = async ({
   file,
   projectDir,
-  pcbInput,
+  circuitJson,
   output,
   baseDir,
 }: {
   file: string
   projectDir: string
-  pcbInput: Pick<Board, "circuitJson">
+  circuitJson: CircuitJson
   output?: string
   baseDir: string
 }) => {
@@ -46,9 +46,9 @@ export const runPcbSpiceSimulation = async ({
       input: {
         ibisCorner: "typical",
         supplyImpedance: "ideal",
-        ...pcbInput,
+        circuitJson,
         ibisSources: await loadIbisSources({
-          circuitJson: pcbInput.circuitJson,
+          circuitJson,
           baseDir,
           allowRemote: /\.[jt]sx?$/i.test(file),
         }),

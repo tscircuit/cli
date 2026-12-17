@@ -30,10 +30,16 @@ export const loadAnalogInput = async ({
     )
   }
   const entry = await readJson(resolve(file))
-  const isPipelineEntry = typeof entry?.circuit === "string"
+  const isPipelineEntry =
+    !Array.isArray(entry) && typeof entry?.circuit === "string"
   const circuitJson = isPipelineEntry
     ? await readJson(resolve(dirname(resolve(file)), entry.circuit))
     : entry
+  if (!Array.isArray(circuitJson)) {
+    throw new Error(
+      "Expected Circuit JSON records or a pipeline JSON entry with a circuit path",
+    )
+  }
   return {
     circuitJson: circuitJson as AnyCircuitElement[],
     baseDir: isPipelineEntry ? dirname(resolve(file)) : projectDir,
