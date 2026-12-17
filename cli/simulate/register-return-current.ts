@@ -1,3 +1,4 @@
+import { parseSimulationFile } from "./parse-simulation-file"
 import { InvalidArgumentError, Option, type Command } from "commander"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
@@ -36,7 +37,8 @@ export const registerReturnCurrentSimulation = (simulateCommand: Command) => {
     .description("Run a PCB return-current EM simulation with Palace")
     .argument(
       "<file>",
-      "TSX or circuit JSON containing a return-current experiment",
+      "Path to a .tsx source file containing a return-current experiment",
+      parseSimulationFile,
     )
     .requiredOption(
       "--frequency-hz <hz>",
@@ -104,26 +106,20 @@ export const registerReturnCurrentSimulation = (simulateCommand: Command) => {
         "simulate-return-current/circuit-json"
       )
 
-      let input: unknown
-      if (file.endsWith(".json")) {
-        input = JSON.parse(await readFile(resolve(file), "utf8"))
-      } else {
-        const projectDir = findCircuitProjectDir(file)
-        const config = await loadRuntimeProjectConfig(projectDir)
-        const generated = await getOrGenerateCircuitJson({
-          filePath: file,
-          projectDir,
-          saveToFile: false,
-          platformConfig: getPlatformConfigWithCliDefaults(
-            config?.platformConfig,
-            {
-              projectDir,
-            },
-          ),
-        })
-        input = generated.circuitJson
-      }
-      const circuitJson = parseReturnCurrentCircuitJson(input)
+      const projectDir = findCircuitProjectDir(file)
+      const config = await loadRuntimeProjectConfig(projectDir)
+      const generated = await getOrGenerateCircuitJson({
+        filePath: file,
+        projectDir,
+        saveToFile: false,
+        platformConfig: getPlatformConfigWithCliDefaults(
+          config?.platformConfig,
+          {
+            projectDir,
+          },
+        ),
+      })
+      const circuitJson = parseReturnCurrentCircuitJson(generated.circuitJson)
       const selected = selectReturnCurrentExperiment({
         circuitJson,
         experimentId: options.experimentId,

@@ -99,3 +99,22 @@ test(
   },
   { timeout: 30000 },
 )
+
+test.each([
+  "board.circuit.json",
+  "board.json.gz",
+  "pipeline.json",
+  "deck.cir",
+  "board.jsx",
+  "board.ts",
+  "return-current board.json --frequency-hz 1000",
+])(
+  "simulate rejects non-TSX input before loading it: %s",
+  async (args) => {
+    const { runCommand } = await getCliTestFixture()
+    const { exitCode, stderr } = await runCommand(`tsci simulate ${args}`)
+    expect(exitCode).toBe(1)
+    expect(stderr).toContain("Expected a .tsx source file")
+  },
+  30000,
+)

@@ -12,8 +12,9 @@ import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
 import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
 import { registerReturnCurrentSimulation } from "./register-return-current"
-
-import { loadAnalogInput } from "./load-analog-input"
+import { resolve } from "node:path"
+import { generateCircuitJson } from "lib/shared/generate-circuit-json"
+import { parseSimulationFile } from "./parse-simulation-file"
 import { runPcbSpiceSimulation } from "./run-pcb-spice-simulation"
 
 type AnalogOptions = {
@@ -30,7 +31,7 @@ export const registerSimulate = (program: Command) => {
   registerReturnCurrentSimulation(simulateCommand)
 
   simulateCommand
-    .argument("<file>", "Path to tscircuit tsx or circuit json file")
+    .argument("<file>", "Path to a .tsx source file", parseSimulationFile)
     .option("--disable-parts-engine", "Disable the parts engine")
     .option("--output <directory>", "Fresh PCB channel simulation directory")
     .action(async (file: string, options: AnalogOptions) => {
@@ -46,8 +47,8 @@ export const registerSimulate = (program: Command) => {
           commandPlatformConfig,
         )
 
-        const { circuitJson, baseDir } = await loadAnalogInput({
-          file,
+        const { circuitJson } = await generateCircuitJson({
+          filePath: resolve(file),
           projectDir,
           platformConfig: getPlatformConfigWithCliDefaults(platformConfig, {
             projectDir,
@@ -59,7 +60,6 @@ export const registerSimulate = (program: Command) => {
             projectDir,
             circuitJson,
             output: options.output,
-            baseDir,
           })
           return
         }
