@@ -169,7 +169,7 @@ test("JLCPCB import maps both USB differential pair pins into generated TSX", as
     const { filePath } = await importComponentFromJlcpcb(
       rawF1c.lcsc.number,
       directory,
-      { useExactFootprint: false },
+      { useExactFootprint: true },
     )
     const props = getChipProps(await readFile(filePath, "utf8"))
     expect(props.pinAttributes.pin68).toEqual(pinAttributes["68"])

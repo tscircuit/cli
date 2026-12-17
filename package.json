@@ -11,6 +11,7 @@
     "./lib": "./dist/lib/index.js"
   },
   "dependencies": {
+    "@tscircuit/props": "https://pkg.pr.new/@tscircuit/props@4d0fdaf8c51e17660ea46c8ffc0ff82ef7b47764",
     "typescript": "~5.9.3"
   },
   "devDependencies": {
