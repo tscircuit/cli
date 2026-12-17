@@ -9,6 +9,9 @@
     "allowJs": true,
     "baseUrl": ".",
     "paths": {
+      // The pinned pipeline commit ships source until its next release.
+      "@tscircuit/signal-integrity-pipeline": ["node_modules/@tscircuit/signal-integrity-pipeline/src/index.ts"],
+      "@tscircuit/signal-integrity-pipeline/node": ["node_modules/@tscircuit/signal-integrity-pipeline/src/adapters/index.ts"],
       "lib/*": ["lib/*"],
       "cli/*": ["cli/*"],
       "tests/*": ["tests/*"]
