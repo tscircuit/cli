@@ -2,7 +2,8 @@ import {
   Diagnostic,
   pcbSimulationInput,
 } from "@tscircuit/signal-integrity-pipeline"
-import { type Command, InvalidArgumentError } from "commander"
+import type { Command } from "commander"
+import { parseWorkerCount } from "./parse-worker-count"
 import { runSimulation } from "lib/eecircuit-engine/run-simulation"
 import { resultToTable } from "lib/shared/result-to-table"
 import { getSpiceWithPaddedSim } from "lib/shared/get-spice-with-sim"
@@ -38,13 +39,7 @@ export const registerSimulate = (program: Command) => {
     .option(
       "--workers <count>",
       "Limit concurrent native solver runs for routed PCB experiments",
-      (value) => {
-        const count = Number(value)
-        if (!/^\d+$/.test(value) || !Number.isSafeInteger(count) || count < 1) {
-          throw new InvalidArgumentError("Expected a positive safe integer")
-        }
-        return count
-      },
+      parseWorkerCount,
     )
     .action(async (file: string, options: SimulationOptions) => {
       try {

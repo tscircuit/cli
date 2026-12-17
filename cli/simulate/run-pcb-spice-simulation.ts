@@ -22,8 +22,13 @@ export const runPcbSpiceSimulation = async ({
   output?: string
   workers?: number
 }) => {
-  const name = relative(projectDir, resolve(file))
-    .replace(/(?:\.(?:board|circuit))?\.tsx$/i, "")
+  const source = relative(projectDir, resolve(file))
+  const suffix =
+    [".board.tsx", ".circuit.tsx"].find((ending) =>
+      source.toLowerCase().endsWith(ending),
+    ) ?? ".tsx"
+  const name = source
+    .slice(0, -suffix.length)
     .replace(/[^a-z0-9_-]+/gi, "-")
     .slice(0, 120)
   const outputDir = resolve(
