@@ -241,6 +241,14 @@ export const processSnapshotFile = async ({
       pcbSnapshotType = pcbLayer
     }
     if (pcbSnapshotSettings?.xRayNets?.length) pcbSnapshotType += "-xray"
+    if (pcbSnapshotSettings?.focus) {
+      const safeFocusName =
+        pcbSnapshotSettings.focus
+          .trim()
+          .replace(/^\./, "")
+          .replace(/[^a-zA-Z0-9._-]+/g, "_") || "focus"
+      pcbSnapshotType += `-${safeFocusName}`
+    }
     snapshots.push({
       type: pcbSnapshotType,
       content: pcbSvg!,
