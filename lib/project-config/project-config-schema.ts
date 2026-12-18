@@ -1,5 +1,20 @@
 import { z } from "zod"
 
+export const pcbViewportSchema = z
+  .object({
+    minX: z.number().finite(),
+    minY: z.number().finite(),
+    maxX: z.number().finite(),
+    maxY: z.number().finite(),
+  })
+  .refine(
+    (viewport) =>
+      viewport.maxX > viewport.minX && viewport.maxY > viewport.minY,
+    {
+      message: "Viewport requires maxX > minX and maxY > minY",
+    },
+  )
+
 export const pcbSnapshotSettingsSchema = z.object({
   layer: z.enum(["top", "bottom"]).optional(),
   xRayNets: z.array(z.string().min(1)).optional(),
@@ -7,6 +22,14 @@ export const pcbSnapshotSettingsSchema = z.object({
   showCourtyards: z.boolean().optional(),
   showPcbNotes: z.boolean().optional(),
   showFabricationNotes: z.boolean().optional(),
+  showPinNumbers: z.boolean().optional(),
+  focus: z.string().min(1).optional(),
+  padding: z.number().min(0).optional(),
+  viewport: pcbViewportSchema.optional(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+  pxPerMm: z.number().positive().optional(),
+  highlightComponents: z.array(z.string().min(1)).optional(),
 })
 
 export const kicadPcmSettingsSchema = z.object({

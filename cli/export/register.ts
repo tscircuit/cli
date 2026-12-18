@@ -3,6 +3,12 @@ import {
   getPcbXRaySettings,
   type PcbXRayCliOptions,
 } from "lib/shared/pcb-x-ray-options"
+import {
+  addPcbRenderOptions,
+  getPcbRenderSettings,
+  hasPcbRenderCliOptions,
+  type PcbRenderCliOptions,
+} from "lib/shared/pcb-render-options"
 import type { Command } from "commander"
 import { exportSnippet } from "lib/shared/export-snippet"
 import type { ExportFormat } from "lib/shared/export-snippet"
@@ -24,7 +30,7 @@ import {
 } from "lib/shared/explosion-video-options"
 
 export const registerExport = (program: Command) => {
-  addPcbXRayOptions(program.command("export"))
+  addPcbRenderOptions(addPcbXRayOptions(program.command("export")))
     .description("Export tscircuit code to various formats")
     .argument("<file>", "Path to the package file")
     .option(
@@ -35,11 +41,11 @@ export const registerExport = (program: Command) => {
     .option("--fps <number>", "Explosion MP4 frames per second (default: 24)")
     .option(
       "--width <pixels>",
-      "Explosion MP4 width, an even integer (default: 960)",
+      "Output width in pixels (PCB SVG/PNG, or explosion MP4 even integer default: 960)",
     )
     .option(
       "--height <pixels>",
-      "Explosion MP4 height, an even integer (default: 720)",
+      "Output height in pixels (PCB SVG/PNG, or explosion MP4 even integer default: 720)",
     )
     .option(
       "--stage-duration <seconds>",
@@ -72,19 +78,29 @@ export const registerExport = (program: Command) => {
           disablePartsEngine?: boolean
           showCourtyards?: boolean
         } & PcbXRayCliOptions &
+          PcbRenderCliOptions &
           Partial<Record<keyof ExplosionVideoOptions, string>>,
       ) => {
         const formatOption =
           options.format ?? (options.drawing ? "drawing-svg" : "json")
-        const hasVideoOptions = [
+        const isPcbImageFormat = ["pcb-svg", "pcb-png"].includes(formatOption)
+        const hasVideoOnlyOptions = [
           options.fps,
-          options.width,
-          options.height,
           options.stageDuration,
           options.holdDuration,
         ].some((v) => v !== undefined)
-        if (hasVideoOptions && formatOption !== "explosion-mp4")
+        const hasDimensionOptions =
+          options.width !== undefined || options.height !== undefined
+        if (hasVideoOnlyOptions && formatOption !== "explosion-mp4")
           throw new Error("Video options require --format explosion-mp4")
+        if (
+          hasDimensionOptions &&
+          formatOption !== "explosion-mp4" &&
+          !isPcbImageFormat
+        )
+          throw new Error(
+            "--width and --height require --format pcb-svg, pcb-png, or explosion-mp4",
+          )
         const explosionVideoOptions =
           formatOption === "explosion-mp4"
             ? resolveExplosionVideoOptions(options)
@@ -100,10 +116,29 @@ export const registerExport = (program: Command) => {
         if (
           (options.xRayNet?.length ||
             options.hiddenLayerOpacity !== undefined) &&
-          !["pcb-svg", "pcb-png"].includes(formatOption)
+          !isPcbImageFormat
         ) {
           console.error("X-Ray options require --format pcb-svg or pcb-png.")
           process.exit(1)
+        }
+        if (hasPcbRenderCliOptions(options) && !isPcbImageFormat) {
+          console.error(
+            "PCB render options require --format pcb-svg or pcb-png.",
+          )
+          process.exit(1)
+        }
+        let pcbRenderSettings = {}
+        if (isPcbImageFormat) {
+          try {
+            pcbRenderSettings = getPcbRenderSettings(options, {
+              includeDimensions: true,
+            })
+          } catch (error) {
+            console.error(
+              error instanceof Error ? error.message : String(error),
+            )
+            process.exit(1)
+          }
         }
         const projectConfig = await loadRuntimeProjectConfig(process.cwd())
 
@@ -170,6 +205,7 @@ export const registerExport = (program: Command) => {
             ...projectConfig?.pcbSnapshotSettings,
             ...(options.showCourtyards ? { showCourtyards: true } : {}),
             ...getPcbXRaySettings(options),
+            ...pcbRenderSettings,
             ...(options.layer ? { layer: options.layer } : {}),
           },
           onExit: (code) => process.exit(code),
