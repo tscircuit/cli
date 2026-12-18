@@ -3,13 +3,21 @@ import {
   getPcbXRaySettings,
   type PcbXRayCliOptions,
 } from "lib/shared/pcb-x-ray-options"
+import {
+  addThreeDRenderOptions,
+  getThreeDRenderSettings,
+  hasThreeDOnlyCliOptions,
+  type ThreeDRenderCliOptions,
+} from "lib/shared/three-d-render-options"
 import type { Command } from "commander"
 import type { VisibleLayerRef } from "circuit-json"
 import { CAMERA_PRESET_NAMES, type CameraPreset } from "circuit-json-to-3d-png"
 import { snapshotProject } from "lib/shared/snapshot-project"
 
 export const registerSnapshot = (program: Command) => {
-  addPcbXRayOptions(program.command("snapshot"))
+  addThreeDRenderOptions(addPcbXRayOptions(program.command("snapshot")), {
+    includeDimensions: true,
+  })
     .argument(
       "[path]",
       "Path to file, directory, or glob pattern (e.g., 'examples/**/*.tsx')",
@@ -57,7 +65,8 @@ export const registerSnapshot = (program: Command) => {
           ci?: boolean
           test?: boolean
           concurrency?: string
-        } & PcbXRayCliOptions,
+        } & PcbXRayCliOptions &
+          ThreeDRenderCliOptions,
       ) => {
         if (
           options.cameraPreset &&
@@ -86,13 +95,17 @@ export const registerSnapshot = (program: Command) => {
           process.exit(1)
         }
 
+        const hasThreeDOpts = hasThreeDOnlyCliOptions(options)
+        const threeD = Boolean(
+          options["3d"] || options.cameraPreset || hasThreeDOpts,
+        )
+
         if (
           options.simulationOnly &&
           (options.pcbOnly ||
             options.schematicOnly ||
             Boolean(pcbLayer) ||
-            options["3d"] ||
-            options.cameraPreset)
+            threeD)
         ) {
           console.error(
             "--simulation-only cannot be combined with --pcb-only, --schematic-only, --layer, --3d, or --camera-preset.",
@@ -101,16 +114,37 @@ export const registerSnapshot = (program: Command) => {
         }
 
         if (
+          (options.width !== undefined || options.height !== undefined) &&
+          !threeD
+        ) {
+          console.error(
+            "3D dimension options (--width, --height) require --3d.",
+          )
+          process.exit(1)
+        }
+
+        if (
           options.xRayNet?.length &&
-          (options.schematicOnly ||
-            options.simulationOnly ||
-            options["3d"] ||
-            options.cameraPreset)
+          (options.schematicOnly || options.simulationOnly || threeD)
         ) {
           console.error(
             "--x-ray-net cannot be combined with schematic, simulation, or 3D-only options.",
           )
           process.exit(1)
+        }
+        let threeDRenderSettings = undefined
+        if (threeD) {
+          try {
+            threeDRenderSettings = getThreeDRenderSettings(options, {
+              includeDimensions: true,
+              includeCameraPreset: true,
+            })
+          } catch (error) {
+            console.error(
+              error instanceof Error ? error.message : String(error),
+            )
+            process.exit(1)
+          }
         }
         let pcbOnly = options.pcbOnly ?? Boolean(options.xRayNet?.length)
         if (pcbLayer) {
@@ -123,7 +157,7 @@ export const registerSnapshot = (program: Command) => {
             Number.parseInt(options.concurrency || "1", 10),
           ),
           update: options.update ?? false,
-          threeD: options["3d"] ?? false,
+          threeD,
           pcbOnly,
           schematicOnly: options.schematicOnly ?? false,
           simulationOnly: options.simulationOnly ?? false,
@@ -138,6 +172,7 @@ export const registerSnapshot = (program: Command) => {
             ...getPcbXRaySettings(options),
           },
           cameraPreset: options.cameraPreset as CameraPreset | undefined,
+          threeDRenderSettings,
           createDiff: (options.ci ?? false) || (options.test ?? false),
           onExit: (code) => process.exit(code),
           onError: (msg) => console.error(msg),

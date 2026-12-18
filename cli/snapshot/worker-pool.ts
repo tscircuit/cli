@@ -80,6 +80,7 @@ export const snapshotFilesWithWorkerPool = async (options: {
         pcbSnapshotSettings: job.options.pcbSnapshotSettings,
         createDiff: job.options.createDiff,
         cameraPreset: job.options.cameraPreset,
+        threeDRenderSettings: job.options.threeDRenderSettings,
         pcbLayer: job.options.pcbLayer,
       },
     }),
