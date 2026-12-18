@@ -224,7 +224,6 @@ export const exportSnippet = async ({
         : getOrGenerateCircuitJson
     const circuitData = await generateCircuitData({
       filePath,
-      saveToFile: format === "circuit-json",
       platformConfig: isSrjExport
         ? { ...platformConfig, routingDisabled: true }
         : fabricationPlatformConfig,
