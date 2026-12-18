@@ -7,9 +7,8 @@ import type {
 import type { CircuithubQuoteResult } from "./create-circuithub-quote"
 
 const money = (amount: string, currency = "USD") => {
-  const value = amount
-  const negative = value.startsWith("-")
-  const [whole, fraction = ""] = value.replace(/^-/, "").split(".")
+  const negative = amount.startsWith("-")
+  const [whole, fraction = ""] = amount.replace(/^-/, "").split(".")
   const cents =
     BigInt(whole! + fraction.padEnd(2, "0").slice(0, 2)) +
     (Number(fraction[2] ?? "0") >= 5 ? 1n : 0n)

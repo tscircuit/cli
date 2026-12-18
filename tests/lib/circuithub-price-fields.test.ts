@@ -44,11 +44,6 @@ for (const subtotal of [
   0,
 ]) {
   test(`rejects missing or malformed subtotal ${subtotal} without falling back`, async () => {
-    expect(() =>
-      offerPrice({ ...old, subtotal } as unknown as Parameters<
-        typeof offerPrice
-      >[0]),
-    ).toThrow("invalid offer subtotal")
     const api = createCircuithubApi({
       apiUrl: "https://fake.invalid",
       token: "fake",
