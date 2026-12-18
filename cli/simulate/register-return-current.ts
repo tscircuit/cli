@@ -6,7 +6,6 @@ import { loadRuntimeProjectConfig } from "lib/project-config"
 import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
 import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
-import { parseSimulationFile } from "./parse-simulation-file"
 
 const positiveNumber = (value: string) => {
   const parsed = Number(value)
@@ -37,8 +36,7 @@ export const registerReturnCurrentSimulation = (simulateCommand: Command) => {
     .description("Run a PCB return-current EM simulation with Palace")
     .argument(
       "<file>",
-      "TS or JS source (including JSX) or Circuit JSON (.json) containing a return-current experiment",
-      parseSimulationFile(".json"),
+      "TSX or circuit JSON containing a return-current experiment",
     )
     .requiredOption(
       "--frequency-hz <hz>",

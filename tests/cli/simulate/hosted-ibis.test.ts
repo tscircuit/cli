@@ -15,3 +15,13 @@ test("TSX sources opt into public HTTPS validation for hosted IBIS models", asyn
     runPcbSpiceSimulation({ ...input, file: "board.tsx" }),
   ).rejects.toThrow("public HTTPS")
 })
+
+test.each(["board.circuit.json", "board.circuit.json.gz"])(
+  "saved %s rejects hosted IBIS models and requires a project-relative path",
+  async (file) => {
+    const input = await getHostedIbisInput()
+    await expect(runPcbSpiceSimulation({ ...input, file })).rejects.toThrow(
+      "safe project-relative",
+    )
+  },
+)

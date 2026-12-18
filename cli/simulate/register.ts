@@ -3,7 +3,6 @@ import {
   pcbSimulationInput,
 } from "@tscircuit/signal-integrity-pipeline"
 import type { Command } from "commander"
-import { parseWorkerCount } from "./parse-worker-count"
 import { runSimulation } from "lib/eecircuit-engine/run-simulation"
 import { resultToTable } from "lib/shared/result-to-table"
 import { getSpiceWithPaddedSim } from "lib/shared/get-spice-with-sim"
@@ -13,11 +12,12 @@ import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
 import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
 import { registerReturnCurrentSimulation } from "./register-return-current"
+
 import { loadAnalogInput } from "./load-analog-input"
-import { parseSimulationFile } from "./parse-simulation-file"
+import { parseWorkerCount } from "./parse-worker-count"
 import { runPcbSpiceSimulation } from "./run-pcb-spice-simulation"
 
-type SimulationOptions = {
+type AnalogOptions = {
   disablePartsEngine?: boolean
   output?: string
   workers?: number
@@ -32,11 +32,7 @@ export const registerSimulate = (program: Command) => {
   registerReturnCurrentSimulation(simulateCommand)
 
   simulateCommand
-    .argument(
-      "<file>",
-      "TS or JS source (including JSX), Circuit JSON or pipeline entry (.json or .json.gz)",
-      parseSimulationFile(".json", ".json.gz"),
-    )
+    .argument("<file>", "Path to tscircuit tsx or circuit json file")
     .option("--disable-parts-engine", "Disable the parts engine")
     .option("--output <directory>", "Fresh PCB channel simulation directory")
     .option(
@@ -44,7 +40,7 @@ export const registerSimulate = (program: Command) => {
       "Limit concurrent native solver runs for routed PCB experiments",
       parseWorkerCount,
     )
-    .action(async (file: string, options: SimulationOptions) => {
+    .action(async (file: string, options: AnalogOptions) => {
       try {
         const projectDir = findCircuitProjectDir(file)
         const projectConfig = await loadRuntimeProjectConfig(projectDir)
@@ -73,17 +69,17 @@ export const registerSimulate = (program: Command) => {
           )
         }
         if (
-          engines.length > 0 &&
           circuitJson.some(
             (record) =>
               record.type === "simulation_pcb_transient_channel_simulation",
           )
         ) {
-          throw new Error(
-            "Run PCB channel simulations and analog experiments in separate entries",
-          )
-        }
-        if (pcbSimulationInput(circuitJson)) {
+          if (engines.length > 0) {
+            throw new Error(
+              "Run PCB channel simulations and analog experiments in separate entries",
+            )
+          }
+          pcbSimulationInput(circuitJson)
           await runPcbSpiceSimulation({
             file,
             projectDir,
@@ -97,9 +93,14 @@ export const registerSimulate = (program: Command) => {
         if (engines.some((engine) => engine && engine !== "ngspice")) {
           throw new Error("simulate supports ngspice for analog experiments")
         }
-        if (options.output || options.workers) {
+        if (options.output) {
           throw new Error(
-            `${options.workers ? "--workers" : "--output"} requires a PCB transient channel simulation`,
+            "--output requires a PCB transient channel simulation",
+          )
+        }
+        if (options.workers) {
+          throw new Error(
+            "--workers requires a PCB transient channel simulation",
           )
         }
         const spiceString = getSpiceWithPaddedSim(circuitJson)
