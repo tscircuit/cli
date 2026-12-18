@@ -4,12 +4,15 @@ import path from "node:path"
 import type { PlatformConfig } from "@tscircuit/props"
 import type { PcbSnapshotSettings } from "lib/project-config/project-config-schema"
 import type { AnyCircuitElement, VisibleLayerRef } from "circuit-json"
-import { renderCircuitJsonTo3dPng } from "circuit-json-to-3d-png"
 import { convertCircuitJsonToStackedSchematicSheetsSvg } from "circuit-to-svg"
 import kleur from "kleur"
 import type { CameraPreset } from "circuit-json-to-3d-png"
 import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
+import {
+  renderConfigured3dPng,
+  type ThreeDRenderSettings,
+} from "lib/shared/render-3d-png"
 import { getSimulationSvgAssetsFromCircuitJson } from "lib/shared/simulation-svg-assets"
 import { compareAndCreateDiff } from "./compare-images"
 import { isCircuitJsonFile } from "./is-circuit-json-file"
@@ -28,6 +31,7 @@ export type ProcessSnapshotFileOptions = {
   pcbSnapshotSettings?: PcbSnapshotSettings
   createDiff: boolean
   cameraPreset?: CameraPreset
+  threeDRenderSettings?: ThreeDRenderSettings
   pcbLayer?: VisibleLayerRef
 }
 
@@ -54,6 +58,7 @@ export const processSnapshotFile = async ({
   pcbSnapshotSettings,
   createDiff,
   cameraPreset,
+  threeDRenderSettings,
   pcbLayer,
 }: ProcessSnapshotFileOptions): Promise<ProcessSnapshotFileResult> => {
   const relativeFilePath = path.relative(projectDir, file)
@@ -162,7 +167,11 @@ export const processSnapshotFile = async ({
   let png3d: Uint8Array | null = null
   if (threeD && !simulationOnly) {
     try {
-      png3d = await renderCircuitJsonTo3dPng(circuitJson, { cameraPreset })
+      png3d = await renderConfigured3dPng(circuitJson, {
+        ...threeDRenderSettings,
+        cameraPreset: cameraPreset ?? threeDRenderSettings?.cameraPreset,
+        preserveLegacyDefaultSnapshot: true,
+      })
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : String(error)
