@@ -33,6 +33,13 @@
       },
       "description": "File globs to ignore."
     },
+    "ignoreEntrypoints": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Board entrypoint file paths or globs to exclude during discovery."
+    },
     "includeBoardFiles": {
       "type": "array",
       "items": {
