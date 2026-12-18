@@ -1,9 +1,31 @@
 import type { Command } from "commander"
 import path from "node:path"
 import kleur from "kleur"
+import ts from "typescript"
 import { convertKicadFootprintToTsx } from "./convert-kicad-footprint-to-tsx"
 import type { ConvertOptions } from "./convert-options"
 import { discoverFootprinterFromFile } from "./discover-footprinter-from-file"
+
+const isExportIdentifier = (name: string) => {
+  const scanner = ts.createScanner(
+    ts.ScriptTarget.Latest,
+    false,
+    ts.LanguageVariant.Standard,
+    name,
+  )
+  const token = scanner.scan()
+  const isContextualKeyword =
+    token > ts.SyntaxKind.LastFutureReservedWord &&
+    token <= ts.SyntaxKind.LastKeyword &&
+    token !== ts.SyntaxKind.AwaitKeyword
+  return (
+    (token === ts.SyntaxKind.Identifier || isContextualKeyword) &&
+    scanner.getTokenText() === name &&
+    scanner.getTokenValue() === name &&
+    name !== "eval" &&
+    name !== "arguments"
+  )
+}
 
 export const registerConvert = (program: Command) => {
   program
@@ -45,6 +67,10 @@ export const registerConvert = (program: Command) => {
           throw new Error(
             "Only .kicad_mod inputs convert to TSX by default. Use --footprinter to discover a footprinter string from TSX or Circuit JSON.",
           )
+        }
+
+        if (options.name !== undefined && !isExportIdentifier(options.name)) {
+          throw new Error("--name must be a valid TSX export identifier")
         }
 
         await convertKicadFootprintToTsx({
