@@ -6,6 +6,16 @@ import { type Command, InvalidArgumentError } from "commander"
 import kleur from "kleur"
 import { getCircuitJsonOutputDirName } from "lib/shared/circuit-json-build-cache"
 import { loadRuntimeProjectConfig } from "lib/project-config"
+import type { PcbSnapshotSettings } from "lib/project-config/project-config-schema"
+import {
+  addPcbRenderOptions,
+  getPcbRenderSettings,
+  hasPcbRenderCliOptions,
+} from "lib/shared/pcb-render-options"
+import {
+  addPcbXRayOptions,
+  getPcbXRaySettings,
+} from "lib/shared/pcb-x-ray-options"
 import {
   parseAutorouterDumpSrjMode,
   parseAutorouterPhaseName,
@@ -109,8 +119,9 @@ const parseInjectedProps = ({
 }
 
 export const registerBuild = (program: Command) => {
-  program
-    .command("build")
+  addPcbRenderOptions(addPcbXRayOptions(program.command("build")), {
+    includeDimensions: true,
+  })
     .description("Run tscircuit eval and output circuit json")
     .argument("[file]", "Path to the entry file")
     .option(
@@ -214,6 +225,10 @@ export const registerBuild = (program: Command) => {
       "Generate a GLTF file from the preview entrypoint",
     )
     .option("--show-courtyards", "Show courtyard outlines in PCB SVG outputs")
+    .option(
+      "--layer <layer>",
+      "PCB front layer for generated PCB images: top or bottom",
+    )
     .option("--drawings", "Generate drawing SVGs for every successful build")
     .option(
       "--drawing <name-or-filename>",
@@ -497,6 +512,53 @@ export const registerBuild = (program: Command) => {
           projectDir,
         })
 
+        if (
+          resolvedOptions?.layer &&
+          !["top", "bottom"].includes(resolvedOptions.layer)
+        ) {
+          throw new Error("Unknown PCB layer. Valid layers: top, bottom")
+        }
+
+        const hasExplicitPcbImageRenderOpts = Boolean(
+          resolvedOptions?.layer ||
+            resolvedOptions?.xRayNet?.length ||
+            resolvedOptions?.hiddenLayerOpacity !== undefined ||
+            hasPcbRenderCliOptions(resolvedOptions ?? {}, {
+              includeDimensions: true,
+            }),
+        )
+        if (
+          hasExplicitPcbImageRenderOpts &&
+          (resolvedOptions?.disablePcb || resolvedOptions?.schematicOnly)
+        ) {
+          throw new Error(
+            "PCB render options cannot be combined with --disable-pcb or --schematic-only",
+          )
+        }
+
+        const pcbRenderSettings = getPcbRenderSettings(resolvedOptions ?? {}, {
+          includeDimensions: true,
+        })
+        const pcbXRaySettings = getPcbXRaySettings(resolvedOptions ?? {})
+        const pcbSnapshotSettings: PcbSnapshotSettings | undefined =
+          projectConfig?.pcbSnapshotSettings ||
+          resolvedOptions?.showCourtyards ||
+          resolvedOptions?.layer ||
+          Object.keys(pcbXRaySettings).length > 0 ||
+          Object.keys(pcbRenderSettings).length > 0
+            ? {
+                ...projectConfig?.pcbSnapshotSettings,
+                ...(resolvedOptions?.showCourtyards
+                  ? { showCourtyards: true }
+                  : {}),
+                ...(resolvedOptions?.layer
+                  ? { layer: resolvedOptions.layer }
+                  : {}),
+                ...pcbXRaySettings,
+                ...pcbRenderSettings,
+              }
+            : undefined
+
         // Prepare build options for reuse
         const {
           selection: imageFormatSelection,
@@ -515,9 +577,7 @@ export const registerBuild = (program: Command) => {
           injectedProps,
           generatePreviewAssets: false,
           imageFormats: imageFormatSelection,
-          pcbSnapshotSettings: resolvedOptions?.showCourtyards
-            ? { ...projectConfig?.pcbSnapshotSettings, showCourtyards: true }
-            : projectConfig?.pcbSnapshotSettings,
+          pcbSnapshotSettings,
         }
 
         const shouldGeneratePreviewImages = Boolean(
@@ -878,12 +938,7 @@ export const registerBuild = (program: Command) => {
               previewComponentPath,
               allImages: shouldGenerateAllPreviewImages,
               imageFormats: imageFormatSelection,
-              pcbSnapshotSettings: resolvedOptions?.showCourtyards
-                ? {
-                    ...projectConfig?.pcbSnapshotSettings,
-                    showCourtyards: true,
-                  }
-                : projectConfig?.pcbSnapshotSettings,
+              pcbSnapshotSettings,
             })
           }
         }
