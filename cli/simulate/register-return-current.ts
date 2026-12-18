@@ -1,11 +1,11 @@
+import { InvalidArgumentError, Option, type Command } from "commander"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
-import { type Command, InvalidArgumentError, Option } from "commander"
+import type { CopperLayer } from "simulate-return-current"
 import { loadRuntimeProjectConfig } from "lib/project-config"
 import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
 import { generateCircuitJson } from "lib/shared/generate-circuit-json"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
-import type { CopperLayer } from "simulate-return-current"
 import { parseSimulationFile } from "./parse-simulation-file"
 
 const positiveNumber = (value: string) => {
@@ -37,8 +37,8 @@ export const registerReturnCurrentSimulation = (simulateCommand: Command) => {
     .description("Run a PCB return-current EM simulation with Palace")
     .argument(
       "<file>",
-      "Path to a .tsx source file containing a return-current experiment",
-      parseSimulationFile,
+      "TSX or Circuit JSON (.json) containing a return-current experiment",
+      parseSimulationFile(".tsx", ".json"),
     )
     .requiredOption(
       "--frequency-hz <hz>",
@@ -106,19 +106,25 @@ export const registerReturnCurrentSimulation = (simulateCommand: Command) => {
         "simulate-return-current/circuit-json"
       )
 
-      const projectDir = findCircuitProjectDir(file)
-      const config = await loadRuntimeProjectConfig(projectDir)
-      const generated = await generateCircuitJson({
-        filePath: resolve(file),
-        projectDir,
-        platformConfig: getPlatformConfigWithCliDefaults(
-          config?.platformConfig,
-          {
-            projectDir,
-          },
-        ),
-      })
-      const circuitJson = parseReturnCurrentCircuitJson(generated.circuitJson)
+      let input: unknown
+      if (file.endsWith(".json")) {
+        input = JSON.parse(await readFile(resolve(file), "utf8"))
+      } else {
+        const projectDir = findCircuitProjectDir(file)
+        const config = await loadRuntimeProjectConfig(projectDir)
+        const generated = await generateCircuitJson({
+          filePath: resolve(file),
+          projectDir,
+          platformConfig: getPlatformConfigWithCliDefaults(
+            config?.platformConfig,
+            {
+              projectDir,
+            },
+          ),
+        })
+        input = generated.circuitJson
+      }
+      const circuitJson = parseReturnCurrentCircuitJson(input)
       const selected = selectReturnCurrentExperiment({
         circuitJson,
         experimentId: options.experimentId,

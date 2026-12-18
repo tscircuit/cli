@@ -13,8 +13,7 @@ import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
 import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
 import { registerReturnCurrentSimulation } from "./register-return-current"
-import { resolve } from "node:path"
-import { generateCircuitJson } from "lib/shared/generate-circuit-json"
+import { loadAnalogInput } from "./load-analog-input"
 import { parseSimulationFile } from "./parse-simulation-file"
 import { runPcbSpiceSimulation } from "./run-pcb-spice-simulation"
 
@@ -33,7 +32,11 @@ export const registerSimulate = (program: Command) => {
   registerReturnCurrentSimulation(simulateCommand)
 
   simulateCommand
-    .argument("<file>", "Path to a .tsx source file", parseSimulationFile)
+    .argument(
+      "<file>",
+      "TSX source, Circuit JSON or pipeline entry (.json or .json.gz)",
+      parseSimulationFile(".tsx", ".json", ".json.gz"),
+    )
     .option("--disable-parts-engine", "Disable the parts engine")
     .option("--output <directory>", "Fresh PCB channel simulation directory")
     .option(
@@ -54,22 +57,45 @@ export const registerSimulate = (program: Command) => {
           commandPlatformConfig,
         )
 
-        const { circuitJson } = await generateCircuitJson({
-          filePath: resolve(file),
+        const { circuitJson, baseDir } = await loadAnalogInput({
+          file,
           projectDir,
           platformConfig: getPlatformConfigWithCliDefaults(platformConfig, {
             projectDir,
           }),
         })
+        const engines = circuitJson.flatMap((record) =>
+          record.type === "simulation_experiment" ? [record.spice_engine] : [],
+        )
+        if (engines.includes("pcb_spice")) {
+          throw new Error(
+            'Replace spiceEngine="pcb_spice" with <simulation.pcbtransientchannelsimulation> and regenerate Circuit JSON',
+          )
+        }
+        if (
+          engines.length > 0 &&
+          circuitJson.some(
+            (record) =>
+              record.type === "simulation_pcb_transient_channel_simulation",
+          )
+        ) {
+          throw new Error(
+            "Run PCB channel simulations and analog experiments in separate entries",
+          )
+        }
         if (pcbSimulationInput(circuitJson)) {
           await runPcbSpiceSimulation({
             file,
             projectDir,
             circuitJson,
             output: options.output,
+            baseDir,
             workers: options.workers,
           })
           return
+        }
+        if (engines.some((engine) => engine && engine !== "ngspice")) {
+          throw new Error("simulate supports ngspice for analog experiments")
         }
         if (options.output || options.workers) {
           throw new Error(

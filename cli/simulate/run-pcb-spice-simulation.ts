@@ -14,21 +14,18 @@ export const runPcbSpiceSimulation = async ({
   projectDir,
   circuitJson,
   output,
+  baseDir,
   workers,
 }: {
   file: string
   projectDir: string
   circuitJson: CircuitJson
   output?: string
+  baseDir: string
   workers?: number
 }) => {
-  const source = relative(projectDir, resolve(file))
-  const suffix =
-    [".board.tsx", ".circuit.tsx"].find((ending) =>
-      source.toLowerCase().endsWith(ending),
-    ) ?? ".tsx"
-  const name = source
-    .slice(0, -suffix.length)
+  const name = relative(projectDir, resolve(file))
+    .replace(/(?:\.(?:board|circuit))?\.(?:[jt]sx?|json(?:\.gz)?)$/i, "")
     .replace(/[^a-z0-9_-]+/gi, "-")
     .slice(0, 120)
   const outputDir = resolve(
@@ -54,8 +51,8 @@ export const runPcbSpiceSimulation = async ({
         circuitJson,
         ibisSources: await loadIbisSources({
           circuitJson,
-          baseDir: projectDir,
-          allowRemote: true,
+          baseDir,
+          allowRemote: /\.[jt]sx?$/i.test(file),
         }),
       },
       context: {

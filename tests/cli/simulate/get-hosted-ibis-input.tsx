@@ -23,6 +23,7 @@ export async function getHostedIbisInput() {
     rm(baseDir, { recursive: true, force: true }),
   )
   return {
+    baseDir,
     projectDir: baseDir,
     circuitJson,
     output: join(baseDir, "out"),
