@@ -44,6 +44,8 @@ export const runPcbSpiceSimulation = async ({
   try {
     const solver = new RoutedPipelineSolver({
       input: {
+        ibisCorner: "typical",
+        supplyImpedance: "ideal",
         circuitJson,
         ibisSources: await loadIbisSources({
           circuitJson,
