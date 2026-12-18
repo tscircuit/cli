@@ -142,6 +142,18 @@ test(
         Blocked: 1 part not chosen; choose it on the order page
         Order (cheapest): https://app.circuithub.example/order?quantity=10&offer=2"
     `)
+    const json = await runCommand(
+      "tsci quote refresh --circuithub --quantity 5 --json",
+    )
+    expect(json.exitCode).toBe(0)
+    const result = JSON.parse(json.stdout)
+    expect(result.quotes[0].currency).toBe("USD")
+    expect(result.quotes[0].offers[0].price).toMatchObject({
+      subtotal: "123.00",
+      lineItemsTotal: "153.00",
+      unitPrice: "24.60",
+    })
+    expect(result.quotes[0].offers[0].price.manufacturingTotal).toBeUndefined()
   },
   { timeout: 120_000 },
 )
