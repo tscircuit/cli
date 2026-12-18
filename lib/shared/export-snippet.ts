@@ -44,6 +44,10 @@ import { importFromUserLand } from "./importFromUserLand"
 import { isCircuitJsonFile } from "./is-circuit-json-file"
 import { renderSystemSvg } from "./system-svg-assets"
 import type { ExplosionVideoOptions } from "./explosion-video-options"
+import {
+  renderConfigured3dPng,
+  type ThreeDRenderSettings,
+} from "./render-3d-png"
 
 const writeFileAsync = promisify(fs.writeFile)
 
@@ -56,6 +60,7 @@ export const ALLOWED_EXPORT_FORMATS = [
   "schematic-pdf",
   "pcb-svg",
   "pcb-png",
+  "3d-png",
   "gerbers",
   "readable-netlist",
   "gltf",
@@ -85,6 +90,7 @@ const OUTPUT_EXTENSIONS: Record<ExportFormat, string> = {
   "schematic-pdf": "-schematic.pdf",
   "pcb-svg": "-pcb.svg",
   "pcb-png": "-pcb.png",
+  "3d-png": "-3d.png",
   "assembly-svg": "-assembly.svg",
   "assembly-step": "-assembly.zip",
   gerbers: "-gerbers.zip",
@@ -129,6 +135,7 @@ type ExportOptions = {
   outputPath?: string
   platformConfig?: PlatformConfig
   pcbSnapshotSettings?: PcbSnapshotSettings
+  threeDRenderOptions?: ThreeDRenderSettings
   explosionVideoOptions?: Partial<ExplosionVideoOptions>
   onExit?: (code: number) => void
   onError?: (message: string) => void
@@ -146,6 +153,7 @@ export const exportSnippet = async ({
   outputPath,
   platformConfig,
   pcbSnapshotSettings,
+  threeDRenderOptions,
   explosionVideoOptions,
   writeFile = true,
   onExit = (code) => process.exit(code),
@@ -336,6 +344,20 @@ export const exportSnippet = async ({
       } catch (error) {
         onError(
           `Error rendering PCB image: ${error instanceof Error ? error.message : String(error)}`,
+        )
+        return onExit(1)
+      }
+      break
+    case "3d-png":
+      try {
+        const png = await renderConfigured3dPng(
+          circuitJson,
+          threeDRenderOptions,
+        )
+        outputContent = Buffer.from(png)
+      } catch (error) {
+        onError(
+          `Error rendering 3D PNG: ${error instanceof Error ? error.message : String(error)}`,
         )
         return onExit(1)
       }

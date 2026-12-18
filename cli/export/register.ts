@@ -3,6 +3,12 @@ import {
   getPcbXRaySettings,
   type PcbXRayCliOptions,
 } from "lib/shared/pcb-x-ray-options"
+import {
+  addThreeDRenderOptions,
+  getThreeDRenderSettings,
+  hasThreeDOnlyCliOptions,
+  type ThreeDRenderCliOptions,
+} from "lib/shared/three-d-render-options"
 import type { Command } from "commander"
 import { exportSnippet } from "lib/shared/export-snippet"
 import type { ExportFormat } from "lib/shared/export-snippet"
@@ -24,7 +30,9 @@ import {
 } from "lib/shared/explosion-video-options"
 
 export const registerExport = (program: Command) => {
-  addPcbXRayOptions(program.command("export"))
+  addThreeDRenderOptions(addPcbXRayOptions(program.command("export")), {
+    includeCameraPreset: true,
+  })
     .description("Export tscircuit code to various formats")
     .argument("<file>", "Path to the package file")
     .option(
@@ -35,11 +43,11 @@ export const registerExport = (program: Command) => {
     .option("--fps <number>", "Explosion MP4 frames per second (default: 24)")
     .option(
       "--width <pixels>",
-      "Explosion MP4 width, an even integer (default: 960)",
+      "Output width in pixels (3D PNG default: 800, or explosion MP4 even integer default: 960)",
     )
     .option(
       "--height <pixels>",
-      "Explosion MP4 height, an even integer (default: 720)",
+      "Output height in pixels (3D PNG default: 600, or explosion MP4 even integer default: 720)",
     )
     .option(
       "--stage-duration <seconds>",
@@ -72,23 +80,52 @@ export const registerExport = (program: Command) => {
           disablePartsEngine?: boolean
           showCourtyards?: boolean
         } & PcbXRayCliOptions &
+          ThreeDRenderCliOptions &
           Partial<Record<keyof ExplosionVideoOptions, string>>,
       ) => {
         const formatOption =
           options.format ?? (options.drawing ? "drawing-svg" : "json")
-        const hasVideoOptions = [
+        const hasVideoOnlyOptions = [
           options.fps,
-          options.width,
-          options.height,
           options.stageDuration,
           options.holdDuration,
         ].some((v) => v !== undefined)
-        if (hasVideoOptions && formatOption !== "explosion-mp4")
+        const hasDimensionOptions =
+          options.width !== undefined || options.height !== undefined
+        if (hasVideoOnlyOptions && formatOption !== "explosion-mp4")
           throw new Error("Video options require --format explosion-mp4")
+        if (
+          hasDimensionOptions &&
+          !["explosion-mp4", "3d-png"].includes(formatOption)
+        )
+          throw new Error(
+            "--width and --height require --format 3d-png or explosion-mp4",
+          )
         const explosionVideoOptions =
           formatOption === "explosion-mp4"
             ? resolveExplosionVideoOptions(options)
             : undefined
+        if (
+          hasThreeDOnlyCliOptions(options, { includeCameraPreset: true }) &&
+          formatOption !== "3d-png"
+        ) {
+          console.error("3D render options require --format 3d-png.")
+          process.exit(1)
+        }
+        let threeDRenderOptions = undefined
+        if (formatOption === "3d-png") {
+          try {
+            threeDRenderOptions = getThreeDRenderSettings(options, {
+              includeDimensions: true,
+              includeCameraPreset: true,
+            })
+          } catch (error) {
+            console.error(
+              error instanceof Error ? error.message : String(error),
+            )
+            process.exit(1)
+          }
+        }
         if (options.drawing && formatOption !== "drawing-svg")
           throw new Error("--drawing requires --format drawing-svg")
         if (options.systemPage && formatOption !== "system-svg")
@@ -165,6 +202,7 @@ export const registerExport = (program: Command) => {
           systemPage: options.systemPage,
           outputPath: options.output,
           explosionVideoOptions,
+          threeDRenderOptions,
           platformConfig: platformConfigWithCliDefaults,
           pcbSnapshotSettings: {
             ...projectConfig?.pcbSnapshotSettings,
