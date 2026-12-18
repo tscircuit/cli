@@ -31,7 +31,10 @@ export const registerExport = (program: Command) => {
       "-f, --format <format>",
       `Output format (${ALLOWED_EXPORT_FORMATS.join(", ")})`,
     )
-    .option("-o, --output <path>", "Output file path")
+    .option(
+      "-o, --output <path>",
+      "Output file path (relative paths resolve from the working directory)",
+    )
     .option("--fps <number>", "Explosion MP4 frames per second (default: 24)")
     .option(
       "--width <pixels>",
@@ -130,12 +133,14 @@ export const registerExport = (program: Command) => {
           if (circuitJson) {
             const spiceString = getSpiceWithPaddedSim(circuitJson as any)
 
-            const outputSpicePath =
-              options.output ??
-              path.join(
-                path.dirname(file),
-                `${path.basename(file, path.extname(file))}.spice.cir`,
-              )
+            const outputSpicePath = options.output
+              ? path.isAbsolute(options.output)
+                ? options.output
+                : path.resolve(process.cwd(), options.output)
+              : path.join(
+                  path.dirname(file),
+                  `${path.basename(file, path.extname(file))}.spice.cir`,
+                )
 
             await fs.writeFile(outputSpicePath, spiceString)
 
