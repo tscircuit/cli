@@ -131,25 +131,25 @@ export const formatCircuithubQuoteResult = (result: CircuithubQuoteResult) => {
     )
   }
 
-  const spec = result.board?.spec as Record<string, any> | undefined
-  if (spec) {
+  const design = result.board?.design
+  if (design) {
     const size =
-      spec.widthMM && spec.lengthMM
-        ? `${spec.widthMM} × ${spec.lengthMM} mm`
+      design.widthMm && design.lengthMm
+        ? `${design.widthMm} × ${design.lengthMm} mm`
         : null
     const measurements = preliminary
       ? ["PRELIMINARY: CircuitHub is still measuring it"]
       : [
-          spec.minTraceWidthMM ? `trace ${spec.minTraceWidthMM} mm` : null,
-          spec.minPitchMM ? `gap ${spec.minPitchMM} mm` : null,
-          spec.minHoleSizeMM ? `drill ${spec.minHoleSizeMM} mm` : null,
+          design.minTraceWidthMm ? `trace ${design.minTraceWidthMm} mm` : null,
+          design.minPitchMm ? `gap ${design.minPitchMm} mm` : null,
+          design.minHoleSizeMm ? `drill ${design.minHoleSizeMm} mm` : null,
         ]
     lines.push(
-      `  Board   ${[size, spec.numLayers ? `${spec.numLayers} layers` : null, ...measurements].filter(Boolean).join(", ")}`,
+      `  Board   ${[size, design.numLayers ? `${design.numLayers} layers` : null, ...measurements].filter(Boolean).join(", ")}`,
     )
   }
   // Before the board is measured, CircuitHub's messages describe its
-  // placeholder values (gap 0, no drill), not the design.
+  // preliminary values (no gap or drill measurement), not the design.
   if (!preliminary) {
     for (const message of result.board?.messages ?? []) {
       lines.push(`          ${message.level}: ${message.message}`)

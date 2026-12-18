@@ -3,7 +3,6 @@ import { readFile, stat, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { getCliTestFixture } from "tests/fixtures/get-cli-test-fixture"
 import { signInToFakeCircuithub } from "tests/fixtures/sign-in-to-fake-circuithub"
-import { startFakeCircuithubServer } from "tests/fixtures/start-fake-circuithub-server"
 
 const BOARD_SOURCE = `export default () => (
   <board width="20mm" height="20mm">
@@ -15,14 +14,15 @@ const BOARD_SOURCE = `export default () => (
 test(
   "tsci auth add-provider circuithub signs in to CircuitHub with OAuth through the browser",
   async () => {
-    const circuithub = await startFakeCircuithubServer()
-    const env = {
+    const authEnv = {
       CIRCUITHUB_TOKEN: undefined,
       CIRCUITHUB_API_KEY: undefined,
-      CIRCUITHUB_API_URL: circuithub.apiUrl,
-      CIRCUITHUB_LOGIN_URL: circuithub.loginUrl,
     }
-    const { tmpDir, runCommand } = await getCliTestFixture({ env })
+    const { tmpDir, runCommand, circuithub } = await getCliTestFixture({
+      circuithub: true,
+      env: authEnv,
+    })
+    const env = { ...authEnv, ...circuithub.env }
     await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
 
     const signedIn = await signInToFakeCircuithub({ tmpDir, env })
@@ -91,7 +91,7 @@ test(
     )
     expect(quote.exitCode).toBe(0)
     expect(quote.stdout).toContain(
-      "CircuitHub quote: project 9001, revision 77",
+      "CircuitHub quote: project 9002, revision 78",
     )
     expect(
       new Set(circuithub.requests.map((request) => request.authorization)),

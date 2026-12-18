@@ -8,8 +8,11 @@ import { getCliConfig } from "lib/cli-config"
 import getPort from "get-port"
 import * as jwt from "jsonwebtoken"
 import * as path from "node:path"
+import { startFakeCircuithubServer } from "./start-fake-circuithub-server"
+import type { FakeCircuithubOptions } from "tests/fake-circuithub/db"
 
 export interface CliTestFixture {
+  circuithub?: Awaited<ReturnType<typeof startFakeCircuithubServer>>
   tmpDir: string
   runCommand: (
     command: string,
@@ -21,16 +24,34 @@ export interface CliTestFixture {
   registryPort: number
 }
 
+interface CliTestFixtureOptions {
+  loggedIn?: boolean
+  preload?: string
+  skipSkillSetup?: boolean
+  env?: Record<string, string | undefined>
+  circuithub?: true | FakeCircuithubOptions
+}
+
+export function getCliTestFixture(
+  opts: CliTestFixtureOptions & { circuithub: true | FakeCircuithubOptions },
+): Promise<
+  CliTestFixture & {
+    circuithub: Awaited<ReturnType<typeof startFakeCircuithubServer>>
+  }
+>
+export function getCliTestFixture(
+  opts?: CliTestFixtureOptions,
+): Promise<CliTestFixture>
 export async function getCliTestFixture(
-  opts: {
-    loggedIn?: boolean
-    preload?: string
-    skipSkillSetup?: boolean
-    env?: Record<string, string | undefined>
-  } = {},
+  opts: CliTestFixtureOptions = {},
 ): Promise<CliTestFixture> {
   // Setup temporary directory
   const tmpDir = temporaryDirectory()
+  const circuithub = opts.circuithub
+    ? await startFakeCircuithubServer(
+        opts.circuithub === true ? {} : opts.circuithub,
+      )
+    : undefined
 
   // Setup registry server
   const port = await getPort()
@@ -95,6 +116,7 @@ export async function getCliTestFixture(
     // Set test mode environment variable
     const env = {
       ...process.env,
+      ...circuithub?.env,
       ...opts.env,
       TSCI_TEST_MODE: "true",
       ...(opts.skipSkillSetup ? { TSCI_SKIP_SKILL_SETUP: "true" } : {}),
@@ -192,6 +214,7 @@ export async function getCliTestFixture(
   globalThis.deferredCleanupFns.push(cleanup)
 
   return {
+    circuithub,
     tmpDir,
     runCommand,
     startCommand,
