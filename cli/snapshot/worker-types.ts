@@ -3,6 +3,7 @@ import type { VisibleLayerRef } from "circuit-json"
 import type { CameraPreset } from "circuit-json-to-3d-png"
 import type { PcbSnapshotSettings } from "lib/project-config/project-config-schema"
 import type { ProcessSnapshotFileResult } from "lib/shared/process-snapshot-file"
+import type { ThreeDRenderSettings } from "lib/shared/render-3d-png"
 
 export type SnapshotFileMessage = {
   message_type: "snapshot_file"
@@ -20,6 +21,7 @@ export type SnapshotFileMessage = {
     pcbSnapshotSettings?: PcbSnapshotSettings
     createDiff: boolean
     cameraPreset?: CameraPreset
+    threeDRenderSettings?: ThreeDRenderSettings
     pcbLayer?: VisibleLayerRef
   }
 }
