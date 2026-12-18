@@ -6,6 +6,7 @@ import {
 import type { Command } from "commander"
 import type { VisibleLayerRef } from "circuit-json"
 import { CAMERA_PRESET_NAMES, type CameraPreset } from "circuit-json-to-3d-png"
+import { parseFileConcurrency } from "lib/shared/file-concurrency"
 import { snapshotProject } from "lib/shared/snapshot-project"
 
 export const registerSnapshot = (program: Command) => {
@@ -38,6 +39,7 @@ export const registerSnapshot = (program: Command) => {
     .option(
       "--concurrency <number>",
       "Number of files to snapshot in parallel (default: 1)",
+      parseFileConcurrency,
       "1",
     )
     .action(
@@ -118,10 +120,7 @@ export const registerSnapshot = (program: Command) => {
         }
 
         await snapshotProject({
-          concurrency: Math.max(
-            1,
-            Number.parseInt(options.concurrency || "1", 10),
-          ),
+          concurrency: Number(options.concurrency ?? "1"),
           update: options.update ?? false,
           threeD: options["3d"] ?? false,
           pcbOnly,
