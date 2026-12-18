@@ -34,8 +34,8 @@ export const registerSimulate = (program: Command) => {
   simulateCommand
     .argument(
       "<file>",
-      "TSX source, Circuit JSON or pipeline entry (.json or .json.gz)",
-      parseSimulationFile(".tsx", ".json", ".json.gz"),
+      "TS or JS source (including JSX), Circuit JSON or pipeline entry (.json or .json.gz)",
+      parseSimulationFile(".json", ".json.gz"),
     )
     .option("--disable-parts-engine", "Disable the parts engine")
     .option("--output <directory>", "Fresh PCB channel simulation directory")

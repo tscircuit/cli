@@ -37,8 +37,8 @@ export const registerReturnCurrentSimulation = (simulateCommand: Command) => {
     .description("Run a PCB return-current EM simulation with Palace")
     .argument(
       "<file>",
-      "TSX or Circuit JSON (.json) containing a return-current experiment",
-      parseSimulationFile(".tsx", ".json"),
+      "TS or JS source (including JSX) or Circuit JSON (.json) containing a return-current experiment",
+      parseSimulationFile(".json"),
     )
     .requiredOption(
       "--frequency-hz <hz>",
