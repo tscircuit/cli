@@ -54,6 +54,12 @@ const generatePreviewAssets = async ({
       fs.rmSync(path.join(outputDir, "schematic.png"), { force: true })
   }
 
+  const hasExplicitPcbSelector = Boolean(
+    pcbSnapshotSettings?.focus ||
+      pcbSnapshotSettings?.highlightComponents?.length ||
+      pcbSnapshotSettings?.xRayNets?.length,
+  )
+
   if (imageFormats.pcbSvgs) {
     try {
       console.log(`${prefix}Generating PCB SVG...`)
@@ -64,6 +70,7 @@ const generatePreviewAssets = async ({
       fs.writeFileSync(path.join(outputDir, "pcb.svg"), pcbSvg, "utf-8")
       console.log(`${prefix}Written pcb.svg`)
     } catch (error) {
+      if (hasExplicitPcbSelector) throw error
       console.error(`${prefix}Failed to generate PCB SVG:`, error)
     }
   }
@@ -81,6 +88,7 @@ const generatePreviewAssets = async ({
       )
       console.log(`${prefix}Written pcb.png`)
     } catch (error) {
+      if (hasExplicitPcbSelector) throw error
       console.error(`${prefix}Failed to generate PCB PNG:`, error)
     }
   }

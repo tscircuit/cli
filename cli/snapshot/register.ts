@@ -3,13 +3,21 @@ import {
   getPcbXRaySettings,
   type PcbXRayCliOptions,
 } from "lib/shared/pcb-x-ray-options"
+import {
+  addPcbRenderOptions,
+  getPcbRenderSettings,
+  hasPcbRenderCliOptions,
+  type PcbRenderCliOptions,
+} from "lib/shared/pcb-render-options"
 import type { Command } from "commander"
 import type { VisibleLayerRef } from "circuit-json"
 import { CAMERA_PRESET_NAMES, type CameraPreset } from "circuit-json-to-3d-png"
 import { snapshotProject } from "lib/shared/snapshot-project"
 
 export const registerSnapshot = (program: Command) => {
-  addPcbXRayOptions(program.command("snapshot"))
+  addPcbRenderOptions(addPcbXRayOptions(program.command("snapshot")), {
+    includeDimensions: true,
+  })
     .argument(
       "[path]",
       "Path to file, directory, or glob pattern (e.g., 'examples/**/*.tsx')",
@@ -57,7 +65,8 @@ export const registerSnapshot = (program: Command) => {
           ci?: boolean
           test?: boolean
           concurrency?: string
-        } & PcbXRayCliOptions,
+        } & PcbXRayCliOptions &
+          PcbRenderCliOptions,
       ) => {
         if (
           options.cameraPreset &&
@@ -112,7 +121,33 @@ export const registerSnapshot = (program: Command) => {
           )
           process.exit(1)
         }
-        let pcbOnly = options.pcbOnly ?? Boolean(options.xRayNet?.length)
+        const hasPcbRenderOpts = hasPcbRenderCliOptions(options, {
+          includeDimensions: true,
+        })
+        if (
+          hasPcbRenderOpts &&
+          (options.schematicOnly ||
+            options.simulationOnly ||
+            options["3d"] ||
+            options.cameraPreset)
+        ) {
+          console.error(
+            "PCB render options cannot be combined with schematic, simulation, or 3D-only options.",
+          )
+          process.exit(1)
+        }
+        let pcbRenderSettings = {}
+        try {
+          pcbRenderSettings = getPcbRenderSettings(options, {
+            includeDimensions: true,
+          })
+        } catch (error) {
+          console.error(error instanceof Error ? error.message : String(error))
+          process.exit(1)
+        }
+        let pcbOnly =
+          options.pcbOnly ??
+          Boolean(options.xRayNet?.length || hasPcbRenderOpts)
         if (pcbLayer) {
           pcbOnly = true
         }
@@ -136,6 +171,7 @@ export const registerSnapshot = (program: Command) => {
           pcbSnapshotSettingsOverride: {
             ...(options.showCourtyards ? { showCourtyards: true } : {}),
             ...getPcbXRaySettings(options),
+            ...pcbRenderSettings,
           },
           cameraPreset: options.cameraPreset as CameraPreset | undefined,
           createDiff: (options.ci ?? false) || (options.test ?? false),
