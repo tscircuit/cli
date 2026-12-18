@@ -4,7 +4,7 @@ import { dirname, join, resolve } from "node:path"
 import type { CopperLayer } from "simulate-return-current"
 import { loadRuntimeProjectConfig } from "lib/project-config"
 import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
-import { generateCircuitJson } from "lib/shared/generate-circuit-json"
+import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
 import { parseSimulationFile } from "./parse-simulation-file"
 
@@ -112,9 +112,10 @@ export const registerReturnCurrentSimulation = (simulateCommand: Command) => {
       } else {
         const projectDir = findCircuitProjectDir(file)
         const config = await loadRuntimeProjectConfig(projectDir)
-        const generated = await generateCircuitJson({
-          filePath: resolve(file),
+        const generated = await getOrGenerateCircuitJson({
+          filePath: file,
           projectDir,
+          saveToFile: false,
           platformConfig: getPlatformConfigWithCliDefaults(
             config?.platformConfig,
             {
