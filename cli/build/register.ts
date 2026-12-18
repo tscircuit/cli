@@ -14,6 +14,7 @@ import {
 } from "lib/shared/autorouter-diagnostics"
 import type { SolverDiagnosticsOptions } from "lib/shared/solver-diagnostics"
 import { convertToKicadLibrary } from "lib/shared/convert-to-kicad-library"
+import { parseFileConcurrency } from "lib/shared/file-concurrency"
 import { getEntrypoint } from "lib/shared/get-entrypoint"
 import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
 import { copyJscdnFiles, getSiteJscdnDir } from "lib/shared/jscdn-directory"
@@ -268,6 +269,7 @@ export const registerBuild = (program: Command) => {
     .option(
       "--concurrency <number>",
       "Number of files to build in parallel (default: 1)",
+      parseFileConcurrency,
       "1",
     )
     .option(
@@ -453,11 +455,7 @@ export const registerBuild = (program: Command) => {
               }
             : undefined
 
-        // Parse concurrency option
-        const concurrencyValue = Math.max(
-          1,
-          Number.parseInt(resolvedOptions?.concurrency || "1", 10),
-        )
+        const concurrencyValue = Number(resolvedOptions?.concurrency ?? "1")
 
         if (concurrencyValue > 1) {
           console.log(
