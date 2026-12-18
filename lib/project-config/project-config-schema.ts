@@ -69,6 +69,8 @@ export const projectConfigSchema = z.object({
       previewImages: z.boolean().optional(),
       drawings: z.boolean().optional(),
       drawing: z.string().optional(),
+      stackups: z.boolean().optional(),
+      stackup: z.string().optional(),
       glbs: z.boolean().optional(),
       step: z.boolean().optional(),
       workerTimeoutMs: z.number().int().positive().optional(),
