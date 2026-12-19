@@ -3,19 +3,19 @@ import { readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { getCliTestFixture } from "tests/fixtures/get-cli-test-fixture"
 import { signInToFakeCircuithub } from "tests/fixtures/sign-in-to-fake-circuithub"
-import { startFakeCircuithubServer } from "tests/fixtures/start-fake-circuithub-server"
 
 test(
   "tsci quote refresh --circuithub renews the access token with the saved refresh token until CircuitHub ends the sign-in",
   async () => {
-    const circuithub = await startFakeCircuithubServer()
-    const env = {
+    const authEnv = {
       CIRCUITHUB_TOKEN: undefined,
       CIRCUITHUB_API_KEY: undefined,
-      CIRCUITHUB_API_URL: circuithub.apiUrl,
-      CIRCUITHUB_LOGIN_URL: circuithub.loginUrl,
     }
-    const { tmpDir, runCommand } = await getCliTestFixture({ env })
+    const { tmpDir, runCommand, circuithub } = await getCliTestFixture({
+      circuithub: true,
+      env: authEnv,
+    })
+    const env = { ...authEnv, ...circuithub.env }
     expect((await signInToFakeCircuithub({ tmpDir, env })).exitCode).toBe(0)
     const configPath = path.join(tmpDir, ".config", "circuithub.json")
     const savedSignIn = async () =>

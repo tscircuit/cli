@@ -15,12 +15,14 @@ export const runPcbSpiceSimulation = async ({
   circuitJson,
   output,
   baseDir,
+  workers,
 }: {
   file: string
   projectDir: string
   circuitJson: CircuitJson
   output?: string
   baseDir: string
+  workers?: number
 }) => {
   const name = relative(projectDir, resolve(file))
     .replace(/(?:\.(?:board|circuit))?\.(?:[jt]sx?|json(?:\.gz)?)$/i, "")
@@ -44,6 +46,8 @@ export const runPcbSpiceSimulation = async ({
   try {
     const solver = new RoutedPipelineSolver({
       input: {
+        ibisCorner: "typical",
+        supplyImpedance: "ideal",
         circuitJson,
         ibisSources: await loadIbisSources({
           circuitJson,
@@ -51,7 +55,10 @@ export const runPcbSpiceSimulation = async ({
           allowRemote: /\.[jt]sx?$/i.test(file),
         }),
       },
-      context: { runSolver: createNativeSolver(), progress: console.log },
+      context: {
+        runSolver: createNativeSolver({ maxConcurrentRuns: workers }),
+        progress: console.log,
+      },
     })
     await solver.solveAsync()
     for (const [path, contents] of Object.entries(solver.getOutput().files)) {
