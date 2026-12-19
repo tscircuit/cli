@@ -13,8 +13,12 @@ type SourceProjectMetadataWithFilesystemHash = Extract<
 const SOURCE_FILE_EXTENSIONS = new Set([
   ".tsx",
   ".ts",
+  ".mts",
+  ".cts",
   ".jsx",
   ".js",
+  ".mjs",
+  ".cjs",
   ".json",
   ".txt",
   ".md",
