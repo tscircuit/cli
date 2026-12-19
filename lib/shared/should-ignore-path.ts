@@ -15,20 +15,74 @@ export const DEFAULT_IGNORED_PATTERNS = [
   "**/.*",
 ]
 
-export const normalizeIgnorePattern = (pattern: string) => {
+const toPosixPath = (value: string) =>
+  value
+    .replace(/\\/g, "/")
+    .replace(/^(\.\/)+/, "")
+    .replace(/^\/+/, "")
+
+const escapeBraceCommas = (value: string) => value.replace(/,/g, "\\,")
+
+export const expandIgnorePattern = (pattern: string): string[] => {
+  const trimmed = pattern.trim()
+  if (!trimmed) return []
+
+  const isNegated = trimmed.startsWith("!")
+  const rawBody = isNegated ? trimmed.slice(1) : trimmed
+  const hasTrailingSlash = /[/\\]+$/.test(rawBody)
+  const cleaned = toPosixPath(rawBody).replace(/\/+$/, "")
+
+  if (!cleaned) return []
+
+  const prefix = isNegated ? "!" : ""
+
   // If the pattern already contains glob characters assume it's complete
-  if (/[\*\?\[\]\{\}]/.test(pattern)) return pattern
-  // Otherwise treat it as a directory name
-  return `**/${pattern}/**`
+  if (/[\*\?\[\]\{\}]/.test(cleaned)) {
+    return [`${prefix}${cleaned}`]
+  }
+
+  const hasSlash = cleaned.includes("/")
+
+  if (hasTrailingSlash) {
+    // Explicit directory pattern (e.g. "datasheets/" or "dist/private/")
+    const escaped = escapeBraceCommas(cleaned)
+    return hasSlash
+      ? [`${prefix}${cleaned}/**/*`]
+      : [`${prefix}{${escaped}/**/*,**/${escaped}/**/*}`]
+  }
+
+  if (hasSlash) {
+    // Anchored relative path (e.g. "src/draft.tsx" or "dist/private")
+    const escaped = escapeBraceCommas(cleaned)
+    return [`${prefix}{${escaped},${escaped}/**/*}`]
+  }
+
+  // Single segment without globs (e.g. "secret.txt" or "datasheets")
+  const escaped = escapeBraceCommas(cleaned)
+  return [
+    `${prefix}{${escaped},**/${escaped},${escaped}/**/*,**/${escaped}/**/*}`,
+  ]
+}
+
+export const normalizeIgnorePatterns = (patterns: string[] = []): string[] =>
+  patterns.flatMap(expandIgnorePattern)
+
+export const normalizeIgnorePattern = (pattern: string) => {
+  const expanded = expandIgnorePattern(pattern)
+  return expanded[0] ?? ""
 }
 
 export const shouldIgnorePath = (
   relativePath: string,
   configIgnored: string[] = [],
 ): boolean => {
-  const extraPatterns = configIgnored.map(normalizeIgnorePattern)
+  const normalizedPath = toPosixPath(relativePath)
+  if (!normalizedPath) return false
+  const extraPatterns = normalizeIgnorePatterns(configIgnored)
   return (
-    micromatch([relativePath], [...DEFAULT_IGNORED_PATTERNS, ...extraPatterns])
-      .length > 0
+    micromatch(
+      [normalizedPath],
+      [...DEFAULT_IGNORED_PATTERNS, ...extraPatterns],
+    ).length > 0
   )
 }

@@ -16,7 +16,7 @@ import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
 import { processSnapshotFile } from "lib/shared/process-snapshot-file"
 import {
   DEFAULT_IGNORED_PATTERNS,
-  normalizeIgnorePattern,
+  normalizeIgnorePatterns,
 } from "lib/shared/should-ignore-path"
 
 type SnapshotOptions = {
@@ -88,7 +88,7 @@ export const snapshotProject = async ({
   const projectConfig = await loadRuntimeProjectConfig(projectDir)
   const ignore = [
     ...DEFAULT_IGNORED_PATTERNS,
-    ...ignored.map(normalizeIgnorePattern),
+    ...normalizeIgnorePatterns(ignored),
   ]
 
   const resolvedPaths = filePaths.map((f) => path.resolve(projectDir, f))

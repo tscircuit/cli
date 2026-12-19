@@ -2,7 +2,7 @@ import * as path from "node:path"
 import { globbySync } from "globby"
 import {
   DEFAULT_IGNORED_PATTERNS,
-  normalizeIgnorePattern,
+  normalizeIgnorePatterns,
 } from "lib/shared/should-ignore-path"
 
 export const getPackageFilePaths = (
@@ -11,11 +11,12 @@ export const getPackageFilePaths = (
 ) => {
   const ignorePatterns = [
     ...DEFAULT_IGNORED_PATTERNS,
-    ...ignored.map(normalizeIgnorePattern),
+    ...normalizeIgnorePatterns(ignored),
   ]
   const fileNames = globbySync("**", {
     cwd: projectDir,
     ignore: ignorePatterns,
+    expandDirectories: false,
   })
   fileNames.sort()
 
