@@ -13,6 +13,7 @@ import type { Command } from "commander"
 import {
   type CircuitJsonIssue,
   analyzeCircuitJson,
+  formatCircuitJsonDiagnostics,
 } from "lib/shared/circuit-json-diagnostics"
 import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
 
@@ -28,9 +29,6 @@ const normalizeCategory = (category: string): DrcCategory =>
 
 const isPlacementDiagnostic = (issue: CircuitJsonIssue) =>
   normalizeCategory(categorizeErrorOrWarning(issue)) === "placement"
-
-const getIssueType = (issue: CircuitJsonIssue) =>
-  issue.error_type ?? issue.warning_type ?? issue.type ?? "unknown_issue"
 
 const getScopedComponentIds = (
   circuitJson: AnyCircuitElement[],
@@ -119,34 +117,10 @@ const getPlacementDiagnostics = (
   return { errors, warnings }
 }
 
-const formatPlacementDiagnostics = ({
-  errors,
-  warnings,
-}: ReturnType<typeof getPlacementDiagnostics>) => {
-  const lines = [
-    "placement drc:",
-    `Errors: ${errors.length}`,
-    `Warnings: ${warnings.length}`,
-  ]
-
-  if (errors.length > 0) {
-    lines.push(
-      ...errors.map(
-        (issue) => `- ${getIssueType(issue)}: ${issue.message ?? ""}`,
-      ),
-    )
-  }
-
-  if (warnings.length > 0) {
-    lines.push(
-      ...warnings.map(
-        (issue) => `- ${getIssueType(issue)}: ${issue.message ?? ""}`,
-      ),
-    )
-  }
-
-  return lines.join("\n")
-}
+const formatPlacementDiagnostics = (
+  diagnostics: ReturnType<typeof getPlacementDiagnostics>,
+  all = false,
+) => `placement drc:\n${formatCircuitJsonDiagnostics(diagnostics, { all })}`
 
 const isPlacementAnalysisIssueRelatedToRefdes = (
   issue: PlacementIssue,
@@ -156,6 +130,7 @@ const isPlacementAnalysisIssueRelatedToRefdes = (
 export const getCheckPlacementResult = async (
   file?: string,
   refdes?: string,
+  all = false,
 ) => {
   const resolvedInputFilePath = await resolveCheckInputFilePath(file)
   const circuitJson = (await getCircuitJsonForCheck({
@@ -183,6 +158,7 @@ export const getCheckPlacementResult = async (
   return {
     output: `${analysisReport.trimEnd()}\n\n${formatPlacementDiagnostics(
       placementDiagnostics,
+      all,
     )}`,
     hasErrors:
       placementDiagnostics.errors.length > 0 ||
@@ -200,11 +176,12 @@ export const registerCheckPlacement = (program: Command) => {
     .description("Partially build and validate the placement")
     .argument("[file]", "Path to the entry file")
     .argument("[refdes]", "Optional refdes to scope the check")
-    .action(async (file?: string, refdes?: string) => {
+    .action(async (file, refdes, _options, command: Command) => {
       try {
         const { output, hasErrors } = await getCheckPlacementResult(
           file,
           refdes,
+          command.optsWithGlobals().all === true,
         )
         console.log(output)
         if (hasErrors) process.exitCode = 1

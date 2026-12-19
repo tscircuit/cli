@@ -1,12 +1,17 @@
+import {
+  collapseRepeatedIssues,
+  getIssueType,
+  getIssueTypeCountLines,
+} from "./collapse-repeated-issues"
+
+export { getIssueType }
+
 export type CircuitJsonIssue = {
   type?: string
   error_type?: string
   warning_type?: string
   message?: string
 } & Record<string, any>
-
-export const getIssueType = (issue: CircuitJsonIssue): string =>
-  issue.warning_type ?? issue.error_type ?? issue.type ?? "unknown_issue"
 
 export function analyzeCircuitJson(circuitJson: any[]): {
   errors: CircuitJsonIssue[]
@@ -37,17 +42,34 @@ export function analyzeCircuitJson(circuitJson: any[]): {
   return { errors, warnings }
 }
 
-export function formatCircuitJsonDiagnostics({
-  errors,
-  warnings,
-}: {
-  errors: CircuitJsonIssue[]
-  warnings: CircuitJsonIssue[]
-}): string {
+export function formatCircuitJsonDiagnostics(
+  {
+    errors,
+    warnings,
+  }: {
+    errors: CircuitJsonIssue[]
+    warnings: CircuitJsonIssue[]
+  },
+  { all = false }: { all?: boolean } = {},
+): string {
   const lines = [`Errors: ${errors.length}`, `Warnings: ${warnings.length}`]
+  const issues = [...errors, ...warnings]
+  const { issuesToLog, omittedLines } = all
+    ? { issuesToLog: issues, omittedLines: [] }
+    : collapseRepeatedIssues(issues)
 
-  for (const issue of [...errors, ...warnings]) {
+  for (const issue of issuesToLog) {
     lines.push(`- ${getIssueType(issue)}: ${issue.message ?? ""}`)
+  }
+
+  if (omittedLines.length > 0) {
+    lines.push(
+      ...omittedLines,
+      "",
+      "Diagnostic counts:",
+      ...getIssueTypeCountLines(issues),
+    )
+    lines.push("Use --all to show every diagnostic.")
   }
 
   return lines.join("\n")

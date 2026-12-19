@@ -1,4 +1,7 @@
-import { type CircuitJsonIssue, getIssueType } from "./circuit-json-diagnostics"
+import type { CircuitJsonIssue } from "./circuit-json-diagnostics"
+
+export const getIssueType = (issue: CircuitJsonIssue): string =>
+  issue.warning_type ?? issue.error_type ?? issue.type ?? "unknown_issue"
 
 export const MAX_ISSUES_LOGGED_PER_TYPE = 10
 
