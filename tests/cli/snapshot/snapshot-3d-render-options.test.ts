@@ -1,12 +1,18 @@
 import { expect, test } from "bun:test"
-import { readFile } from "node:fs/promises"
-import { join } from "node:path"
+import { readFile, symlink } from "node:fs/promises"
+import { join, resolve } from "node:path"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
 const board = `export default () => <board width="20mm" height="5mm" />`
 
 test("3D snapshot dimensions are forwarded to parallel workers", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
+  await Bun.write(join(tmpDir, "package.json"), "{}")
+  await symlink(
+    resolve("node_modules"),
+    join(tmpDir, "node_modules"),
+    "junction",
+  )
   await Bun.write(join(tmpDir, "one.board.tsx"), board)
   await Bun.write(join(tmpDir, "two.board.tsx"), board)
   const result = await runCommand(
