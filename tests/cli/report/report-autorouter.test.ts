@@ -9,10 +9,12 @@ const runCli = async ({
   args,
   cwd,
   configDir,
+  proxyUrl,
 }: {
   args: string[]
   cwd: string
   configDir: string
+  proxyUrl?: string
 }) => {
   const process = Bun.spawn(["bun", path.resolve("cli/main.ts"), ...args], {
     cwd,
@@ -22,6 +24,7 @@ const runCli = async ({
       ...globalThis.process.env,
       FORCE_COLOR: "0",
       TSCIRCUIT_CONFIG_DIR: configDir,
+      TSCIRCUIT_BAKED_ASSET_SERVER_BASE_URL: proxyUrl,
     },
   })
 
@@ -34,7 +37,7 @@ const runCli = async ({
   return { stdout, stderr, exitCode }
 }
 
-test("report autorouter uploads Simple Route JSON and prints its URL", async () => {
+test.each(["default", "custom"])("report autorouter (%s API)", async (api) => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "tsci-report-"))
   const configDir = path.join(tmpDir, ".config")
   const simpleRouteJson = {
@@ -62,12 +65,17 @@ test("report autorouter uploads Simple Route JSON and prints its URL", async () 
     ],
   }
   let receivedRequest:
-    | { authorization: string | null; body: Record<string, unknown> }
+    | {
+        path: string
+        authorization: string | null
+        body: Record<string, unknown>
+      }
     | undefined
   const server = Bun.serve({
     port: 0,
     async fetch(request) {
       receivedRequest = {
+        path: new URL(request.url).pathname,
         authorization: request.headers.get("authorization"),
         body: (await request.json()) as Record<string, unknown>,
       }
@@ -82,7 +90,8 @@ test("report autorouter uploads Simple Route JSON and prints its URL", async () 
 
   try {
     const config = getCliConfig({ configDir })
-    config.set("registryApiUrl", `http://localhost:${server.port}`)
+    const localUrl = `http://localhost:${server.port}`
+    if (api === "custom") config.set("registryApiUrl", localUrl)
     config.set("sessionToken", "test-session-token")
 
     const inputPath = path.join(tmpDir, "phase-0.input.simple-route.json")
@@ -99,6 +108,8 @@ test("report autorouter uploads Simple Route JSON and prints its URL", async () 
       ],
       cwd: tmpDir,
       configDir,
+      // The local proxy prefixes requests to external hosts with their hostname.
+      proxyUrl: localUrl,
     })
 
     expect(result.exitCode).toBe(0)
@@ -108,6 +119,10 @@ test("report autorouter uploads Simple Route JSON and prints its URL", async () 
       "https://api.tscircuit.com/autorouting/bug_reports/view?autorouting_bug_report_id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
     )
     expect(receivedRequest).toEqual({
+      path:
+        api === "default"
+          ? "/api.tscircuit.com/autorouting/bug_reports/create"
+          : "/autorouting/bug_reports/create",
       authorization: "Bearer test-session-token",
       body: {
         title: "USB routing failure",
