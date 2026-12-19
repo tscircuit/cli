@@ -17,7 +17,9 @@ test("check --all restores the complete list of diagnostic messages", async () =
 
   const capped = await runCommand(`tsci check ${file}`)
   expect(capped.stdout).toContain("Errors: 12")
-  expect(capped.stdout).toContain("… 2 more pcb_footprint_overlap_error not shown")
+  expect(capped.stdout).toContain(
+    "… 2 more pcb_footprint_overlap_error not shown",
+  )
   expect(capped.stdout).not.toContain("overlap 10")
 
   const all = await runCommand(`tsci check --all ${file}`)
