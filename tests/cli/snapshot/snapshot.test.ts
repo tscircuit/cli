@@ -356,7 +356,7 @@ test("snapshot command --simulation-only rejects other snapshot type filters", a
 
   expect(exitCode).toBe(1)
   expect(stderr).toContain(
-    "--simulation-only cannot be combined with --pcb-only, --schematic-only, --layer, --3d, or --camera-preset.",
+    "--simulation-only cannot be combined with --pcb-only, --schematic-only, --layer, or 3D options.",
   )
 })
 
