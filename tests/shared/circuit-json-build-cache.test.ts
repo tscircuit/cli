@@ -42,6 +42,23 @@ test("source filesystem hash tracks source files and ignores build artifacts", (
   expect(getSourceFilesystemMd5Hash(circuitPath)).not.toBe(initialHash)
 })
 
+test.each(["mjs", "cjs", "mts", "cts"])(
+  "build tracks edits to .%s modules",
+  (extension) => {
+    const projectDir = temporaryDirectory()
+    const circuitPath = path.join(projectDir, "index.circuit.tsx")
+    const partPath = path.join(projectDir, `part.${extension}`)
+
+    fs.writeFileSync(path.join(projectDir, "package.json"), '{"name":"board"}')
+    fs.writeFileSync(circuitPath, `import "./part.${extension}"`)
+    fs.writeFileSync(partPath, 'const value = "1k"')
+    const before = getSourceFilesystemMd5Hash(circuitPath)
+
+    fs.writeFileSync(partPath, 'const value = "2k"')
+    expect(getSourceFilesystemMd5Hash(circuitPath)).not.toBe(before)
+  },
+)
+
 test("source filesystem hash differs for entry files that share a build output path", () => {
   const projectDir = temporaryDirectory()
   const circuitPath = path.join(projectDir, "index.circuit.tsx")
