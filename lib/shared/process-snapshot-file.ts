@@ -4,7 +4,10 @@ import path from "node:path"
 import type { PlatformConfig } from "@tscircuit/props"
 import type { PcbSnapshotSettings } from "lib/project-config/project-config-schema"
 import type { AnyCircuitElement, VisibleLayerRef } from "circuit-json"
-import { renderCircuitJsonTo3dPng } from "circuit-json-to-3d-png"
+import {
+  render3dSnapshot,
+  type Snapshot3dOptions,
+} from "lib/shared/render-3d-snapshot"
 import { convertCircuitJsonToStackedSchematicSheetsSvg } from "circuit-to-svg"
 import kleur from "kleur"
 import type { CameraPreset } from "circuit-json-to-3d-png"
@@ -28,6 +31,7 @@ export type ProcessSnapshotFileOptions = {
   pcbSnapshotSettings?: PcbSnapshotSettings
   createDiff: boolean
   cameraPreset?: CameraPreset
+  threeDOptions?: Snapshot3dOptions
   pcbLayer?: VisibleLayerRef
 }
 
@@ -54,6 +58,7 @@ export const processSnapshotFile = async ({
   pcbSnapshotSettings,
   createDiff,
   cameraPreset,
+  threeDOptions,
   pcbLayer,
 }: ProcessSnapshotFileOptions): Promise<ProcessSnapshotFileResult> => {
   const relativeFilePath = path.relative(projectDir, file)
@@ -162,7 +167,7 @@ export const processSnapshotFile = async ({
   let png3d: Uint8Array | null = null
   if (threeD && !simulationOnly) {
     try {
-      png3d = await renderCircuitJsonTo3dPng(circuitJson, { cameraPreset })
+      png3d = await render3dSnapshot(circuitJson, cameraPreset, threeDOptions)
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : String(error)
