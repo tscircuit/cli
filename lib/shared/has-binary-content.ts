@@ -5,8 +5,15 @@
  * @returns true if the content appears to be binary, false otherwise
  */
 export const hasBinaryContent = (content: Buffer): boolean => {
-  // Check first 8KB for binary detection
-  const checkLength = Math.min(content.length, 8192)
+  // Check first 8KB for binary detection, extending past any split UTF-8 code point
+  let checkLength = Math.min(content.length, 8192)
+  const maxCheckLength = Math.min(content.length, checkLength + 3)
+  while (
+    checkLength < maxCheckLength &&
+    (content[checkLength]! & 0xc0) === 0x80
+  ) {
+    checkLength++
+  }
   const slice = content.subarray(0, checkLength)
 
   // Attempt to decode as UTF-8

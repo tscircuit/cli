@@ -1,8 +1,8 @@
+import { CIRCUITHUB_ESTIMATE_CALIBRATION } from "./circuithub-estimate-calibration"
 import type {
   CircuithubEstimateInput,
   CircuithubEstimatePart,
 } from "./circuithub-estimate-input"
-import { CIRCUITHUB_ESTIMATE_CALIBRATION } from "./circuithub-estimate-calibration"
 import { estimateCircuithubPartPrice } from "./circuithub-part-prices"
 
 export { CIRCUITHUB_ESTIMATE_CALIBRATION }
@@ -219,6 +219,9 @@ export const estimateCircuithubQuote = (
     calibration?: CircuithubEstimateCalibration
   },
 ): CircuithubEstimate => {
+  if (!Number.isFinite(quantity) || quantity <= 0) {
+    throw new RangeError("Quantity must be a positive finite number")
+  }
   const lines = groupBomLines(input.parts)
   const placements = input.parts.length
   const throughHolePlacements = input.parts.filter(
@@ -327,6 +330,12 @@ export const estimateCircuithubQuote = (
     )
   }
   if (layers > 4) reasons.push("more than 4 layers")
+  const usExpressOffer = offers.find(
+    (offer) => offer.fab === "us" && offer.service === "priority_express",
+  )
+  if (!usExpressOffer) {
+    reasons.push("US Priority Express board fabrication is not available")
+  }
   const notes: string[] = []
   if (!usOffered) {
     notes.push(
@@ -341,9 +350,7 @@ export const estimateCircuithubQuote = (
 
   // Grid Proto (10 boards or fewer, so always with a US Priority offer).
   const gridProtoPrice = () => {
-    const express = offers.find(
-      (offer) => offer.fab === "us" && offer.service === "priority_express",
-    )!
+    const express = usExpressOffer!
     const kept = 1 - calibration.gridProto.discount
     const price = {
       boards: round(express.boards * kept),

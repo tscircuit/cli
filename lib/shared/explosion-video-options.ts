@@ -6,15 +6,24 @@ export interface ExplosionVideoOptions {
   holdDuration: number
 }
 
+const parseNumericOption = (
+  value: number | string | undefined,
+  fallback: number,
+): number => {
+  if (value === undefined) return fallback
+  if (typeof value === "string" && value.trim() === "") return Number.NaN
+  return Number(value)
+}
+
 export const resolveExplosionVideoOptions = (
   input: Partial<Record<keyof ExplosionVideoOptions, number | string>> = {},
 ): ExplosionVideoOptions => {
   const options = {
-    fps: Number(input.fps ?? 24),
-    width: Number(input.width ?? 960),
-    height: Number(input.height ?? 720),
-    stageDuration: Number(input.stageDuration ?? 1),
-    holdDuration: Number(input.holdDuration ?? 0.5),
+    fps: parseNumericOption(input.fps, 24),
+    width: parseNumericOption(input.width, 960),
+    height: parseNumericOption(input.height, 720),
+    stageDuration: parseNumericOption(input.stageDuration, 1),
+    holdDuration: parseNumericOption(input.holdDuration, 0.5),
   }
   for (const key of ["width", "height"] as const) {
     if (

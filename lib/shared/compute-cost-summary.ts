@@ -40,13 +40,20 @@ export const labelComputeCostSummary = (
 export const formatHardestConnections = (
   summary: LabeledComputeCostSummary,
   count = 5,
-) =>
-  summary.topPairs
+) => {
+  if (!Number.isFinite(count) || count <= 0) return ""
+  return summary.topPairs
     .slice(0, count)
     .map((pair) => {
       const [from, to] = pair.labels
       // Two synthetic endpoints both fall back to the connection name.
-      const endpoints = from === to ? from : `${from} -> ${to}`
+      const endpoints =
+        from === undefined
+          ? pair.connectionName
+          : to === undefined || from === to
+            ? from
+            : `${from} -> ${to}`
       return `${endpoints} (${pair.iterations} iters)`
     })
     .join(", ")
+}
