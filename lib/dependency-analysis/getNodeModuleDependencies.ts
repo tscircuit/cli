@@ -116,7 +116,10 @@ function getPackageNameFromImport(importPath: string): string {
   if (importPath.startsWith("@")) {
     // Scoped package
     const parts = importPath.split("/")
-    return `${parts[0]}/${parts[1]}`
+    if (parts.length >= 2 && parts[1]) {
+      return `${parts[0]}/${parts[1]}`
+    }
+    return importPath
   }
   // Regular package
   return importPath.split("/")[0]
@@ -136,20 +139,31 @@ export function resolveNodeModuleImport({
   searchFromDir?: string
 }): string[] {
   const packageName = getPackageNameFromImport(importPath)
+  if (packageName.startsWith("@") && !packageName.includes("/")) {
+    return []
+  }
+
+  const projectDirResolved = path.resolve(projectDir)
+  const isWithinProjectDir = (dirPath: string) =>
+    dirPath === projectDirResolved ||
+    dirPath.startsWith(
+      projectDirResolved.endsWith(path.sep)
+        ? projectDirResolved
+        : projectDirResolved + path.sep,
+    )
 
   // Try to find the package in multiple locations:
   // 1. Project's node_modules
   // 2. If searchFromDir is provided (e.g., inside a local package), search upwards
   const searchPaths: string[] = [
-    path.join(projectDir, "node_modules", packageName),
+    path.join(projectDirResolved, "node_modules", packageName),
   ]
 
   if (searchFromDir) {
     // Walk up the directory tree from searchFromDir to find node_modules
-    let currentDir = path.dirname(searchFromDir)
-    const projectDirNormalized = path.normalize(projectDir)
+    let currentDir = path.dirname(path.resolve(searchFromDir))
 
-    while (currentDir.startsWith(projectDirNormalized)) {
+    while (isWithinProjectDir(currentDir)) {
       const candidatePath = path.join(currentDir, "node_modules", packageName)
       if (!searchPaths.includes(candidatePath)) {
         searchPaths.push(candidatePath)
@@ -235,14 +249,23 @@ export function resolveNodeModuleImport({
   const entryPoints = [
     packageJson.main,
     packageJson.module,
+    resolveExportValue(packageJson.exports),
+    resolveExportValue(packageJson.exports?.["."]),
     resolveExportValue(packageJson.exports?.["."]?.default),
     resolveExportValue(packageJson.exports?.["."]?.import),
     resolveExportValue(packageJson.exports?.["."]?.require),
+    resolveExportValue(packageJson.exports?.default),
+    resolveExportValue(packageJson.exports?.import),
+    resolveExportValue(packageJson.exports?.require),
   ].filter((entry): entry is string => typeof entry === "string")
 
   for (const entry of entryPoints) {
     const entryPath = path.join(packageDir, entry)
-    if (fs.existsSync(entryPath) && fs.statSync(entryPath).isFile()) {
+    if (
+      fs.existsSync(entryPath) &&
+      fs.statSync(entryPath).isFile() &&
+      !resolvedFiles.includes(entryPath)
+    ) {
       resolvedFiles.push(entryPath)
     }
   }
@@ -365,7 +388,7 @@ export function collectAllNodeModuleDependencies(
 
     for (const ext of extensions) {
       const pathWithExt = resolvedPath + ext
-      if (fs.existsSync(pathWithExt)) {
+      if (fs.existsSync(pathWithExt) && fs.statSync(pathWithExt).isFile()) {
         return pathWithExt
       }
     }
@@ -376,7 +399,7 @@ export function collectAllNodeModuleDependencies(
     ) {
       for (const ext of extensions) {
         const indexPath = path.join(resolvedPath, `index${ext}`)
-        if (fs.existsSync(indexPath)) {
+        if (fs.existsSync(indexPath) && fs.statSync(indexPath).isFile()) {
           return indexPath
         }
       }

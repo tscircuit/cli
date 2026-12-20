@@ -2,8 +2,10 @@
 // - @tsci/username.package-name
 // - @author/package-name
 export const getUnscopedPackageName = (packageName: string) => {
-  return packageName
-    .replace(/^@[^\.]+\./, "")
-    .split("/")
-    .pop()
+  if (packageName.startsWith("@tsci/")) {
+    const rest = packageName.slice("@tsci/".length)
+    const dotIndex = rest.indexOf(".")
+    return dotIndex !== -1 ? rest.slice(dotIndex + 1) : rest
+  }
+  return packageName.split("/").pop()
 }

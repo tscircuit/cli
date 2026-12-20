@@ -61,9 +61,11 @@ function getLocalFileDependencies(pathToTsxFile: string): string[] {
       ".less",
     ]
     let resolvedPath = path.resolve(baseDir, importPath)
+    const isExistingFile = (filePath: string) =>
+      fs.existsSync(filePath) && fs.statSync(filePath).isFile()
 
-    // Check if path exists as-is
-    if (fs.existsSync(resolvedPath)) {
+    // Check if path exists as a file
+    if (isExistingFile(resolvedPath)) {
       dependencies.add(resolvedPath)
       return
     }
@@ -71,7 +73,7 @@ function getLocalFileDependencies(pathToTsxFile: string): string[] {
     // Try with extensions
     for (const ext of extensions) {
       const pathWithExt = resolvedPath + ext
-      if (fs.existsSync(pathWithExt)) {
+      if (isExistingFile(pathWithExt)) {
         dependencies.add(pathWithExt)
         return
       }
@@ -84,7 +86,7 @@ function getLocalFileDependencies(pathToTsxFile: string): string[] {
     ) {
       for (const ext of extensions) {
         const indexPath = path.join(resolvedPath, `index${ext}`)
-        if (fs.existsSync(indexPath)) {
+        if (isExistingFile(indexPath)) {
           dependencies.add(indexPath)
           return
         }
