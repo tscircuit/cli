@@ -15,6 +15,39 @@ const normalizePortHint = (value: unknown) => {
   return numericMatch ? `pin${numericMatch[1]}` : hint
 }
 
+const getPadCenter = (element: Record<string, unknown>) => {
+  if (
+    typeof element.x === "number" &&
+    Number.isFinite(element.x) &&
+    typeof element.y === "number" &&
+    Number.isFinite(element.y)
+  ) {
+    return { x: element.x, y: element.y }
+  }
+
+  if (Array.isArray(element.points)) {
+    const finitePoints = element.points.filter(
+      (point): point is { x: number; y: number } =>
+        Boolean(point) &&
+        typeof point === "object" &&
+        typeof (point as { x?: unknown }).x === "number" &&
+        Number.isFinite((point as { x: number }).x) &&
+        typeof (point as { y?: unknown }).y === "number" &&
+        Number.isFinite((point as { y: number }).y),
+    )
+    if (finitePoints.length > 0) {
+      const xs = finitePoints.map((point) => point.x)
+      const ys = finitePoints.map((point) => point.y)
+      return {
+        x: (Math.min(...xs) + Math.max(...xs)) / 2,
+        y: (Math.min(...ys) + Math.max(...ys)) / 2,
+      }
+    }
+  }
+
+  return { x: toNumber(element.x), y: toNumber(element.y) }
+}
+
 const extractPads = (circuitJson: readonly AnyCircuitElement[]): Pad[] =>
   circuitJson.flatMap((rawElement): Pad[] => {
     const element = rawElement as AnyCircuitElement & Record<string, unknown>
@@ -25,11 +58,15 @@ const extractPads = (circuitJson: readonly AnyCircuitElement[]): Pad[] =>
     const portHints = Array.isArray(element.port_hints)
       ? element.port_hints
       : []
+    const firstPortHint = portHints
+      .map((hint: unknown) => normalizePortHint(hint))
+      .find((hint: string) => hint.length > 0)
+    const center = getPadCenter(element)
     return [
       {
-        portHint: portHints[0] ? normalizePortHint(portHints[0]) : undefined,
-        x: toNumber(element.x),
-        y: toNumber(element.y),
+        portHint: firstPortHint,
+        x: center.x,
+        y: center.y,
       },
     ]
   })
@@ -53,9 +90,16 @@ export const getFootprinterToTargetPinMap = (
   targetCircuitJson: readonly AnyCircuitElement[],
   footprinterCircuitJson: readonly AnyCircuitElement[],
 ) => {
-  const targetPads = centerPads(extractPads(targetCircuitJson))
-  const footprinterPads = centerPads(extractPads(footprinterCircuitJson))
-  if (targetPads.length !== footprinterPads.length) return null
+  const rawTargetPads = extractPads(targetCircuitJson)
+  const rawFootprinterPads = extractPads(footprinterCircuitJson)
+  if (
+    rawTargetPads.length === 0 ||
+    rawTargetPads.length !== rawFootprinterPads.length
+  ) {
+    return null
+  }
+  const targetPads = centerPads(rawTargetPads)
+  const footprinterPads = centerPads(rawFootprinterPads)
 
   const availableTargetIndexes = new Set(targetPads.map((_, index) => index))
   const pinMap = new Map<string, string>()

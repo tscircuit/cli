@@ -6,9 +6,10 @@ export const getJscdnDir = (
   directory = process.env.TSCIRCUIT_JSCDN_DIR,
 ): string | undefined => {
   if (directory === undefined) return undefined
-  if (!directory)
+  const trimmedDirectory = directory.trim()
+  if (!trimmedDirectory)
     throw new Error("TSCIRCUIT_JSCDN_DIR must be a directory path")
-  const sourceDir = path.resolve(directory)
+  const sourceDir = path.resolve(trimmedDirectory)
   try {
     if (statSync(sourceDir).isDirectory()) return sourceDir
   } catch {}

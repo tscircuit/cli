@@ -91,11 +91,21 @@ const sourceValue = (source: SourceComponent): number | undefined => {
 }
 
 const boardSize = (board: PcbBoard) => {
-  if (board.width !== undefined && board.height !== undefined) {
+  if (
+    typeof board.width === "number" &&
+    Number.isFinite(board.width) &&
+    board.width > 0 &&
+    typeof board.height === "number" &&
+    Number.isFinite(board.height) &&
+    board.height > 0
+  ) {
     return { widthMm: board.width, heightMm: board.height }
   }
-  const xs = board.outline?.map((point) => point.x) ?? []
-  const ys = board.outline?.map((point) => point.y) ?? []
+  const finiteOutline = (board.outline ?? []).filter(
+    (point) => Number.isFinite(point.x) && Number.isFinite(point.y),
+  )
+  const xs = finiteOutline.map((point) => point.x)
+  const ys = finiteOutline.map((point) => point.y)
   return xs.length > 0
     ? {
         widthMm: Math.max(...xs) - Math.min(...xs),
@@ -165,8 +175,15 @@ export const getCircuithubEstimateInput = (
     })
   }
 
+  const layers =
+    typeof board.num_layers === "number" &&
+    Number.isFinite(board.num_layers) &&
+    board.num_layers > 0
+      ? board.num_layers
+      : 2
+
   return {
-    board: { ...boardSize(board), layers: board.num_layers ?? 2 },
+    board: { ...boardSize(board), layers },
     parts,
   }
 }

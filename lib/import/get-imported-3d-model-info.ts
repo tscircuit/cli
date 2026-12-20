@@ -24,18 +24,22 @@ export const getImported3dModelInfo = ({
     mode: ImportedFootprintConversion["mode"] | "exact-requested"
   }
 }): Imported3dModelInfo => {
-  if (cadComponent?.model_obj_url || cadComponent?.model_step_url) {
+  if (
+    cadComponent?.model_obj_url?.trim() ||
+    cadComponent?.model_step_url?.trim()
+  ) {
     return { isAvailable: true, source: "cad-model" }
   }
 
   const { candidate, mode } = footprintConversion
+  const footprinterString = candidate?.footprinterString?.trim()
 
   // Every footprinter string has a generated 3D model
-  if (mode === "footprinter" && candidate) {
+  if (mode === "footprinter" && footprinterString) {
     return {
       isAvailable: true,
       source: "footprinter-string",
-      footprinterString: candidate.footprinterString,
+      footprinterString,
     }
   }
 
