@@ -10,15 +10,18 @@ export const getPartsEngineBaseUrl = (
   defaultBaseUrl: string,
 ) => {
   const environmentVariable = partsEngineBaseUrlEnvVars[provider]
-  const baseUrl = process.env[environmentVariable] ?? defaultBaseUrl
+  const envBaseUrl = process.env[environmentVariable]?.trim()
+  const baseUrl = envBaseUrl || defaultBaseUrl.trim()
   return baseUrl.replace(/\/+$/, "")
 }
 
 export const getPartsEngineBaseUrls = () => {
   const baseUrls: Record<string, string> = {}
   for (const environmentVariable of Object.values(partsEngineBaseUrlEnvVars)) {
-    const baseUrl = process.env[environmentVariable]
-    if (baseUrl !== undefined) baseUrls[environmentVariable] = baseUrl
+    const baseUrl = process.env[environmentVariable]?.trim()
+    if (baseUrl) {
+      baseUrls[environmentVariable] = baseUrl.replace(/\/+$/, "")
+    }
   }
   return baseUrls
 }

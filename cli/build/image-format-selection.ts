@@ -156,9 +156,11 @@ export const resolveImageFormatSelection = (
   // Preserve compatibility with filtering flags when used together.
   if (options?.pcbOnly && !options?.schematicOnly) {
     selection.schematicSvgs = false
+    selection.schematicPngs = false
   }
   if (options?.schematicOnly && !options?.pcbOnly) {
     selection.pcbSvgs = false
+    selection.pcbPngs = false
   }
 
   return { selection, hasExplicitSelection: true }

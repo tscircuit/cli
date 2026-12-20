@@ -27,10 +27,16 @@ export const convertModelUrlsToFileUrls = (circuitJson: any[]): any[] => {
     for (const key of modelUrlKeys) {
       const value = updated[key]
       if (typeof value === "string" && value.length > 0) {
-        // Skip values that are already URLs (http://, https://, file://, etc.)
-        if (value.match(/^[a-zA-Z]+:\/\//)) continue
+        // Skip values that are already URLs (http://, https://, file://, data:, blob:, //cdn...)
+        if (
+          value.startsWith("//") ||
+          /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(value) ||
+          /^(?:data|blob):/i.test(value)
+        ) {
+          continue
+        }
 
-        if (value.startsWith("/") || value.match(/^[a-zA-Z]:\\/)) {
+        if (value.startsWith("/") || /^[a-zA-Z]:[\\/]/.test(value)) {
           // Absolute path (Unix or Windows)
           updated[key] = pathToFileURL(value).href
         } else if (value.startsWith(".")) {
