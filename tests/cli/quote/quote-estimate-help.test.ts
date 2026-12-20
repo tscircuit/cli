@@ -23,9 +23,10 @@ test(
     expect(
       flag.slice(0, flag.indexOf("-h, --help")).trim(),
     ).toMatchInlineSnapshot(`
-      "--circuithub           Estimate CircuitHub's assembled-board prices instead
-                               (no account or network needed). Uses --quantity and
-                               --json; the JLCPCB options don't apply"
+      "--circuithub                  Estimate CircuitHub's assembled-board prices
+                                      instead (no account or network needed). Uses
+                                      --quantity and --json; the JLCPCB options don't
+                                      apply"
     `)
     for (const option of [
       "--assembled",
@@ -34,6 +35,9 @@ test(
       "--carrier",
       "--shipping-cost",
       "--weight",
+      "--taxes-and-fees-cost",
+      "--import-tax-rate",
+      "--sales-tax-rate",
     ]) {
       const line = help.split("\n").find((l) => l.trim().startsWith(option))
       expect({ option, line }).toMatchObject({

@@ -16,7 +16,7 @@
         "@tscircuit/circuit-json-routing-analysis": "^0.0.8",
         "@tscircuit/circuit-json-schematic-placement-analysis": "https://jscdn.tscircuit.com/@tscircuit/circuit-json-schematic-placement-analysis/0.0.102.tgz",
         "@tscircuit/circuit-json-to-drawing": "https://jscdn.tscircuit.com/@tscircuit/circuit-json-to-drawing/0.0.8.tgz",
-        "@tscircuit/circuit-json-to-jlcpcb-quote": "https://jscdn.tscircuit.com/@tscircuit/circuit-json-to-jlcpcb-quote/0.0.6.tgz",
+        "@tscircuit/circuit-json-to-jlcpcb-quote": "https://github.com/tscircuit/circuit-json-to-jlcpcb-quote/archive/73aeba45d9195ff0b39b608fa4b0be7e4098b4b9.tar.gz",
         "@tscircuit/fake-snippets": "^0.0.229",
         "@tscircuit/file-server": "0.0.39",
         "@tscircuit/footprinter": "^0.0.451",
@@ -475,7 +475,7 @@
 
     "@tscircuit/circuit-json-to-drawing": ["@tscircuit/circuit-json-to-drawing@https://jscdn.tscircuit.com/@tscircuit/circuit-json-to-drawing/0.0.8.tgz", { "dependencies": { "@tscircuit/alphabet": "0.0.25", "@tscircuit/cableprinter": "^0.0.6", "circuit-json": "^0.0.556", "gl-matrix": "^3.4.4", "poppygl": "^0.0.37" } }, "sha512-FY4DRJlngDoXBrj9MLSPHJlJuVbMVpz94n6klEtSYonJ3arz7Kofqy9ZxqyzQ8mQ5oZtkSbmvj68RfcNwOKlZA=="],
 
-    "@tscircuit/circuit-json-to-jlcpcb-quote": ["@tscircuit/circuit-json-to-jlcpcb-quote@https://jscdn.tscircuit.com/@tscircuit/circuit-json-to-jlcpcb-quote/0.0.6.tgz", { "dependencies": { "@types/papaparse": "^5.5.2", "circuit-json-to-bom-csv": "0.0.26", "circuit-json-to-gerber": "0.0.122", "circuit-json-to-pnp-csv": "0.0.20", "papaparse": "^5.7.0", "zod": "3" }, "peerDependencies": { "circuit-json": "*", "typescript": ">=5" } }, "sha512-iK7yZ2I+LKl+pZiR/7y7h7qOkqrAApSL4pJrf64EGqCiLz1JuWCnR6PQm3RW+sAvZ3Ue+2mWNJhqmgzq+o51RQ=="],
+    "@tscircuit/circuit-json-to-jlcpcb-quote": ["@tscircuit/circuit-json-to-jlcpcb-quote@https://github.com/tscircuit/circuit-json-to-jlcpcb-quote/archive/73aeba45d9195ff0b39b608fa4b0be7e4098b4b9.tar.gz", { "dependencies": { "@types/papaparse": "^5.5.2", "circuit-json-to-bom-csv": "0.0.26", "circuit-json-to-gerber": "0.0.122", "circuit-json-to-pnp-csv": "0.0.20", "papaparse": "^5.7.0", "zod": "3" }, "peerDependencies": { "circuit-json": "*", "typescript": ">=5" } }, "sha512-0EU01rdFa5cORz5UvR5aAq7yFRuNXfjT2SZYT8bYExw49iSKhDfU+m3h+xH5Sh+ZQX9TnEycxq+sfkHb6h+yCg=="],
 
     "@tscircuit/circuit-json-util": ["@tscircuit/circuit-json-util@0.0.137", "", { "dependencies": { "@flatten-js/core": "^1.6.14", "parsel-js": "^1.1.2" }, "peerDependencies": { "circuit-json": ">=0.0.564", "transformation-matrix": "*", "zod": "3" } }, "sha512-6mhYeQGsvdW9/NQPGElBTo9gyKJOV11R68Gj2X30FQQnjiL0D+/8zbEop6Qj/SPudp7Y8cy7jPRHipScyO7yRQ=="],
 

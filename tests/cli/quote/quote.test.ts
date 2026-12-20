@@ -71,19 +71,19 @@ test(
       .split("\n")
       .find((line) => line.includes("Shipping and taxes assume"))
     expect(destinationNote?.trim()).toMatchInlineSnapshot(
-      `"Shipping and taxes assume delivery to the United States with duties paid: 35% import duties and 8.625% sales tax (the rate on tscircuit's orders; it depends on the delivery address). Other destinations are not modelled."`,
+      `"Shipping and taxes assume delivery to the United States with duties paid. Freight excludes the separately listed checkout duties, taxes and fees. Taxes are estimates: 35% import charges (historical assumption, not a universal tariff) and 8.625% sales tax (historical address; set the rate for your delivery address). Other destinations are not modelled."`,
     )
     expect(summary).toMatchInlineSnapshot(`
       "Total                   Per board
         PCB fabrication, 10 boards                               $7.05                 $0.71 / PCB
         Additional fees (1)                                      $0.20                 $0.02 / PCB
-        Shipping, UPS Express Saver (DDP) (0.022kg)             $20.00                 $2.00 / PCB
+        Shipping, UPS Express Saver (DDP) (0.164kg)             $20.00                 $2.00 / PCB
         Import duties and taxes (35% of merchandise)             $2.54                 $0.25 / PCB
         Duty and tax disbursement fee                            $4.44                 $0.44 / PCB
         Sales tax (8.625% of merchandise)                        $0.63                 $0.06 / PCB
         ------------------------------------------------------------------------------------------
         Grand total                                             $34.86                 $3.49 / PCB
-                                              (range $34.86 to $34.86)"
+                                              (range $28.83 to $40.88)"
     `)
   },
   { timeout: 60_000 },
@@ -201,4 +201,106 @@ test(
     )
   },
   { timeout: 30_000 },
+)
+
+test(
+  "tsci quote estimate uses confirmed checkout tax/fee totals without adding taxes twice",
+  async () => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
+    for (const taxes of [0, 210]) {
+      const { stdout, exitCode } = await runCommand(
+        `tsci quote estimate board.circuit.tsx --no-assembly --quantity 200 --carrier ups --shipping-cost 150 --taxes-and-fees-cost ${taxes} --weight 3 --json`,
+      )
+      expect(exitCode).toBe(0)
+      const quote = JSON.parse(stdout)
+      const ups = quote.shippingOptions.find(
+        (o: { carrier: string }) => o.carrier === "ups",
+      )
+      expect(ups.weightKg).toBe(3)
+      expect(
+        ups.lineItems.map((i: { key: string; cost: number }) => [
+          i.key,
+          i.cost,
+        ]),
+      ).toEqual([
+        ["shipping", 150],
+        ["taxes_and_fees", taxes],
+      ])
+      expect(quote.grandTotal).toBeCloseTo(quote.total + 150 + taxes, 2)
+      expect(
+        quote.summary.rows.map((r: { key: string }) => r.key),
+      ).not.toContain("import_taxes")
+      const dhl = quote.shippingOptions.find(
+        (o: { carrier: string }) => o.carrier === "dhl",
+      )
+      expect(dhl.lineItems.map((i: { key: string }) => i.key)).toContain(
+        "import_taxes",
+      )
+    }
+  },
+  { timeout: 60_000 },
+)
+
+test(
+  "tsci quote estimate passes US address and import rate overrides",
+  async () => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
+    const { stdout, exitCode } = await runCommand(
+      "tsci quote estimate board.circuit.tsx --no-assembly --import-tax-rate 0.2 --sales-tax-rate 0.05 --json",
+    )
+    expect(exitCode).toBe(0)
+    expect(JSON.parse(stdout).destination).toMatchObject({
+      importTaxRate: 0.2,
+      salesTaxRate: 0.05,
+      isDefaultSalesTaxRate: false,
+    })
+  },
+  { timeout: 60_000 },
+)
+
+test(
+  "tsci quote estimate rejects invalid checkout charges and rates before loading a file",
+  async () => {
+    const { runCommand } = await getCliTestFixture()
+    for (const flag of [
+      "--taxes-and-fees-cost -1",
+      "--import-tax-rate NaN",
+      "--sales-tax-rate Infinity",
+    ]) {
+      const { stderr, exitCode } = await runCommand(
+        `tsci quote estimate ${flag}`,
+      )
+      expect(exitCode).toBe(1)
+      expect(stderr).toContain("must be a number of at least 0")
+    }
+  },
+  { timeout: 60_000 },
+)
+
+test(
+  "tsci quote estimate scales the weight of 100 assembled small boards by area",
+  async () => {
+    const { tmpDir, runCommand } = await getCliTestFixture({
+      preload: path.resolve("tests/fixtures/preload-jlcpcb-quote-fetch.ts"),
+    })
+    // A fake one-part catalog keeps the real CLI/Gerber/quantity path offline.
+    await writeFile(
+      path.join(tmpDir, "small.circuit.tsx"),
+      `export default () => <board width="42.3mm" height="42.32mm" layers={4}><resistor name="R1" resistance="10k" footprint="0402" supplierPartNumbers={{ jlcpcb: ["C25744"] }} /></board>`,
+    )
+    const { stdout, exitCode } = await runCommand(
+      "tsci quote estimate small.circuit.tsx --quantity 100 --assembled 100 --json",
+    )
+    expect(exitCode).toBe(0)
+    const quote = JSON.parse(stdout)
+    expect(quote.order.assembledQuantity).toBe(100)
+    expect(quote.shippingOptions[0].weightKg).toBeLessThan(3)
+    expect(quote.shippingOptions[0].lineItems[0].cost).toBeLessThan(120)
+    expect(quote.warnings.join(" ")).toContain(
+      "bulk rate tiers are unavailable",
+    )
+  },
+  { timeout: 60_000 },
 )

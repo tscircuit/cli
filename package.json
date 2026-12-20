@@ -22,7 +22,7 @@
     "@tscircuit/circuit-json-routing-analysis": "^0.0.8",
     "@tscircuit/circuit-json-schematic-placement-analysis": "https://jscdn.tscircuit.com/@tscircuit/circuit-json-schematic-placement-analysis/0.0.102.tgz",
     "@tscircuit/circuit-json-to-drawing": "https://jscdn.tscircuit.com/@tscircuit/circuit-json-to-drawing/0.0.8.tgz",
-    "@tscircuit/circuit-json-to-jlcpcb-quote": "https://jscdn.tscircuit.com/@tscircuit/circuit-json-to-jlcpcb-quote/0.0.6.tgz",
+    "@tscircuit/circuit-json-to-jlcpcb-quote": "https://github.com/tscircuit/circuit-json-to-jlcpcb-quote/archive/73aeba45d9195ff0b39b608fa4b0be7e4098b4b9.tar.gz",
     "@tscircuit/fake-snippets": "^0.0.229",
     "@tscircuit/file-server": "0.0.39",
     "@tscircuit/footprinter": "^0.0.451",

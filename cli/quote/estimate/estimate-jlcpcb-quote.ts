@@ -70,6 +70,9 @@ export const estimateJlcpcbQuoteForFile = async ({
     surfaceFinish: options.finish,
     carrier: options.carrier,
     shippingCost: options.shippingCost,
+    taxesAndFeesCost: options.taxesAndFeesCost,
+    importTaxRate: options.importTaxRate,
+    salesTaxRate: options.salesTaxRate,
     shippingWeightKg: options.weight,
     unresolvedParts: "exclude",
     onProgress: showProgress

@@ -12,6 +12,9 @@ export interface QuoteOptions {
   pcba: PcbaType
   finish: SurfaceFinish
   carrier: ShippingCarrier
+  taxesAndFeesCost?: number
+  importTaxRate?: number
+  salesTaxRate?: number
   shippingCost?: number
   weight?: number
   json?: boolean
@@ -88,8 +91,23 @@ export const addQuoteOptions = (command: Command) =>
     )
     .option(
       "--shipping-cost <usd>",
-      "JLCPCB: exact shipping cost from JLCPCB's checkout (estimated if omitted)",
+      "JLCPCB: checkout freight only, excluding duties, taxes and fees (estimated if omitted)",
       parseNonNegativeNumber("Shipping cost"),
+    )
+    .option(
+      "--taxes-and-fees-cost <usd>",
+      "JLCPCB: combined checkout duties, sales tax and fees for --carrier, excluding freight; replaces all estimated taxes and fees",
+      parseNonNegativeNumber("Taxes and fees cost"),
+    )
+    .option(
+      "--import-tax-rate <fraction>",
+      "JLCPCB: import-charge estimate as a fraction of merchandise (default: historical 0.35; US only)",
+      parseNonNegativeNumber("Import tax rate"),
+    )
+    .option(
+      "--sales-tax-rate <fraction>",
+      "JLCPCB: sales tax rate for the US delivery address, e.g. 0.0725 (default: historical 0.08625)",
+      parseNonNegativeNumber("Sales tax rate"),
     )
     .option(
       "--weight <kg>",
