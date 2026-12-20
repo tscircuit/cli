@@ -4,7 +4,8 @@ import type {
   ResultType,
 } from "lib/types/eecircuit-engine"
 
-const formatNumber = (n: number): string => {
+const formatNumber = (n: number | undefined): string => {
+  if (typeof n !== "number" || !Number.isFinite(n)) return ""
   return n.toExponential(6)
 }
 
@@ -25,7 +26,7 @@ function formatRows(rows: string[][]): string {
 
 export const resultToTable = (result: ResultType): string => {
   const uniqueHeaders: string[] = []
-  const uniqueData: (RealDataType | ComplexDataType)[] = []
+  const uniqueData: (RealDataType | ComplexDataType | undefined)[] = []
   const seenHeaders = new Set<string>()
 
   result.variableNames.forEach((header, index) => {
@@ -42,7 +43,9 @@ export const resultToTable = (result: ResultType): string => {
     for (let i = 0; i < result.numPoints; i++) {
       const row = [
         i.toString(),
-        ...(uniqueData as RealDataType[]).map((d) => formatNumber(d.values[i])),
+        ...(uniqueData as (RealDataType | undefined)[]).map((d) =>
+          formatNumber(d?.values[i]),
+        ),
       ]
       dataRows.push(row)
     }
@@ -57,10 +60,10 @@ export const resultToTable = (result: ResultType): string => {
   for (let i = 0; i < result.numPoints; i++) {
     const row = [
       i.toString(),
-      ...(uniqueData as ComplexDataType[]).flatMap((d) => [
-        formatNumber(d.values[i].real),
-        formatNumber(d.values[i].img),
-      ]),
+      ...(uniqueData as (ComplexDataType | undefined)[]).flatMap((d) => {
+        const point = d?.values[i]
+        return [formatNumber(point?.real), formatNumber(point?.img)]
+      }),
     ]
     dataRows.push(row)
   }

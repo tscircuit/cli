@@ -23,9 +23,15 @@ export const getCheckShortLayers = ({
   layerOption: CheckShortsLayerOption
 }): LayerRef[] => {
   const pcbBoard = circuitJson.find((element) => element.type === "pcb_board")
+  const rawLayerCount =
+    pcbBoard?.type === "pcb_board" ? pcbBoard.num_layers : undefined
   const boardLayerCount =
-    pcbBoard?.type === "pcb_board" ? pcbBoard.num_layers : 2
-  const innerLayerCount = Math.max(0, Math.floor(boardLayerCount) - 2)
+    typeof rawLayerCount === "number" &&
+    Number.isFinite(rawLayerCount) &&
+    rawLayerCount >= 1
+      ? Math.floor(rawLayerCount)
+      : 2
+  const innerLayerCount = Math.max(0, boardLayerCount - 2)
   const availableLayers: LayerRef[] =
     boardLayerCount <= 1
       ? ["top"]
