@@ -74,7 +74,7 @@ describe("estimateCircuithubQuote guards", () => {
         ref: "R1",
         ftype: "simple_resistor",
         package: "0402",
-        value: "10k",
+        value: 10000,
         widthMm: 1,
         heightMm: 0.5,
         padCount: 2,
