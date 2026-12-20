@@ -58,7 +58,12 @@ const cloneAsJson = (
       )
     }
     if (value instanceof Date) {
-      return { value_type: "date", value: value.toISOString() }
+      return {
+        value_type: "date",
+        value: Number.isNaN(value.getTime())
+          ? "Invalid Date"
+          : value.toISOString(),
+      }
     }
     if (value instanceof RegExp) {
       return {
@@ -126,7 +131,9 @@ export class SolverDiagnostics {
     if (!this.options.enabled) return
 
     rootCircuit.on?.("solver:started", (rawEvent) => {
-      const event = rawEvent as SolverStartedEventPayload
+      const event = (
+        rawEvent && typeof rawEvent === "object" ? rawEvent : {}
+      ) as SolverStartedEventPayload
       const constructorArgs = Array.isArray(event.solverConstructorArgs)
         ? event.solverConstructorArgs
         : [event.solverParams]

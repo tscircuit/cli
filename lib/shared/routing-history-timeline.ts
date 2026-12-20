@@ -43,6 +43,7 @@ export const getRoutingHistoryTimeline = ({
   buildTimesMs: number[]
   fps: number
 }): RoutingHistoryTimeline => {
+  const safeFps = Number.isFinite(fps) && fps > 0 ? fps : 1
   const lastIndex = buildTimesMs.length - 1
   const realGaps = buildTimesMs
     .slice(1)
@@ -71,7 +72,7 @@ export const getRoutingHistoryTimeline = ({
       totalGapMs > 0
         ? Math.max(
             1,
-            Math.round((gaps[index]! / totalGapMs) * playbackSeconds * fps),
+            Math.round((gaps[index]! / totalGapMs) * playbackSeconds * safeFps),
           )
         : 1
     for (let frame = 0; frame < frameCount; frame++) {
@@ -87,7 +88,7 @@ export const getRoutingHistoryTimeline = ({
   }
 
   if (lastIndex >= 0) {
-    const holdFrames = Math.max(1, Math.round(FINAL_HOLD_SECONDS * fps))
+    const holdFrames = Math.max(1, Math.round(FINAL_HOLD_SECONDS * safeFps))
     for (let frame = 0; frame < holdFrames; frame++) {
       frames.push({
         buildIndex: lastIndex,

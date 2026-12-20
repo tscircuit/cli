@@ -75,8 +75,10 @@ export const estimateCircuithubPartPrice = (
 ): { price: number; source: "reference" | "estimated" } => {
   const reference =
     part.manufacturerPartNumber &&
-    CIRCUITHUB_REFERENCE_PART_PRICES[part.manufacturerPartNumber]
-  if (reference) return { price: reference, source: "reference" }
+    Object.hasOwn(CIRCUITHUB_REFERENCE_PART_PRICES, part.manufacturerPartNumber)
+      ? CIRCUITHUB_REFERENCE_PART_PRICES[part.manufacturerPartNumber]
+      : undefined
+  if (reference !== undefined) return { price: reference, source: "reference" }
 
   const pins = Math.max(part.padCount, 1)
   const name = `${part.manufacturerPartNumber ?? ""} ${part.ref}`.toUpperCase()

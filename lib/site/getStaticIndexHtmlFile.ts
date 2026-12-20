@@ -48,7 +48,7 @@ export const getStaticIndexHtmlFile = ({
       : []),
     ...(jscdnBaseUrl !== undefined
       ? [
-          `window.TSCIRCUIT_JSCDN_BASE_URL = ${JSON.stringify(jscdnBaseUrl).replace(/</g, "\\u003c")};`,
+          `window.TSCIRCUIT_JSCDN_BASE_URL = ${serializeScriptValue(jscdnBaseUrl)};`,
         ]
       : []),
     ...(defaultMainComponentPath
