@@ -15,9 +15,9 @@ describe("parts-engine-base-urls", () => {
       expect(
         getPartsEngineBaseUrl("jlcsearch", "https://jlcsearch.tscircuit.com/"),
       ).toBe("https://jlcsearch.tscircuit.com")
-      expect(getPartsEngineBaseUrls().TSCIRCUIT_JLCSEARCH_BASE_URL).toBe(
-        undefined,
-      )
+      expect(
+        getPartsEngineBaseUrls().TSCIRCUIT_JLCSEARCH_BASE_URL,
+      ).toBeUndefined()
 
       process.env.TSCIRCUIT_JLCSEARCH_BASE_URL =
         "  https://custom.example.com///  "
