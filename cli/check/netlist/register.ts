@@ -6,8 +6,7 @@ import {
 import type { PlatformConfig } from "@tscircuit/props"
 import { runAllNetlistChecks } from "@tscircuit/checks"
 import type { Command } from "commander"
-import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
-import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
+import { loadCheckInput, resolveCheckInputFilePath } from "../shared"
 import {
   analyzeCircuitJson,
   type CircuitJsonIssue,
@@ -27,7 +26,7 @@ const isNetlistDiagnostic = (issue: CircuitJsonIssue) =>
 
 const getNetlistReport = async (file?: string) => {
   const filePath = await resolveCheckInputFilePath(file)
-  const typedCircuitJson = await getCircuitJsonForCheck({
+  const { circuitJson: typedCircuitJson, isPrebuilt } = await loadCheckInput({
     filePath,
     allowPrebuiltCircuitJson: true,
     platformConfig: {
@@ -37,12 +36,12 @@ const getNetlistReport = async (file?: string) => {
     } satisfies PlatformConfig,
   })
   const issues: CircuitJsonIssue[] = [...typedCircuitJson]
-  // Previously exported circuit JSON predates these diagnostics. Reuse the
+  // Saved exports and cached builds can predate these diagnostics. Reuse the
   // standard netlist pass without replaying unrelated or already saved issues.
   const isInrush = (issue: CircuitJsonIssue) =>
     issue.type === "source_power_inrush_warning" ||
     issue.type === "source_power_inrush_hint"
-  if (isCircuitJsonFile(filePath) && !issues.some(isInrush)) {
+  if (isPrebuilt && !issues.some(isInrush)) {
     const computed = await runAllNetlistChecks(typedCircuitJson)
     issues.push(...computed.filter(isInrush))
   }

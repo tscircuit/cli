@@ -25,20 +25,28 @@ export const resolveCheckInputFilePath = async (file?: string) => {
   return entrypoint
 }
 
-export const getCircuitJsonForCheck = async ({
-  filePath,
-  platformConfig,
-  allowPrebuiltCircuitJson = false,
-  autorouterDiagnostics,
-}: {
+type CheckInputOptions = {
   filePath: string
   platformConfig: PlatformConfig
   allowPrebuiltCircuitJson?: boolean
   autorouterDiagnostics?: AutorouterDiagnosticsOptions
-}): Promise<AnyCircuitElement[]> => {
+}
+
+export const loadCheckInput = async ({
+  filePath,
+  platformConfig,
+  allowPrebuiltCircuitJson = false,
+  autorouterDiagnostics,
+}: CheckInputOptions): Promise<{
+  circuitJson: AnyCircuitElement[]
+  isPrebuilt: boolean
+}> => {
   if (allowPrebuiltCircuitJson && isCircuitJsonFile(filePath)) {
     const parsedJson = JSON.parse(fs.readFileSync(filePath, "utf-8"))
-    return Array.isArray(parsedJson) ? parsedJson : []
+    return {
+      circuitJson: Array.isArray(parsedJson) ? parsedJson : [],
+      isPrebuilt: true,
+    }
   }
 
   const platformConfigWithCliDefaults = getPlatformConfigWithCliDefaults(
@@ -48,11 +56,17 @@ export const getCircuitJsonForCheck = async ({
     },
   )
 
-  const { circuitJson } = await getOrGenerateCircuitJson({
+  const { circuitJson, cacheHit } = await getOrGenerateCircuitJson({
     filePath,
     platformConfig: platformConfigWithCliDefaults,
     autorouterDiagnostics,
   })
 
-  return circuitJson as AnyCircuitElement[]
+  return {
+    circuitJson: circuitJson as AnyCircuitElement[],
+    isPrebuilt: cacheHit,
+  }
 }
+
+export const getCircuitJsonForCheck = async (options: CheckInputOptions) =>
+  (await loadCheckInput(options)).circuitJson

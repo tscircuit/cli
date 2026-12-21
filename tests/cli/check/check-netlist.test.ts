@@ -118,3 +118,27 @@ test("startup warnings only fail the explicit strict check", async () => {
   expect(strict.stdout).toContain("Over the startup budget")
   expect(strict.exitCode).toBe(1)
 }, 30000)
+
+test("an existing TSX build can be screened like an older standalone export", async () => {
+  const { tmpDir } = await getCliTestFixture()
+  const { loadCheckInput } = await import("cli/check/shared")
+  const {
+    getCircuitJsonBuildOutputPath,
+    getSourceFilesystemMd5Hash,
+    addSourceFilesystemHashToCircuitJson,
+  } = await import("lib/shared/circuit-json-build-cache")
+  const filePath = path.join(tmpDir, "board.circuit.tsx")
+  await writeFile(filePath, circuitCode)
+  const saved = addSourceFilesystemHashToCircuitJson(
+    [],
+    getSourceFilesystemMd5Hash(filePath),
+  )
+  const file = getCircuitJsonBuildOutputPath(filePath)
+  await Bun.write(file, JSON.stringify(saved))
+  const input = await loadCheckInput({
+    filePath,
+    platformConfig: { pcbDisabled: true },
+  })
+  expect(input.isPrebuilt).toBe(true)
+  expect(input.circuitJson).toEqual(saved)
+})
