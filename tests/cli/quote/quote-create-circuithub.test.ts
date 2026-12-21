@@ -61,7 +61,7 @@ test(
       },
     })
     expect(circuithub.requests[1].body).toEqual({
-      target: { tag: "NewProject", contents: "board" },
+      target: { tag: "new_project", contents: "board" },
     })
     // It quotes right after the import, before the board is measured.
     expect(
