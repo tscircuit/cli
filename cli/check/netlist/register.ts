@@ -4,17 +4,14 @@ import {
   type DrcCategory,
 } from "@tscircuit/circuit-json-util"
 import type { PlatformConfig } from "@tscircuit/props"
-import type { AnyCircuitElement } from "circuit-json"
+import { runAllNetlistChecks } from "@tscircuit/checks"
 import type { Command } from "commander"
-import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
-import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
-import { getEntrypoint } from "lib/shared/get-entrypoint"
+import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
+import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
 import {
   analyzeCircuitJson,
   type CircuitJsonIssue,
 } from "lib/shared/circuit-json-diagnostics"
-import path from "node:path"
-import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
 
 const normalizeCategory = (category: string): DrcCategory =>
   category === "netlist" ||
@@ -25,43 +22,32 @@ const normalizeCategory = (category: string): DrcCategory =>
     : "unknown"
 
 const isNetlistDiagnostic = (issue: CircuitJsonIssue) =>
+  issue.type === "source_power_inrush_warning" ||
   normalizeCategory(categorizeErrorOrWarning(issue)) === "netlist"
 
-const resolveInputFilePath = async (file?: string) => {
-  if (file) {
-    return path.isAbsolute(file) ? file : path.resolve(process.cwd(), file)
-  }
-
-  const entrypoint = await getEntrypoint({
-    projectDir: process.cwd(),
-  })
-
-  if (!entrypoint) {
-    throw new Error("No input file provided and no entrypoint found")
-  }
-
-  return entrypoint
-}
-
-export const checkNetlist = async (file?: string) => {
-  const resolvedInputFilePath = await resolveInputFilePath(file)
-
-  const platformConfigWithCliDefaults = getPlatformConfigWithCliDefaults(
-    {
+const getNetlistReport = async (file?: string) => {
+  const filePath = await resolveCheckInputFilePath(file)
+  const typedCircuitJson = await getCircuitJsonForCheck({
+    filePath,
+    allowPrebuiltCircuitJson: true,
+    platformConfig: {
       pcbDisabled: true,
       routingDisabled: true,
       placementDrcChecksDisabled: true,
     } satisfies PlatformConfig,
-    { projectDir: findCircuitProjectDir(resolvedInputFilePath) },
-  )
-
-  const { circuitJson } = await getOrGenerateCircuitJson({
-    filePath: resolvedInputFilePath,
-    platformConfig: platformConfigWithCliDefaults,
   })
-
-  const typedCircuitJson = circuitJson as AnyCircuitElement[]
-  const diagnostics = analyzeCircuitJson(typedCircuitJson)
+  const issues: CircuitJsonIssue[] = [...typedCircuitJson]
+  // Previously exported circuit JSON predates these diagnostics. Reuse the
+  // standard netlist pass without replaying unrelated or already saved issues.
+  const isInrush = (issue: CircuitJsonIssue) =>
+    issue.type === "source_power_inrush_warning" ||
+    issue.type === "source_power_inrush_hint"
+  if (isCircuitJsonFile(filePath) && !issues.some(isInrush)) {
+    const computed = await runAllNetlistChecks(typedCircuitJson)
+    issues.push(...computed.filter(isInrush))
+  }
+  const hints = issues.filter((e) => e.type === "source_power_inrush_hint")
+  const diagnostics = analyzeCircuitJson(issues)
   const netlistErrors = diagnostics.errors.filter(isNetlistDiagnostic)
   const netlistWarnings = diagnostics.warnings.filter(isNetlistDiagnostic)
   const readableNetlist = convertCircuitJsonToReadableNetlist(typedCircuitJson)
@@ -70,6 +56,8 @@ export const checkNetlist = async (file?: string) => {
     `Errors: ${netlistErrors.length}`,
     `Warnings: ${netlistWarnings.length}`,
   ]
+
+  if (hints.length) diagnosticsLines.push(`Hints: ${hints.length}`)
 
   if (netlistErrors.length > 0) {
     diagnosticsLines.push(
@@ -87,22 +75,37 @@ export const checkNetlist = async (file?: string) => {
     )
   }
 
-  return `${diagnosticsLines.join("\n")}\n\nReadable Netlist:\n${readableNetlist}`
+  for (const hint of hints)
+    diagnosticsLines.push(`- ${hint.type}: ${hint.message ?? ""}`)
+  return {
+    output: `${diagnosticsLines.join("\n")}\n\nReadable Netlist:\n${readableNetlist}`,
+    hasInrushWarning: netlistWarnings.some(
+      (w) => w.type === "source_power_inrush_warning",
+    ),
+  }
 }
+
+export const checkNetlist = async (file?: string) =>
+  (await getNetlistReport(file)).output
 
 export const registerCheckNetlist = (program: Command) => {
   program.commands
     .find((c) => c.name() === "check")!
     .command("netlist")
     .description("Partially build and validate the netlist")
-    .argument("[file]", "Path to the entry file")
-    .action(async (file?: string) => {
-      try {
-        const output = await checkNetlist(file)
-        console.log(output)
-      } catch (error) {
-        console.error(error instanceof Error ? error.message : String(error))
-        process.exit(1)
-      }
-    })
+    .argument("[file]", "Entry file or prebuilt Circuit JSON")
+    .option("--strict-inrush", "Exit with status 1 on a startup budget warning")
+    .action(
+      async (file: string | undefined, options: { strictInrush?: boolean }) => {
+        try {
+          const report = await getNetlistReport(file)
+          console.log(report.output)
+          if (options.strictInrush && report.hasInrushWarning)
+            process.exitCode = 1
+        } catch (error) {
+          console.error(error instanceof Error ? error.message : String(error))
+          process.exit(1)
+        }
+      },
+    )
 }
