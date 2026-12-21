@@ -79,3 +79,18 @@ test.each(["NotExportControlled", "not_export_controlled"])(
     })
   },
 )
+
+test.each(["awaiting_upload", "AwaitingUpload", "future_file_status"])(
+  "accepts new-only session IDs with unconsumed file status %s",
+  async (status) => {
+    const session = await apiWith({
+      id: "session-new",
+      imported: null,
+      uploadUrls: null,
+      files: [{ id: "file-new", filename: "board.kicad_pcb", status }],
+      importRequirements: { assumptions: [] },
+    }).getUploadSession("session-new")
+    expect(session.sessionId).toBe("session-new")
+    expect(session.imported).toBeNull()
+  },
+)
