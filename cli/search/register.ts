@@ -97,7 +97,8 @@ export const registerSearch = (program: Command) => {
           mfr: string
           package: string
           description: string
-          stock: number
+          // null when jlcsearch has no fresh JLCPCB stock check
+          stock: number | null
           price: number
         }> = []
 
@@ -446,7 +447,7 @@ export const registerSearch = (program: Command) => {
 
           jlcResults.forEach((comp, idx) => {
             console.log(
-              `${idx + 1}. ${comp.mfr} (C${comp.lcsc}) - ${comp.description} (stock: ${comp.stock.toLocaleString("en-US")})`,
+              `${idx + 1}. ${comp.mfr} (C${comp.lcsc}) - ${comp.description} (stock: ${comp.stock === null ? "unknown" : comp.stock.toLocaleString("en-US")})`,
             )
           })
         }

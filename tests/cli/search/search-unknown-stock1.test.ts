@@ -8,7 +8,7 @@ afterEach(() => {
   restore = []
 })
 
-test("repro: tsci search crashes on a JLC part with unknown stock", async () => {
+test("tsci search prints unknown stock for a JLC part without a stock check", async () => {
   const fetcher = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       async () =>
@@ -35,9 +35,9 @@ test("repro: tsci search crashes on a JLC part with unknown stock", async () => 
   const program = new Command()
   registerSearch(program)
 
-  // Capture the bug as an expected result so this repro can merge green.
-  // The stacked fix prints "stock: unknown" instead.
-  await expect(
-    program.parseAsync(["search", "--jlcpcb", "C80200"], { from: "user" }),
-  ).rejects.toThrow(TypeError)
+  await program.parseAsync(["search", "--jlcpcb", "C80200"], { from: "user" })
+
+  expect(log.mock.calls.flat().join("\n")).toContain(
+    "1. BQ25895RTWR (C80200) - Charging IC (stock: unknown)",
+  )
 })
