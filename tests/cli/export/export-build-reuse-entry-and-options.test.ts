@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test"
 import fs from "node:fs"
 import path from "node:path"
+import type { AnyCircuitElement } from "circuit-json"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
 const getCircuitCode = (resistorName: string) => `
@@ -11,7 +12,7 @@ export default () => (
 )
 `
 
-const readCircuitJson = (filePath: string): any[] =>
+const readCircuitJson = (filePath: string): AnyCircuitElement[] =>
   JSON.parse(fs.readFileSync(filePath, "utf-8"))
 
 test("export does not reuse the build of another entry file with the same output directory", async () => {
@@ -35,6 +36,42 @@ test("export does not reuse the build of another entry file with the same output
     exportedCircuitJson.find((element) => element.type === "source_component")
       ?.name,
   ).toBe("R2")
+}, 30_000)
+
+test("export picks up a resistor value changed only in an imported module", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+  const partPath = path.join(tmpDir, "part.mts")
+
+  fs.writeFileSync(partPath, 'export const resistance = "1k"')
+  fs.writeFileSync(
+    path.join(tmpDir, "board.circuit.tsx"),
+    `import { resistance } from "./part.mts"
+export default () => (
+  <board width="10mm" height="10mm">
+    <resistor name="R1" resistance={resistance} footprint="0402" />
+  </board>
+)`,
+  )
+
+  const build = await runCommand("tsci build board.circuit.tsx")
+  expect(build.exitCode).toBe(0)
+
+  fs.writeFileSync(partPath, 'export const resistance = "2k"')
+  const result = await runCommand(
+    "tsci export board.circuit.tsx -f circuit-json",
+  )
+  expect(result.exitCode).toBe(0)
+
+  const exported = readCircuitJson(
+    path.join(tmpDir, "board.circuit.circuit.json"),
+  )
+  expect(exported).toContainEqual(
+    expect.objectContaining({
+      type: "source_component",
+      name: "R1",
+      resistance: 2000,
+    }),
+  )
 }, 30_000)
 
 test("export does not reuse a build made with --disable-pcb", async () => {
