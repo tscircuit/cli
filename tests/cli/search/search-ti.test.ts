@@ -70,10 +70,15 @@ test("--ti prints TI identities and stock without an LCSC identifier", async () 
 
 test("--ti can be combined with JLC search", async () => {
   const { fetcher, log } = await run(["--ti", "--jlcpcb", "--json", "TPS62160"])
-  expect(fetcher).toHaveBeenCalledTimes(2)
+  // JLC search, TI search, and the JLCPCB lookup for the TI part number
+  expect(fetcher).toHaveBeenCalledTimes(3)
   expect(
     fetcher.mock.calls.map(([url]) => new URL(String(url)).hostname).sort(),
-  ).toEqual(["jlcsearch.tscircuit.com", "tisearch.tscircuit.com"])
+  ).toEqual([
+    "jlcsearch.tscircuit.com",
+    "jlcsearch.tscircuit.com",
+    "tisearch.tscircuit.com",
+  ])
   expect(
     JSON.parse(String(log.mock.calls[0][0]))
       .results.map((r: { source: string }) => r.source)

@@ -131,7 +131,8 @@ test("distributor flags combine with TI and JLC without dropping source identiti
     "--json",
     "LM358",
   ])
-  expect(fetcher).toHaveBeenCalledTimes(4)
+  // Four source searches and the JLCPCB lookup for the TI part number
+  expect(fetcher).toHaveBeenCalledTimes(5)
   const results = JSON.parse(String(log.mock.calls[0][0])).results
   expect(results.map((row: { source: string }) => row.source).sort()).toEqual([
     "digikey",

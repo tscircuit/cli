@@ -5,6 +5,7 @@ import kleur from "kleur"
 import { getPlatformFetch } from "lib/shared/get-platform-fetch"
 import { getRegistryApiKy } from "lib/registry-api/get-ky"
 import { getPartsEngineBaseUrl } from "lib/shared/parts-engine-base-urls"
+import { findJlcpcbPartByMfr } from "./find-jlcpcb-part-by-mfr"
 import {
   type DatasheetSearchResult,
   searchDatasheets,
@@ -103,6 +104,8 @@ export const registerSearch = (program: Command) => {
         }> = []
 
         let tiResults: Array<{
+          lcsc?: number | null
+          jlc_stock?: number | null
           mfr: string
           package: string
           description: string
@@ -215,7 +218,28 @@ export const registerSearch = (program: Command) => {
                 const data = await response.json()
                 if (!Array.isArray(data?.components))
                   throw new Error("TI search returned an invalid response")
-                tiResults = data.components
+                if (!searchJlc) {
+                  tiResults = data.components
+                  return
+                }
+                tiResults = await Promise.all(
+                  data.components.map(
+                    async (component: (typeof tiResults)[number]) => {
+                      // A failed JLCPCB lookup must not hide the TI result.
+                      const jlcpcbPart = await findJlcpcbPartByMfr({
+                        mfr: component.mfr,
+                        signal,
+                      }).catch(() => null)
+                      return jlcpcbPart
+                        ? {
+                            ...component,
+                            lcsc: jlcpcbPart.lcsc,
+                            jlc_stock: jlcpcbPart.stock,
+                          }
+                        : component
+                    },
+                  ),
+                )
               },
             })
           }
@@ -461,8 +485,12 @@ export const registerSearch = (program: Command) => {
               ),
           )
           tiResults.forEach((comp, idx) => {
+            const jlcpcbPart = comp.lcsc ? ` (C${comp.lcsc})` : ""
+            const jlcStock = comp.lcsc
+              ? `, JLC stock: ${comp.jlc_stock == null ? "unknown" : comp.jlc_stock.toLocaleString("en-US")}`
+              : ""
             console.log(
-              `${idx + 1}. ${comp.mfr} - ${comp.description} (stock: ${comp.stock.toLocaleString("en-US")})`,
+              `${idx + 1}. ${comp.mfr}${jlcpcbPart} - ${comp.description} (TI stock: ${comp.stock.toLocaleString("en-US")}${jlcStock})`,
             )
           })
         }

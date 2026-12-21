@@ -8,7 +8,7 @@ afterEach(() => {
   restore = []
 })
 
-test("repro: TI search results have no LCSC number to import", async () => {
+test("TI results show the JLCPCB part number and JLC stock when JLC is searched", async () => {
   const fetcher = spyOn(globalThis, "fetch").mockImplementation(
     Object.assign(
       async (url: string | URL | Request) =>
@@ -49,12 +49,14 @@ test("repro: TI search results have no LCSC number to import", async () => {
   const program = new Command()
   registerSearch(program)
 
-  await program.parseAsync(["search", "--ti", "THVD1450"], { from: "user" })
+  await program.parseAsync(["search", "--ti", "--jlcpcb", "THVD1450"], {
+    from: "user",
+  })
 
-  // Capture the bug as an expected result so this repro can merge green.
-  // The stacked fix prints the JLCPCB part number and JLC stock.
   expect(log.mock.calls.flat().join("\n")).toContain(
-    "1. THVD1450DGKR - 3.3-V to 5-V RS-485 transceiver (stock: 190)",
+    "1. THVD1450DGKR (C2860896) - 3.3-V to 5-V RS-485 transceiver (TI stock: 190, JLC stock: 3,198)",
   )
-  expect(fetcher).toHaveBeenCalledTimes(1)
+  expect(fetcher.mock.calls.map(([url]) => String(url))).toContain(
+    "https://jlcsearch.tscircuit.com/api/search?limit=10&q=THVD1450DGKR",
+  )
 })
