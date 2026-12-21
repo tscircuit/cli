@@ -1,3 +1,4 @@
+import { offerPrice } from "./offer-price"
 import type {
   CircuithubBomLine,
   CircuithubOffer,
@@ -5,22 +6,49 @@ import type {
 } from "./circuithub-api"
 import type { CircuithubQuoteResult } from "./create-circuithub-quote"
 
-const money = (amount: number) =>
-  `${amount < 0 ? "-" : ""}$${Math.abs(amount).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
+const money = (amount: string, currency = "USD") => {
+  const negative = amount.startsWith("-")
+  const [whole, fraction = ""] = amount.replace(/^-/, "").split(".")
+  const cents =
+    BigInt(whole! + fraction.padEnd(2, "0").slice(0, 2)) +
+    (Number(fraction[2] ?? "0") >= 5 ? 1n : 0n)
+  const digits = cents.toString().padStart(3, "0")
+  const integer = digits.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+  return `${negative ? "-" : ""}${currency === "USD" ? "$" : `${currency} `}${integer}.${digits.slice(-2)}`
+}
 
-const discountTotal = (offer: CircuithubOffer) =>
-  offer.price.discounts.reduce(
-    (sum, discount) => sum + Number(discount.amount ?? 0),
-    0,
+const discountTotal = (offer: CircuithubOffer): string | null => {
+  if (offer.price.discounts === null) return null
+  const amounts = offer.price.discounts.map(
+    (discount) => discount.amount ?? "0",
   )
+  if (amounts.some((amount) => !/^\d+(?:\.\d+)?$/.test(amount)))
+    throw new Error("CircuitHub returned an invalid discount amount.")
+  const scale = Math.max(
+    0,
+    ...amounts.map((amount) => amount.split(".")[1]?.length ?? 0),
+  )
+  const sum = amounts.reduce((sum, amount) => {
+    const [whole, fraction = ""] = amount.split(".")
+    return sum + BigInt(whole! + fraction.padEnd(scale, "0"))
+  }, 0n)
+  if (sum === 0n) return null
+  const digits = sum.toString().padStart(scale + 1, "0")
+  return scale ? `${digits.slice(0, -scale)}.${digits.slice(-scale)}` : digits
+}
 
-const total = (offer: CircuithubOffer) => Number(offer.price.manufacturingTotal)
+const total = (offer: CircuithubOffer) => offerPrice(offer.price).total
 
 const sortByTotal = (offers: CircuithubOffer[]) =>
-  [...offers].sort((a, b) => total(a) - total(b))
+  [...offers].sort((a, b) => {
+    // Compare decimal strings without losing cents to floating point precision.
+    const [ai, af = ""] = total(a).split(".")
+    const [bi, bf = ""] = total(b).split(".")
+    const scale = Math.max(af.length, bf.length)
+    const left = BigInt(ai! + af.padEnd(scale, "0"))
+    const right = BigInt(bi! + bf.padEnd(scale, "0"))
+    return left < right ? -1 : left > right ? 1 : 0
+  })
 
 const MONTHS = [
   "Jan",
@@ -99,10 +127,14 @@ const formatQuoteRows = (quote: CircuithubQuote): string[][] =>
       offer.service,
       offer.fabricationCountry ?? "-",
       formatShipDate(offer),
-      discount ? money(-discount) : "-",
-      money(total(offer)),
-      offer.price.manufacturingUnitPrice
-        ? money(Number(offer.price.manufacturingUnitPrice))
+      offer.price.discounts === null
+        ? "Unknown"
+        : discount
+          ? money(`-${discount}`, quote.currency)
+          : "-",
+      money(total(offer), quote.currency),
+      offerPrice(offer.price).unitPrice != null
+        ? money(offerPrice(offer.price).unitPrice!, quote.currency)
         : "-",
     ]
   })
@@ -163,7 +195,7 @@ export const formatCircuithubQuoteResult = (result: CircuithubQuoteResult) => {
     )
     const hasGridProto = result.quotes.some((quote) =>
       quote.offers.some((offer) =>
-        offer.price.discounts.some(
+        offer.price.discounts?.some(
           (discount) => discount.type === "grid_proto",
         ),
       ),

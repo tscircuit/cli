@@ -1,10 +1,13 @@
+import { offerPrice } from "./offer-price"
+
 /**
  * A small client for CircuitHub's public REST API
  * (https://api.circuithub.com/docs). Only the calls `tsci quote create` needs.
  */
 
 export interface CircuithubUploadUrl {
-  fileId: string
+  id?: string
+  fileId?: string
   filename: string
   uploadUrl: string
   size: number
@@ -46,6 +49,65 @@ export interface CircuithubSessionImported {
   importQueued: boolean
   assumptions: unknown[]
 }
+
+interface RevisionResponse {
+  projectId: number
+  id?: number
+  revisionId?: number
+}
+type UploadSessionResponse = Omit<
+  CircuithubUploadSession,
+  "sessionId" | "imported"
+> & {
+  id?: string
+  sessionId?: string
+  imported: RevisionResponse | null
+}
+type SessionImportedResponse = Omit<CircuithubSessionImported, "project"> & {
+  revision?: RevisionResponse
+  project?: RevisionResponse
+}
+
+// Keep saved revision IDs stable while accepting both vendor response shapes.
+const normalizeRevision = (
+  revision: RevisionResponse | undefined,
+): CircuithubRevisionCreated => {
+  const revisionId =
+    revision && ("id" in revision ? revision.id : revision.revisionId)
+  if (
+    !revision ||
+    !Number.isSafeInteger(revision.projectId) ||
+    revision.projectId < 1 ||
+    typeof revisionId !== "number" ||
+    !Number.isSafeInteger(revisionId) ||
+    revisionId < 1
+  )
+    throw new Error("CircuitHub returned an invalid project revision")
+  return { projectId: revision.projectId, revisionId }
+}
+
+const normalizeUploadSession = (
+  session: UploadSessionResponse,
+): CircuithubUploadSession => {
+  const sessionId = "id" in session ? session.id : session.sessionId
+  if (typeof sessionId !== "string" || !sessionId.trim())
+    throw new Error("CircuitHub returned an invalid upload session")
+  return {
+    ...session,
+    sessionId,
+    imported:
+      session.imported == null ? null : normalizeRevision(session.imported),
+  }
+}
+
+const normalizeSessionImported = (
+  imported: SessionImportedResponse,
+): CircuithubSessionImported => ({
+  ...imported,
+  project: normalizeRevision(
+    "revision" in imported ? imported.revision : imported.project,
+  ),
+})
 
 export interface CircuithubProjectStatus {
   status: "importing" | "complete" | "failed" | (string & {})
@@ -104,24 +166,30 @@ export interface CircuithubLineItem {
 export interface CircuithubOffer {
   id: number
   service: string
+  type?: string
   fabricationCountry?: string
   assemblyLine?: string
   checkoutUrl?: string
   shipDate?: { earliest?: string; latest?: string }
   price: {
-    lineItems: CircuithubLineItem[]
-    discounts: { type: string; amount?: string; [key: string]: unknown }[]
+    lineItems: CircuithubLineItem[] | null
+    discounts:
+      | { type: string; amount?: string; [key: string]: unknown }[]
+      | null
     excludes?: unknown[]
-    manufacturingSubtotal?: string
-    manufacturingTotal: string
-    manufacturingUnitPrice?: string
+    manufacturingSubtotal?: string | null
+    lineItemsTotal?: string | null
+    subtotal?: string | null
+    unitPrice?: string | null
+    manufacturingTotal?: string | null
+    manufacturingUnitPrice?: string | null
   }
 }
 
 export interface CircuithubQuote {
   id: number
   status: string
-  type?: string
+  type?: string | null
   quantity: number
   currency?: string
   orderable?: boolean
@@ -239,11 +307,11 @@ export const createCircuithubApi = ({
       files: { filename: string; size: number }[]
       exportClassification: CircuithubExportClassification
     }) =>
-      call<CircuithubUploadSession>(
+      call<UploadSessionResponse>(
         "POST",
         `/upload-sessions?workspace=${encodeURIComponent(workspace)}`,
         { exportClassification, files },
-      ),
+      ).then(normalizeUploadSession),
 
     /** Session upload URLs need no headers or API bearer token. */
     uploadFile: async (upload: CircuithubUploadUrl, content: Uint8Array) => {
@@ -263,26 +331,34 @@ export const createCircuithubApi = ({
     importUploadSession: (
       sessionId: string,
       target:
-        | { tag: "NewProject"; contents: string }
-        | { tag: "ExistingProject"; contents: number },
+        | { tag: "new_project"; contents: string }
+        | { tag: "existing_project"; contents: number },
     ) =>
-      call<CircuithubSessionImported>(
+      call<SessionImportedResponse>(
         "POST",
         `/upload-sessions/${encodeURIComponent(sessionId)}/import`,
         { target },
-      ),
+      ).then(normalizeSessionImported),
 
     getUploadSession: (sessionId: string) =>
-      call<CircuithubUploadSession>(
+      call<UploadSessionResponse>(
         "GET",
         `/upload-sessions/${encodeURIComponent(sessionId)}`,
-      ),
+      ).then(normalizeUploadSession),
 
     getProject: (projectId: number) =>
-      call<{ exportClassification: CircuithubExportClassification | null }>(
-        "GET",
-        `/projects/${projectId}`,
-      ),
+      call<{
+        exportClassification:
+          | CircuithubExportClassification
+          | { tag: "NotExportControlled" }
+          | null
+      }>("GET", `/projects/${projectId}`).then((project) => ({
+        ...project,
+        exportClassification:
+          project.exportClassification?.tag === "NotExportControlled"
+            ? { tag: "not_export_controlled" as const }
+            : project.exportClassification,
+      })),
 
     getProjectStatus: (projectId: number) =>
       call<CircuithubProjectStatus>("GET", `/projects/${projectId}/status`),
@@ -293,8 +369,14 @@ export const createCircuithubApi = ({
     getBom: (projectId: number) =>
       call<CircuithubBom>("GET", `/projects/${projectId}/bom`),
 
-    createQuote: (revisionId: number, quantity: number) =>
-      call<CircuithubQuote>("POST", "/quotes", { revisionId, quantity }),
+    createQuote: async (revisionId: number, quantity: number) => {
+      const quote = await call<CircuithubQuote>("POST", "/quotes", {
+        revisionId,
+        quantity,
+      })
+      for (const offer of quote.offers) offerPrice(offer.price)
+      return quote
+    },
   }
 }
 

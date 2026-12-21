@@ -13,6 +13,7 @@ export interface FakeCircuithubOptions {
   token?: string
   accessTokenLifetimeSeconds?: number
   grantedScope?: string
+  uploadResponseShape?: "new" | "legacy" | "overlap"
   autoMeasureBoards?: boolean
 }
 

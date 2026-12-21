@@ -2,10 +2,10 @@ import fs from "node:fs"
 import path from "node:path"
 import {
   type CircuithubApi,
-  type CircuithubBom,
-  type CircuithubBoard,
-  type CircuithubQuote,
   CircuithubApiError,
+  type CircuithubBoard,
+  type CircuithubBom,
+  type CircuithubQuote,
   createCircuithubApi,
   parseCircuithubExportClassification,
 } from "./circuithub-api"
@@ -130,7 +130,8 @@ const isUnfinishedImport = (error: unknown) => {
     return (
       body.code === "IMPORT_BLOCKED" &&
       body.blockers?.length === 1 &&
-      body.blockers[0].tag === "Unfinished"
+      (body.blockers[0].tag === "unfinished" ||
+        body.blockers[0].tag === "Unfinished")
     )
   } catch {
     return false
@@ -291,8 +292,8 @@ export const createCircuithubQuote = async (
   }
   const target =
     options.projectId !== undefined
-      ? { tag: "ExistingProject" as const, contents: options.projectId }
-      : { tag: "NewProject" as const, contents: options.projectName }
+      ? { tag: "existing_project" as const, contents: options.projectId }
+      : { tag: "new_project" as const, contents: options.projectName }
   const imported = await pollUntil(
     async () => {
       try {
