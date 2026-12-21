@@ -3,6 +3,7 @@ import kleur from "kleur"
 import fs from "node:fs/promises"
 import path from "node:path"
 import { convertKicadFootprintToCircuitJson } from "./convert-kicad-footprint-to-circuit-json"
+import { toValidTsxComponentName } from "./to-valid-tsx-component-name"
 
 export const convertKicadFootprintToTsx = async ({
   inputPath,
@@ -14,11 +15,13 @@ export const convertKicadFootprintToTsx = async ({
   output?: string
 }) => {
   const circuitJson = await convertKicadFootprintToCircuitJson(inputPath)
-  const componentName = name ?? path.basename(inputPath, ".kicad_mod")
+  const inputExt = path.extname(inputPath) || ".kicad_mod"
+  const outputStem = name ?? path.basename(inputPath, inputExt)
+  const componentName = toValidTsxComponentName(outputStem)
   const tsx = convertCircuitJsonToTscircuit(circuitJson, { componentName })
   const outputPath = output
     ? path.resolve(output)
-    : path.join(path.dirname(inputPath), `${componentName}.tsx`)
+    : path.join(path.dirname(inputPath), `${outputStem}.tsx`)
 
   await fs.writeFile(outputPath, tsx)
   console.log(kleur.green(`Converted ${outputPath}`))
