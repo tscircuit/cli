@@ -16,6 +16,7 @@ import {
   CircuitJsonToKicadPcbConverter,
   CircuitJsonToKicadProConverter,
   CircuitJsonToKicadSchConverter,
+  type KicadSchFile,
   resolveAndLoadKicad3dModelFiles,
 } from "circuit-json-to-kicad"
 import { convertCircuitJsonToPickAndPlaceCsv } from "circuit-json-to-pnp-csv"
@@ -248,6 +249,7 @@ export const exportSnippet = async ({
   }
 
   let outputContent: string | Buffer
+  let childSchematics: KicadSchFile[] = []
 
   switch (format) {
     case "explosion-mp4": {
@@ -414,7 +416,12 @@ export const exportSnippet = async ({
     case "kicad_sch": {
       const converter = new CircuitJsonToKicadSchConverter(circuitJson)
       converter.runUntilFinished()
-      outputContent = converter.getOutputString()
+      // Reserve the requested root name so a matching sheet cannot link to itself.
+      const [root, ...children] = converter.getOutputFiles({
+        schematicFilename: path.basename(outputDestination),
+      })
+      outputContent = root.content
+      childSchematics = children
       break
     }
     case "kicad_pcb": {
@@ -534,10 +541,39 @@ export const exportSnippet = async ({
       outputContent = JSON.stringify(circuitJson, null, 2)
   }
   if (writeFile) {
-    await writeFileAsync(outputDestination, outputContent).catch((err) => {
-      onError(`Error writing file: ${err}`)
+    const createdSheets: string[] = []
+    try {
+      // Write linked sheets first. Only the root was explicitly chosen by the user.
+      for (const { filename, content } of childSchematics) {
+        const directory = path.resolve(path.dirname(outputDestination))
+        const childPath = path.resolve(directory, filename)
+        if (
+          path.dirname(childPath) !== directory ||
+          path.basename(childPath) !== filename
+        ) {
+          throw new Error(`Invalid KiCad sheet filename: ${filename}`)
+        }
+        const handle = await fs.promises.open(childPath, "wx")
+        createdSheets.push(childPath)
+        try {
+          await handle.writeFile(content)
+        } finally {
+          await handle.close()
+        }
+      }
+      await writeFileAsync(outputDestination, outputContent)
+    } catch (err) {
+      await Promise.allSettled(
+        createdSheets.map((file) => fs.promises.unlink(file)),
+      )
+      const error = err as NodeJS.ErrnoException
+      onError(
+        error.code === "EEXIST" && childSchematics.length > 0
+          ? `KiCad sheet already exists: ${error.path}. Choose an empty output directory.`
+          : `Error writing file: ${err}`,
+      )
       return onExit(1)
-    })
+    }
   }
 
   onSuccess({
