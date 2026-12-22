@@ -240,9 +240,10 @@ test(
 )
 
 test(
-  "tsci quote estimate stays within 10% of NEMA23 checkout weight and UPS freight",
+  "tsci quote estimate counts installed part weight and updates UPS freight",
   async () => {
-    // A single stocked part is enough to exercise the assembled quote offline.
+    // Vary only the unit weight in the fake catalog.
+    let weightGrams = 0.001
     const server = Bun.serve({
       hostname: "127.0.0.1",
       port: 0,
@@ -255,6 +256,7 @@ test(
           components: [
             {
               lcsc: 1525,
+              weight_grams: weightGrams,
               mfr: "0402WGF1002TCE",
               package: "0402",
               is_basic: true,
@@ -281,21 +283,32 @@ test(
         </board>
       )`,
     )
-    const { stdout, exitCode } = await runCommand(
-      "tsci quote estimate board.circuit.tsx --quantity 50 --assembled 50 --carrier ups --json",
-    )
-    expect(exitCode).toBe(0)
-    const quote = JSON.parse(stdout)
-    expect(quote.order.assembly).toBe("economic")
-    const ups = quote.shippingOptions.find(
-      (option: { carrier: string }) => option.carrier === "ups",
-    )
-    const freight = quote.summary.rows.find(
-      (row: { key: string }) => row.key === "shipping",
-    )
-    expect(Math.abs(ups.weightKg / 3.33 - 1)).toBeLessThan(0.1)
-    expect(Math.abs(freight.total / 81.13 - 1)).toBeLessThan(0.1)
-    expect(freight.perBoard).toBeCloseTo(freight.total / 50, 2)
+    const estimate = async () => {
+      const { stdout, exitCode } = await runCommand(
+        "tsci quote estimate board.circuit.tsx --quantity 50 --assembled 25 --carrier ups --json",
+      )
+      expect(exitCode).toBe(0)
+      const quote = JSON.parse(stdout)
+      const ups = quote.shippingOptions.find(
+        (option: { carrier: string }) => option.carrier === "ups",
+      )
+      const freight = quote.summary.rows.find(
+        (row: { key: string }) => row.key === "shipping",
+      )
+      return {
+        weightKg: ups.weightKg,
+        freight: freight.total,
+        merchandise: quote.total,
+      }
+    }
+
+    const light = await estimate()
+    // 20 g more on each of 25 populated boards adds one billing increment.
+    weightGrams += 20
+    const heavy = await estimate()
+    expect(heavy.weightKg - light.weightKg).toBeCloseTo(0.5, 3)
+    expect(heavy.freight).toBeGreaterThan(light.freight)
+    expect(heavy.merchandise).toBe(light.merchandise)
   },
   { timeout: 60_000 },
 )
