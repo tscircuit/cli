@@ -2,6 +2,7 @@ import type {
   ExportClassification,
   FakeApiRequest,
   FakeCircuithubContext,
+  FakeUploadSession,
 } from "../db"
 
 const refuse = ({
@@ -19,6 +20,33 @@ export const handleUploadSessions = (
   { request, url, body }: FakeApiRequest,
   { db, baseUrl }: FakeCircuithubContext,
 ) => {
+  const shape = db.options.uploadResponseShape ?? "new"
+  const revisionResponse = (
+    revision: NonNullable<FakeUploadSession["imported"]>,
+  ) => {
+    const { revisionId, ...rest } = revision
+    return {
+      ...rest,
+      ...(shape !== "legacy" ? { id: revisionId } : {}),
+      ...(shape !== "new" ? { revisionId } : {}),
+    }
+  }
+  const sessionResponse = (session: FakeUploadSession) => {
+    const { sessionId, imported, uploadUrls, ...rest } = session
+    return {
+      ...rest,
+      ...(shape !== "legacy" ? { id: sessionId } : {}),
+      ...(shape !== "new" ? { sessionId } : {}),
+      imported: imported ? revisionResponse(imported) : null,
+      uploadUrls: uploadUrls.map(({ fileId, ...upload }) => ({
+        ...upload,
+        ...(shape !== "legacy" ? { id: fileId } : {}),
+        ...(shape !== "new" ? { fileId } : {}),
+      })),
+    }
+  }
+  const tag = (current: string, legacy: string) =>
+    shape === "legacy" ? legacy : current
   if (request.method === "POST" && url.pathname === "/v1/upload-sessions") {
     const workspace = url.searchParams.get("workspace")
     const classification = body?.exportClassification as
@@ -38,7 +66,7 @@ export const handleUploadSessions = (
       files: body.files as { filename: string; size: number }[],
       baseUrl,
     })
-    return Response.json(session, { status: 201 })
+    return Response.json(sessionResponse(session), { status: 201 })
   }
   const match = url.pathname.match(
     /^\/v1\/upload-sessions\/([^/]+)(\/import)?$/,
@@ -47,26 +75,26 @@ export const handleUploadSessions = (
   const session = db.uploadSessions.get(match[1])
   if (!session) return refuse({ code: "NOT_FOUND", status: 404 })
   if (request.method === "GET" && !match[2])
-    return Response.json({ ...session, uploadUrls: null })
+    return Response.json({ ...sessionResponse(session), uploadUrls: null })
   if (request.method !== "POST" || !match[2]) return undefined
   if (session.imported)
     return refuse({
       code: "SESSION_ALREADY_IMPORTED",
       status: 409,
-      imported: session.imported,
+      imported: revisionResponse(session.imported),
     })
   session.processingReadyAt ??= Date.now() + db.processingDelayMs
   if (Date.now() < session.processingReadyAt)
     return refuse({
       code: "IMPORT_BLOCKED",
       status: 409,
-      blockers: [{ tag: "Unfinished" }],
+      blockers: [{ tag: tag("unfinished", "Unfinished") }],
     })
   if (session.uploadUrls.some((file) => !db.uploadedFiles.has(file.fileId)))
     return refuse({
       code: "IMPORT_BLOCKED",
       status: 409,
-      blockers: [{ tag: "FilesNotRead" }],
+      blockers: [{ tag: tag("files_not_read", "FilesNotRead") }],
     })
   if (session.importRequirements.confirmationsNeeded.length)
     return refuse({
@@ -74,8 +102,13 @@ export const handleUploadSessions = (
       status: 409,
       blockers: [
         {
-          tag: "ConfirmationsMissing",
-          contents: session.importRequirements.confirmationsNeeded,
+          tag: tag("confirmations_missing", "ConfirmationsMissing"),
+          contents: session.importRequirements.confirmationsNeeded.map(
+            (fileId) => ({
+              ...(shape === "legacy" ? { uuid: fileId } : { fileId }),
+              filename: "drill.drl",
+            }),
+          ),
         },
       ],
     })
@@ -84,9 +117,11 @@ export const handleUploadSessions = (
     | undefined
   if (!target) return refuse({ code: "VALIDATION_ERROR", status: 400 })
   const project =
-    target.tag === "ExistingProject"
+    target.tag === "existing_project" ||
+    (shape !== "new" && target.tag === "ExistingProject")
       ? db.projects.get(Number(target.contents))
-      : target.tag === "NewProject"
+      : target.tag === "new_project" ||
+          (shape !== "new" && target.tag === "NewProject")
         ? db.addProject({
             name: String(target.contents),
             workspace: session.workspace.slug,
@@ -102,7 +137,14 @@ export const handleUploadSessions = (
     return refuse({
       code: "IMPORT_BLOCKED",
       status: 409,
-      blockers: [{ tag: "ExportClassificationMismatch" }],
+      blockers: [
+        {
+          tag: tag(
+            "export_classification_mismatch",
+            "ExportClassificationMismatch",
+          ),
+        },
+      ],
     })
   const revision = db.addRevision(project.id)
   session.imported = {
@@ -112,7 +154,10 @@ export const handleUploadSessions = (
   }
   return Response.json(
     {
-      project: session.imported,
+      ...(shape !== "legacy"
+        ? { revision: revisionResponse(session.imported) }
+        : {}),
+      ...(shape !== "new" ? { project: session.imported } : {}),
       statusUrl: `/v1/projects/${project.id}/status`,
       importQueued: db.queueImports,
       assumptions: session.importRequirements.assumptions,

@@ -68,12 +68,9 @@ export const handleQuotes = (
               ]
             : [],
           excludes: ["shipping", "tax"],
-          manufacturingSubtotal: (boards + 103).toFixed(2),
-          manufacturingTotal: (boards + (measured ? 73 : 103)).toFixed(2),
-          manufacturingUnitPrice: (
-            (boards + (measured ? 73 : 103)) /
-            quantity
-          ).toFixed(2),
+          lineItemsTotal: (boards + 103).toFixed(2),
+          subtotal: (boards + (measured ? 73 : 103)).toFixed(2),
+          unitPrice: ((boards + (measured ? 73 : 103)) / quantity).toFixed(2),
         },
       },
       {
@@ -91,9 +88,9 @@ export const handleQuotes = (
           ],
           discounts: [],
           excludes: ["shipping", "tax"],
-          manufacturingSubtotal: "103.00",
-          manufacturingTotal: "103.00",
-          manufacturingUnitPrice: (103 / quantity).toFixed(2),
+          lineItemsTotal: "103.00",
+          subtotal: "103.00",
+          unitPrice: (103 / quantity).toFixed(2),
         },
       },
     ],
