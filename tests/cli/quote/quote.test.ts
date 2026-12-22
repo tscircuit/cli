@@ -303,9 +303,12 @@ test(
     }
 
     const light = await estimate()
+    // The order spans the 2 kg and 2.5 kg Economic PCBA brackets.
+    expect(light).toMatchObject({ weightKg: 1.968, freight: 76 })
     // 20 g more on each of 25 populated boards adds one billing increment.
     weightGrams += 20
     const heavy = await estimate()
+    expect(heavy).toMatchObject({ weightKg: 2.468, freight: 77.23 })
     expect(heavy.weightKg - light.weightKg).toBeCloseTo(0.5, 3)
     expect(heavy.freight).toBeGreaterThan(light.freight)
     expect(heavy.merchandise).toBe(light.merchandise)
