@@ -106,7 +106,8 @@
     }
   },
   "overrides": {
-    "altiumts": "0.0.59"
+    "altiumts": "0.0.59",
+    "circuit-json-to-gerber": "^0.0.124"
   },
   "scripts": {
     "start": "bun run dev",
@@ -121,5 +122,8 @@
     "cli": "bun ./cli/main.ts",
     "pkg-pr-new-release": "bunx pkg-pr-new publish --comment=off --peerDeps"
   },
-  "type": "module"
+  "type": "module",
+  "patchedDependencies": {
+    "@tscircuit/circuit-json-to-jlcpcb-quote@https://jscdn.tscircuit.com/@tscircuit/circuit-json-to-jlcpcb-quote/0.0.7.tgz": "patches/jlcpcb-quote-0.0.7.patch"
+  }
 }

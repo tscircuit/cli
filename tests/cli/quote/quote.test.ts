@@ -204,7 +204,7 @@ test(
 )
 
 test(
-  "tsci quote estimate uses the released JLCPCB carrier freight brackets",
+  "tsci quote estimate uses the JLCPCB carrier freight brackets",
   async () => {
     const { tmpDir, runCommand } = await getCliTestFixture()
     await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
@@ -216,7 +216,7 @@ test(
     )
     expect(exitCode).toBe(0)
     const quote = JSON.parse(stdout)
-    expect(quote.priceTableVersion).toBe("2026-12-20")
+    expect(quote.priceTableVersion).toBe("2026-12-22")
     expect(
       quote.shippingOptions.map(
         (option: {
@@ -235,6 +235,68 @@ test(
     ])
     expect(quote.grandTotal).toBe(quote.shippingOptions[0].grandTotal)
     expect(quote.summary.grandTotal.total).toBe(quote.grandTotal)
+  },
+  { timeout: 60_000 },
+)
+
+test(
+  "tsci quote estimate matches the 50-board NEMA23 weight and UPS freight",
+  async () => {
+    // A single stocked part is enough to exercise the assembled quote offline.
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch(request) {
+        const { pathname } = new URL(request.url)
+        if (pathname === "/api/easyeda_components/C1525") {
+          return new Response(null, { status: 404 })
+        }
+        return Response.json({
+          components: [
+            {
+              lcsc: 1525,
+              mfr: "0402WGF1002TCE",
+              package: "0402",
+              is_basic: true,
+              stock: 10000,
+              price: pathname === "/components/list.json" ? "0.001" : 0.001,
+            },
+          ],
+        })
+      },
+    })
+    globalThis.deferredCleanupFns.push(async () => {
+      await server.stop(true)
+    })
+    const { tmpDir, runCommand } = await getCliTestFixture({
+      preload: path.resolve("tests/fixtures/fake-jlcsearch-preload.ts"),
+      env: { TEST_JLCSEARCH_URL: server.url.href },
+    })
+    await writeFile(
+      path.join(tmpDir, "board.circuit.tsx"),
+      `export default () => (
+        <board width="56mm" height="56mm" thickness="1.6mm" layers={4}>
+          <resistor name="R1" resistance="10k" footprint="0402"
+            supplierPartNumbers={{ jlcpcb: ["C1525"] }} />
+        </board>
+      )`,
+    )
+    const { stdout, exitCode } = await runCommand(
+      "tsci quote estimate board.circuit.tsx --quantity 50 --assembled 50 --carrier ups --json",
+    )
+    expect(exitCode).toBe(0)
+    const quote = JSON.parse(stdout)
+    expect(quote.order.assembly).toBe("economic")
+    expect(quote.shippingOptions).toContainEqual(
+      expect.objectContaining({ carrier: "ups", weightKg: 3.33 }),
+    )
+    expect(quote.summary.rows).toContainEqual(
+      expect.objectContaining({
+        key: "shipping",
+        total: 81.13,
+        perBoard: 1.62,
+      }),
+    )
   },
   { timeout: 60_000 },
 )
