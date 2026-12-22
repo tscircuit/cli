@@ -76,24 +76,31 @@ test("check netlist filters out placement diagnostics", async () => {
   expect(stdout).not.toContain("Component R1 extends outside board boundaries")
 }, 20_000)
 
-test("saved inrush hints are visible once and never count as warnings", async () => {
+test("possible inrush without net props counts once and fails strict mode", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   const file = path.join(tmpDir, "circuit.json")
   await writeFile(
     file,
     JSON.stringify([
       {
-        type: "source_power_inrush_hint",
+        type: "source_power_inrush_warning",
+        warning_type: "source_power_inrush_warning",
+        source_power_inrush_warning_id: "source_power_inrush_warning_sw",
+        paths: [
+          { capacitor_source_component_ids: ["cap"], capacitance: 613.1e-6 },
+        ],
         message:
-          "VMOTOR has 613.1 µF behind U11. Set nominalVoltage and maxChargingCurrent on PD_LOAD.",
+          "VMOTOR has 613.1 µF behind U11. High inrush current may occur at switch-on. Set nominalVoltage and maxChargingCurrent on PD_LOAD.",
       },
     ]),
   )
   const { stdout, exitCode } = await runCommand(
     `tsci check netlist ${file} --strict-inrush`,
   )
-  expect(exitCode).toBe(0)
-  expect(stdout).toContain("Warnings: 0\nHints: 1")
+  expect(exitCode).toBe(1)
+  expect(stdout).toContain("Errors: 0\nWarnings: 1")
+  expect(stdout).toContain("source_power_inrush_warning: VMOTOR")
+  expect(stdout).not.toContain("Hints:")
   expect(stdout).toContain("nominalVoltage and maxChargingCurrent")
   expect(stdout.match(/VMOTOR/g)).toHaveLength(1)
 }, 20000)

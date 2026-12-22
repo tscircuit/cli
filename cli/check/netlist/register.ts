@@ -20,8 +20,11 @@ const normalizeCategory = (category: string): DrcCategory =>
     ? category
     : "unknown"
 
+const isInrushWarning = (issue: CircuitJsonIssue) =>
+  issue.type === "source_power_inrush_warning"
+
 const isNetlistDiagnostic = (issue: CircuitJsonIssue) =>
-  issue.type === "source_power_inrush_warning" ||
+  isInrushWarning(issue) ||
   normalizeCategory(categorizeErrorOrWarning(issue)) === "netlist"
 
 const getNetlistReport = async (file?: string) => {
@@ -38,14 +41,10 @@ const getNetlistReport = async (file?: string) => {
   const issues: CircuitJsonIssue[] = [...typedCircuitJson]
   // Saved exports and cached builds can predate these diagnostics. Reuse the
   // standard netlist pass without replaying unrelated or already saved issues.
-  const isInrush = (issue: CircuitJsonIssue) =>
-    issue.type === "source_power_inrush_warning" ||
-    issue.type === "source_power_inrush_hint"
-  if (isPrebuilt && !issues.some(isInrush)) {
+  if (isPrebuilt && !issues.some(isInrushWarning)) {
     const computed = await runAllNetlistChecks(typedCircuitJson)
-    issues.push(...computed.filter(isInrush))
+    issues.push(...computed.filter(isInrushWarning))
   }
-  const hints = issues.filter((e) => e.type === "source_power_inrush_hint")
   const diagnostics = analyzeCircuitJson(issues)
   const netlistErrors = diagnostics.errors.filter(isNetlistDiagnostic)
   const netlistWarnings = diagnostics.warnings.filter(isNetlistDiagnostic)
@@ -55,8 +54,6 @@ const getNetlistReport = async (file?: string) => {
     `Errors: ${netlistErrors.length}`,
     `Warnings: ${netlistWarnings.length}`,
   ]
-
-  if (hints.length) diagnosticsLines.push(`Hints: ${hints.length}`)
 
   if (netlistErrors.length > 0) {
     diagnosticsLines.push(
@@ -74,13 +71,9 @@ const getNetlistReport = async (file?: string) => {
     )
   }
 
-  for (const hint of hints)
-    diagnosticsLines.push(`- ${hint.type}: ${hint.message ?? ""}`)
   return {
     output: `${diagnosticsLines.join("\n")}\n\nReadable Netlist:\n${readableNetlist}`,
-    hasInrushWarning: netlistWarnings.some(
-      (w) => w.type === "source_power_inrush_warning",
-    ),
+    hasInrushWarning: netlistWarnings.some(isInrushWarning),
   }
 }
 
@@ -95,7 +88,7 @@ export const registerCheckNetlist = (program: Command) => {
     .argument("[file]", "Entry file or prebuilt Circuit JSON")
     .option(
       "--strict-inrush",
-      "Exit with status 1 on a charging current warning",
+      "Exit with status 1 on any inrush warning, including possible inrush",
     )
     .action(
       async (file: string | undefined, options: { strictInrush?: boolean }) => {
