@@ -12,14 +12,17 @@ import {
 import { writeBuildErrorsFile } from "lib/shared/write-build-errors-file"
 import { generateCircuitJson } from "lib/shared/generate-circuit-json"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
-import type { AutorouterDiagnosticsOptions } from "lib/shared/autorouter-diagnostics"
+import type {
+  AutorouterDiagnosticsOptions,
+  AutoroutingPhaseResult,
+} from "lib/shared/autorouter-diagnostics"
 import type { SolverDiagnosticsOptions } from "lib/shared/solver-diagnostics"
 import {
   type DrcIgnoreCounts,
   type DrcIgnoreOptions,
   filterDiagnosticsByDrcCategory,
 } from "./drc-diagnostic-filter"
-import { getRoutingRecoveryHints } from "./get-routing-recovery-hints"
+import { getAutoroutingHint } from "./get-autorouting-hint"
 
 export type BuildFileOutcome = {
   ok: boolean
@@ -53,7 +56,7 @@ export const buildFile = async (
       normalizedInputPath.endsWith(".circuit.json") ||
       normalizedInputPath.endsWith("/circuit.json")
     let circuitJson: AnyCircuitElement[] = []
-    let canDumpFailedPhase = false
+    let autoroutingPhaseResults: AutoroutingPhaseResult[] = []
 
     if (isPrebuiltCircuitJson) {
       const parsed = JSON.parse(fs.readFileSync(input, "utf-8"))
@@ -76,7 +79,7 @@ export const buildFile = async (
         solverDiagnostics: options?.solverDiagnostics,
       })
       circuitJson = result.circuitJson
-      canDumpFailedPhase = result.canDumpFailedPhase
+      autoroutingPhaseResults = result.autoroutingPhaseResults
     }
 
     fs.mkdirSync(path.dirname(output), { recursive: true })
@@ -127,14 +130,13 @@ export const buildFile = async (
             ].join("\n"),
           ),
         )
-        const hints = getRoutingRecoveryHints({
+        const autoroutingHint = getAutoroutingHint({
+          circuitJson,
           errors: filteredDiagnostics.errors,
-          canDumpFailedPhase,
-          isPrebuiltCircuitJson,
-          routingDisabled: platformConfigWithCliDefaults.routingDisabled,
-          ignoreRoutingDrc: options?.ignoreRoutingDrc,
+          autoroutingPhaseResults,
+          isAutorouterDebugEnabled: options?.autorouterDiagnostics?.enabled,
         })
-        for (const hint of hints) console.error(kleur.yellow(hint))
+        if (autoroutingHint) console.error(kleur.yellow(autoroutingHint))
       }
     }
 

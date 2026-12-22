@@ -237,6 +237,6 @@ export async function generateCircuitJson({
     circuitJson,
     outputPath,
     rootCircuit: runner,
-    canDumpFailedPhase: autorouterDiagnostics.canDumpFailedPhase,
+    autoroutingPhaseResults: autorouterDiagnostics.autoroutingPhaseResults,
   }
 }

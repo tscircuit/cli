@@ -33,6 +33,12 @@ export type AutorouterDiagnosticsOptions = {
   log?: (message: string) => void
 }
 
+export type AutoroutingPhaseResult = {
+  /** The autorouter prop the phase ran with, such as "bus_lanes". */
+  autorouterName: string
+  didFail: boolean
+}
+
 type SimpleRouteJson = {
   connections?: Array<Record<string, unknown>>
   obstacles?: unknown[]
@@ -187,6 +193,7 @@ export class AutorouterPhaseTimeoutError extends Error {
 }
 
 export class AutorouterDiagnostics {
+  readonly autoroutingPhaseResults: AutoroutingPhaseResult[] = []
   private options: Required<Pick<AutorouterDiagnosticsOptions, "log">> &
     Omit<AutorouterDiagnosticsOptions, "log">
   private phaseOrdinalBySubcircuit = new Map<string, number>()
@@ -208,15 +215,6 @@ export class AutorouterDiagnostics {
       debugDir: options.debugDir ?? DEFAULT_DEBUG_DIR,
       log: options.log ?? console.log,
     }
-  }
-
-  get canDumpFailedPhase() {
-    return this.summary.some(
-      ({ error, routingPhaseIndex }) =>
-        error !== undefined &&
-        typeof routingPhaseIndex === "number" &&
-        !this.shouldDumpFailedInput(routingPhaseIndex),
-    )
   }
 
   get isActive() {
@@ -374,7 +372,23 @@ export class AutorouterDiagnostics {
     this.logProgress(this.activePhase, event, now)
   }
 
+  private recordPhaseResult({
+    autorouterName,
+    didFail,
+  }: {
+    autorouterName?: string
+    didFail: boolean
+  }) {
+    // Errors raised before a router starts have no autorouterName.
+    if (!autorouterName) return
+    this.autoroutingPhaseResults.push({ autorouterName, didFail })
+  }
+
   private handleEnd(event: AutoroutingEventPayload) {
+    this.recordPhaseResult({
+      autorouterName: event.autorouterName,
+      didFail: false,
+    })
     const computeCostSummary = this.reportComputeCost(event, "end")
     const activePhase = this.matchActivePhase(event)
     if (!activePhase) {
@@ -457,6 +471,10 @@ export class AutorouterDiagnostics {
   }
 
   private handleError(event: AutoroutingEventPayload) {
+    this.recordPhaseResult({
+      autorouterName: event.autorouterName,
+      didFail: true,
+    })
     const computeCostSummary = this.reportComputeCost(event, "error")
     const activePhase = this.matchActivePhase(event)
     if (!activePhase) {

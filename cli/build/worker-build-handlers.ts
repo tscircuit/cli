@@ -15,7 +15,7 @@ import { getPlatformConfigWithCliDefaults } from "../../lib/shared/get-platform-
 import { mergePlatformConfigs } from "../../lib/shared/platform-config-utils"
 import { registerStaticAssetLoaders } from "../../lib/shared/register-static-asset-loaders"
 import { filterDiagnosticsByDrcCategory } from "./drc-diagnostic-filter"
-import { getRoutingRecoveryHints } from "./get-routing-recovery-hints"
+import { getAutoroutingHint } from "./get-autorouting-hint"
 import { DEFAULT_IMAGE_FORMAT_SELECTION } from "./image-format-selection"
 import {
   writeGlbFromCircuitJson,
@@ -71,10 +71,10 @@ export const handleBuildFile = async (
       normalizedInputPath.endsWith(".circuit.json") ||
       normalizedInputPath.endsWith("/circuit.json")
 
-    const { circuitJson, canDumpFailedPhase } = isPrebuiltCircuitJson
+    const { circuitJson, autoroutingPhaseResults } = isPrebuiltCircuitJson
       ? {
           circuitJson: loadCircuitJsonFromInputFile(filePath),
-          canDumpFailedPhase: false,
+          autoroutingPhaseResults: [],
         }
       : await generateCircuitJson({
           filePath,
@@ -153,14 +153,13 @@ export const handleBuildFile = async (
         for (const line of getIssueTypeCountLines(filteredDiagnostics.errors)) {
           workerLog(line)
         }
-        const hints = getRoutingRecoveryHints({
+        const autoroutingHint = getAutoroutingHint({
+          circuitJson,
           errors: filteredDiagnostics.errors,
-          canDumpFailedPhase,
-          isPrebuiltCircuitJson,
-          routingDisabled: platformConfigWithCliDefaults.routingDisabled,
-          ignoreRoutingDrc: options?.ignoreRoutingDrc,
+          autoroutingPhaseResults,
+          isAutorouterDebugEnabled: options?.autorouterDiagnostics?.enabled,
         })
-        for (const hint of hints) workerLog(hint)
+        if (autoroutingHint) workerLog(autoroutingHint)
       }
     }
 
