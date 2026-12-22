@@ -58,6 +58,10 @@ export const registerExport = (program: Command) => {
       "Select a drawing page by name or SVG filename",
     )
     .option("--layer <layer>", "PCB front layer: top or bottom")
+    .option(
+      "--stackup <board-id-or-filename>",
+      "Select a physical stackup by PCB board ID or SVG filename",
+    )
     .option("--disable-parts-engine", "Disable the parts engine")
     .option("--show-courtyards", "Show courtyard outlines in PCB SVG output")
     .action(
@@ -66,6 +70,7 @@ export const registerExport = (program: Command) => {
         options: {
           layer?: "top" | "bottom"
           drawing?: string
+          stackup?: string
           systemPage?: string
           format?: string
           output?: string
@@ -75,7 +80,12 @@ export const registerExport = (program: Command) => {
           Partial<Record<keyof ExplosionVideoOptions, string>>,
       ) => {
         const formatOption =
-          options.format ?? (options.drawing ? "drawing-svg" : "json")
+          options.format ??
+          (options.drawing
+            ? "drawing-svg"
+            : options.stackup
+              ? "stackup-svg"
+              : "json")
         const hasVideoOptions = [
           options.fps,
           options.width,
@@ -91,6 +101,8 @@ export const registerExport = (program: Command) => {
             : undefined
         if (options.drawing && formatOption !== "drawing-svg")
           throw new Error("--drawing requires --format drawing-svg")
+        if (options.stackup && formatOption !== "stackup-svg")
+          throw new Error("--stackup requires --format stackup-svg")
         if (options.systemPage && formatOption !== "system-svg")
           throw new Error("--system-page requires --format system-svg")
         if (options.layer && !["top", "bottom"].includes(options.layer)) {
@@ -162,6 +174,7 @@ export const registerExport = (program: Command) => {
           filePath: file,
           format,
           drawing: options.drawing,
+          stackup: options.stackup,
           systemPage: options.systemPage,
           outputPath: options.output,
           explosionVideoOptions,

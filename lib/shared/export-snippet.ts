@@ -1,4 +1,5 @@
 import { renderDrawingPages, selectDrawingPages } from "./render-drawing-pages"
+import { renderStackups, selectStackups } from "./render-stackups"
 import { convertSvgToPngBuffer } from "./convert-svg-to-png"
 import { convertCircuitJsonToPcbSvg } from "lib/shared/render-pcb-svg"
 import fs from "node:fs"
@@ -51,6 +52,7 @@ export const ALLOWED_EXPORT_FORMATS = [
   "json",
   "circuit-json",
   "drawing-svg",
+  "stackup-svg",
   "system-svg",
   "schematic-svg",
   "schematic-pdf",
@@ -80,6 +82,7 @@ const OUTPUT_EXTENSIONS: Record<ExportFormat, string> = {
   json: ".circuit.json",
   "circuit-json": ".circuit.json",
   "drawing-svg": "-drawing.svg",
+  "stackup-svg": "-stackup.svg",
   "system-svg": "-system.svg",
   "schematic-svg": "-schematic.svg",
   "schematic-pdf": "-schematic.pdf",
@@ -124,6 +127,7 @@ type ExportOptions = {
   filePath: string
   format: ExportFormat
   drawing?: string
+  stackup?: string
   systemPage?: string
   writeFile?: boolean
   outputPath?: string
@@ -142,6 +146,7 @@ export const exportSnippet = async ({
   filePath,
   format,
   drawing,
+  stackup,
   systemPage,
   outputPath,
   platformConfig,
@@ -316,6 +321,28 @@ export const exportSnippet = async ({
       } catch (error) {
         onError(
           `Error exporting drawing: ${error instanceof Error ? error.message : String(error)}`,
+        )
+        return onExit(1)
+      }
+      break
+    }
+    case "stackup-svg": {
+      try {
+        const stackups = selectStackups(circuitJson, stackup)
+        if (stackups.length !== 1) {
+          onError(
+            stackups.length
+              ? "Multiple PCB stackups found. Select one with --stackup <board-id-or-filename>."
+              : "No physical PCB stackups found in this circuit.",
+          )
+          return onExit(1)
+        }
+        if (!outputPath)
+          outputDestination = path.join(projectDir, stackups[0]!.fileName)
+        outputContent = (await renderStackups(circuitJson, stackup))[0]!.svg
+      } catch (error) {
+        onError(
+          `Error exporting stackup: ${error instanceof Error ? error.message : String(error)}`,
         )
         return onExit(1)
       }
