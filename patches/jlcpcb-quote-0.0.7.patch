@@ -9,7 +9,7 @@ index aab9f1c..4498dd3 100644
      quantity,
      assembledQuantity,
 diff --git a/lib/estimate/estimate-shipping-options.ts b/lib/estimate/estimate-shipping-options.ts
-index a7573e9..0e0b27b 100644
+index a7573e9..f8bf01c 100644
 --- a/lib/estimate/estimate-shipping-options.ts
 +++ b/lib/estimate/estimate-shipping-options.ts
 @@ -1,4 +1,5 @@
@@ -37,8 +37,38 @@ index a7573e9..0e0b27b 100644
 +interface ShippedOrder extends WeightInputs {
    /** JLCPCB's "Merchandise Total" and its range */
    merchandise: { total: number; lowTotal: number; highTotal: number }
-@@ -26,9 +33,5 @@ interface ShippedOrder {
+@@ -25,10 +32,35 @@ interface ShippedOrder {
+ }
 
++const estimateAssemblyGrams = (order: WeightInputs, boardAreaCm2: number) => {
++  const { assembledQuantity, assembly, features } = order
++  if (!assembledQuantity || assembly === "none") return 0
++  const { weight } = landedCostPrices
++  const economic = assembly
++    ? assembly === "economic"
++    : getEconomicUnavailableReasons({ ...order, bom: [] }).length === 0
++  const gramsPerAssembly =
++    weight.gramsPerAssembledBoard + weight.assemblyGramsPerCm2 * boardAreaCm2
++  const standardGrams =
++    weight.assemblyPackagingGrams + gramsPerAssembly * assembledQuantity
++  if (!economic) return standardGrams
++
++  // Approximate individual wrapping by edge length. For small batches scale
++  // the shared packing with populated area, up to the reference pack size.
++  const packing = weight.economic
++  const perimeterMm = 2 * (features.widthMm + features.heightMm)
++  const packedFraction = Math.min(
++    1,
++    (boardAreaCm2 * assembledQuantity) / packing.fullPackingAreaCm2,
++  )
++  const economicGrams =
++    packing.fullPackingGrams * packedFraction +
++    packing.gramsPerMmOfPerimeter * perimeterMm * assembledQuantity
++  // Bound the perimeter estimate for long boards. Crossing the Economic
++  // quantity limit must never make the package lighter.
++  return Math.min(economicGrams, standardGrams)
++}
++
  /** Estimated billable weight, including packaging, before carrier rounding. */
 -export const estimateOrderWeightKg = (order: {
 -  features: BoardFeatures
@@ -48,7 +78,7 @@ index a7573e9..0e0b27b 100644
 +export const estimateOrderWeightKg = (order: WeightInputs): number => {
    const { weight } = landedCostPrices
    const boardAreaCm2 = (order.features.widthMm * order.features.heightMm) / 100
-@@ -38,21 +41,39 @@ export const estimateOrderWeightKg = (order: {
+@@ -38,21 +70,23 @@ export const estimateOrderWeightKg = (order: {
      order.features.thicknessMm *
      order.quantity
 -  const gramsPerAssembly =
@@ -58,22 +88,8 @@ index a7573e9..0e0b27b 100644
 -      ? weight.assemblyPackagingGrams +
 -        gramsPerAssembly * order.assembledQuantity
 -      : 0
--  return Math.round(weight.packagingGrams + pcbGrams + assemblyGrams) / 1000
-+  let grams = weight.packagingGrams + pcbGrams
-+  if (order.assembledQuantity > 0 && order.assembly !== "none") {
-+    const service =
-+      order.assembly ??
-+      (getEconomicUnavailableReasons({ ...order, bom: [] }).length > 0
-+        ? "standard"
-+        : "economic")
-+    const packing = service === "economic" ? weight.economic : weight
-+    const gramsPerAssembly =
-+      packing.gramsPerAssembledBoard +
-+      packing.assemblyGramsPerCm2 * boardAreaCm2
-+    grams +=
-+      weight.assemblyPackagingGrams + gramsPerAssembly * order.assembledQuantity
-+  }
-+  return Math.round(grams) / 1000
++  const assemblyGrams = estimateAssemblyGrams(order, boardAreaCm2)
+   return Math.round(weight.packagingGrams + pcbGrams + assemblyGrams) / 1000
  }
 
 -/** Round up first, then interpolate only the unsampled billing brackets. */
@@ -83,13 +99,10 @@ index a7573e9..0e0b27b 100644
 -  const { freightBrackets, carriers } = landedCostPrices
 -  let lower: (typeof freightBrackets)[number] = freightBrackets[0]
 -  for (const upper of freightBrackets) {
-+const { freightBrackets, assembledUpsFreightBrackets } = landedCostPrices
-+const lastCheckout = assembledUpsFreightBrackets.at(-1)!
++const { freightBrackets, assembledUps } = landedCostPrices
 +const assembledUpsRates = [
-+  ...assembledUpsFreightBrackets,
-+  ...freightBrackets.filter(
-+    ({ kg, ups }) => kg > lastCheckout.kg && ups > lastCheckout.ups,
-+  ),
++  assembledUps.checkout,
++  ...freightBrackets.filter(({ kg }) => kg >= assembledUps.resumeCalculatorKg),
 +] as const
 +
 +type Bracket<C extends ShippingCarrier> = { kg: number } & Record<C, number>
@@ -103,7 +116,7 @@ index a7573e9..0e0b27b 100644
 +  for (const upper of brackets) {
      if (billedKg <= upper.kg) {
        if (billedKg <= lower.kg) return lower[carrier]
-@@ -62,5 +83,19 @@ const estimateFreight = (carrier: ShippingCarrier, weightKg: number) => {
+@@ -62,5 +96,24 @@ const estimateFreight = (carrier: ShippingCarrier, weightKg: number) => {
      lower = upper
    }
 -  return billedKg * carriers[carrier].bulkFreightPerKg
@@ -118,13 +131,18 @@ index a7573e9..0e0b27b 100644
 +  const { weightKg, assembledQuantity } = order
 +  const billedKg =
 +    weightKg > 20 ? Math.ceil(weightKg) : Math.ceil(weightKg * 2) / 2
-+  if (carrier === "ups" && assembledQuantity > 0 && order.assembly !== "none") {
++  if (
++    carrier === "ups" &&
++    assembledQuantity > 0 &&
++    order.assembly !== "none" &&
++    billedKg >= assembledUps.checkout.kg
++  ) {
 +    return interpolateFreight(carrier, billedKg, assembledUpsRates)
 +  }
 +  return interpolateFreight(carrier, billedKg, freightBrackets)
  }
 
-@@ -81,5 +116,5 @@ const estimateShippingLineItem = (
+@@ -81,5 +134,5 @@ const estimateShippingLineItem = (
      })
    }
 -  const cost = estimateFreight(carrier, order.weightKg)
@@ -132,7 +150,7 @@ index a7573e9..0e0b27b 100644
    const range = landedCostPrices.estimatedShippingRange
    return createQuoteLineItem({
 diff --git a/lib/jlcpcb-price-table.ts b/lib/jlcpcb-price-table.ts
-index 521fe2a..eefb89f 100644
+index 521fe2a..13337d3 100644
 --- a/lib/jlcpcb-price-table.ts
 +++ b/lib/jlcpcb-price-table.ts
 @@ -18,5 +18,5 @@
@@ -142,43 +160,54 @@ index 521fe2a..eefb89f 100644
 +export const JLCPCB_PRICE_TABLE_VERSION = "2026-12-22"
 
  /** What the order form is taken to say when the caller does not */
-@@ -307,4 +307,14 @@ export const landedCostPrices = {
+@@ -250,4 +250,14 @@ export const estimatedPartBilling = {
+ }
+
++// The same five 144.5 × 82 mm boards weighed 330 g bare, 968 g with two
++// assembled and 1,230 g with five assembled. Taking the difference isolates
++// the incremental allowance from the PCB mass and one-time packing.
++const gramsPerAssembly = (1230 - 968) / (5 - 2)
++const economicPacking = {
++  gramsPerMmOfPerimeter: gramsPerAssembly / (2 * (144.5 + 82)),
++  fullPackingGrams: 968 - 330 - 2 * gramsPerAssembly,
++  fullPackingAreaCm2: (2 * 144.5 * 82) / 100,
++}
++
+ /**
+  * What JLCPCB's checkout adds to the merchandise total for delivery to the US
+@@ -307,4 +317,14 @@ export const landedCostPrices = {
      { kg: 21, dhl: 255.19, ups: 188.12 },
    ] as const,
 +  /**
-+   * US UPS freight alone at checkout for assembled orders. Y98 at 0.968 kg
-+   * and NEMA23 Drive at 3.33 kg (2026-12-22) both exceeded the calculator.
-+   * Use billed half-kg brackets and rejoin the calculator at the next
-+   * higher sampled UPS price.
++   * Y98 UPS checkout (0.968 kg, freight alone) exceeded the public rate.
++   * For assembled shipments, interpolate from this observation back to
++   * the calculator at the 7.62 kg NEMA17 comparison (8 billed kg).
++   * The transition is a heuristic, not a published UPS tariff.
 +   */
-+  assembledUpsFreightBrackets: [
-+    { kg: 1, ups: 64.68 },
-+    { kg: 3.5, ups: 81.13 },
-+  ] as const,
++  assembledUps: {
++    checkout: { kg: 1, ups: 64.68 },
++    resumeCalculatorKg: 8,
++  },
    estimatedShippingRange: { lowFraction: 0.7, highFraction: 1.4 },
    /**
-@@ -314,8 +324,11 @@ export const landedCostPrices = {
+@@ -314,8 +334,7 @@ export const landedCostPrices = {
     * 1,230 g with 5 assembled, or ~463 g per order plus ~87 g per assembly.
     *
 -   * Split that allowance into a fixed and an area-dependent term. For the
 -   * smaller board, UPS quoted $153.45 for 200 on 2026-12-18. The closest
 -   * US rate ($153.30 at 15 billed kg) suggests ~64 g per assembly.
 -   * That second point is inferred from freight, not a measured weight.
-+   * Economic PCBA: 50 × 56 × 56 mm, 1.6 mm FR4 weighed 3,330 g at
-+   * checkout (2026-12-22). After PCB and order packing that's 43.91 g
-+   * per assembly at 31.36 cm², versus ~87.4 g at 118.49 cm².
-+   *
 +   * Retain the Standard PCBA estimate for larger runs. UPS quoted $153.45
 +   * for 200 × 42.3 × 42.32 mm on 2026-12-18. The closest US rate ($153.30
 +   * at 15 billed kg) suggests ~64 g per assembly, inferred from freight.
     */
    weight: {
-@@ -323,6 +336,8 @@ export const landedCostPrices = {
+@@ -323,6 +342,8 @@ export const landedCostPrices = {
      bareGramsPerCm2PerMm: 0.219,
      assemblyPackagingGrams: 463,
 +    /** Standard PCBA */
      gramsPerAssembledBoard: 60,
      assemblyGramsPerCm2: 0.228,
-+    economic: { gramsPerAssembledBoard: 28.23, assemblyGramsPerCm2: 0.5 },
++    economic: economicPacking,
    },
  }
