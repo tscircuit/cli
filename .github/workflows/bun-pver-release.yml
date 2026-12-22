@@ -64,7 +64,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.TSCIRCUIT_BOT_GITHUB_TOKEN }}
 
-      - name: Trigger upstream repo updates
+      - name: Wait for the release on npm
+        if: env.UPSTREAM_REPOS && env.PACKAGE_NAMES
+        uses: tscircuit/plop/.github/actions/wait-for-npm@5dd9fe3adc60c7e4e2b00ebde364aaa8c6f7ef4b
+        with:
+          version: ${{ steps.package-version.outputs.version }}
+
+      - name: Trigger downstream updates
         if: env.UPSTREAM_REPOS && env.PACKAGE_NAMES
         run: |
           IFS=',' read -ra REPOS <<< "${{ env.UPSTREAM_REPOS }}"
