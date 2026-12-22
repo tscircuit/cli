@@ -5,6 +5,7 @@ import {
   loadRuntimeProjectConfig,
 } from "lib/project-config"
 import { findBoardFilesAsync } from "lib/shared/find-board-files"
+import { filterIgnoredEntrypoints } from "lib/shared/filter-ignored-entrypoints"
 import { getEntrypoint } from "lib/shared/get-entrypoint"
 
 export class BuildNoMatchingFilesError extends Error {
@@ -124,13 +125,21 @@ export async function getBuildEntrypoints({
       onError: () => undefined,
     })
 
-    if (mainEntrypoint) {
+    const allowedMainEntrypoint = mainEntrypoint
+      ? filterIgnoredEntrypoints({
+          filePaths: [mainEntrypoint],
+          projectDir: resolvedRoot,
+          ignoreEntrypoints: projectConfig?.ignoreEntrypoints,
+        })[0]
+      : undefined
+
+    if (allowedMainEntrypoint) {
       return {
         projectDir: resolvedRoot,
-        mainEntrypoint,
+        mainEntrypoint: allowedMainEntrypoint,
         previewComponentPath: resolvedPreviewComponentPath,
         siteDefaultComponentPath: resolvedSiteDefaultComponentPath,
-        circuitFiles: [mainEntrypoint],
+        circuitFiles: [allowedMainEntrypoint],
       }
     }
 

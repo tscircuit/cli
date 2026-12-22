@@ -49,6 +49,7 @@ export const projectConfigSchema = z.object({
   siteDefaultComponentPath: z.string().optional(),
   extraRunFrameTabs: z.array(extraRunFrameTabSchema).optional(),
   ignoredFiles: z.array(z.string()).optional(),
+  ignoreEntrypoints: z.array(z.string()).optional(),
   includeBoardFiles: z.array(z.string()).optional(),
   snapshotsDir: z.string().optional(),
   pcbSnapshotSettings: pcbSnapshotSettingsSchema.optional(),
