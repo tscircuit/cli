@@ -13,6 +13,7 @@ import { getPackageAuthor } from "lib/utils/get-package-author"
 import { validatePackageName } from "lib/utils/validate-package-name"
 import { getPackageFilePaths } from "lib/dev/get-package-file-paths"
 import { loadProjectConfig } from "lib/project-config"
+import { getMissing3dPreview } from "./get-missing-3d-preview"
 import { isBinaryFile } from "./is-binary-file"
 import { hasBinaryContent } from "./has-binary-content"
 import { gzipSync } from "node:zlib"
@@ -419,7 +420,17 @@ export const pushSnippet = async ({
   // registry doesn't need to build the package in the cloud
   const hasLocalBuild =
     includeDist && files.some((file) => file.file_path.startsWith("dist/"))
-  if (includeDist && !hasLocalBuild) {
+  if (hasLocalBuild) {
+    try {
+      const preview = await getMissing3dPreview(files, projectConfig)
+      if (preview) {
+        files.push(preview)
+        log(kleur.gray(`Generated ${preview.file_path} for the local build`))
+      }
+    } catch (error) {
+      console.warn(`tsci: warning: Could not render 3D preview: ${error}`)
+    }
+  } else if (includeDist) {
     console.warn(
       kleur.yellow(
         "tsci: warning: --include-dist was passed but no dist files were found. The package will be built in the cloud.",
@@ -442,7 +453,7 @@ export const pushSnippet = async ({
         uploadResults.succeeded.push(file.file_path)
       }
       filesToUpload = []
-      log(kleur.gray(`📦 Uploaded archive with ${filePaths.length} files`))
+      log(kleur.gray(`📦 Uploaded archive with ${files.length} files`))
     } catch (error) {
       const status = (error as { response?: { status?: number } })?.response
         ?.status

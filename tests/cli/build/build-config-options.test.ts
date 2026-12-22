@@ -210,7 +210,7 @@ test("CLI options override config build settings", async () => {
   expect(schematicSvgExists).toBe(true)
 }, 60_000)
 
-test("build without config or CLI options does not generate optional outputs", async () => {
+test("a plain build generates only the 3D preview image", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   const circuitPath = path.join(tmpDir, "plain.circuit.tsx")
   await writeFile(circuitPath, circuitCode)
@@ -224,11 +224,29 @@ test("build without config or CLI options does not generate optional outputs", a
   )
   expect(JSON.parse(circuitJson)).toBeTruthy()
 
-  expect(
-    stat(path.join(tmpDir, "dist", "plain", "schematic.svg")),
+  const outputDir = path.join(tmpDir, "dist", "plain")
+  const png = await readFile(path.join(outputDir, "3d.png"))
+  expect(png.subarray(0, 4)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]))
+  for (const file of ["pcb.svg", "schematic.svg", "kicad"]) {
+    await expect(stat(path.join(outputDir, file))).rejects.toBeTruthy()
+  }
+}, 60_000)
+
+test("build.previewImages false disables the default thumbnail", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+  await writeFile(path.join(tmpDir, "index.circuit.tsx"), circuitCode)
+  await writeFile(path.join(tmpDir, "package.json"), "{}")
+  await writeFile(
+    path.join(tmpDir, "tscircuit.config.json"),
+    JSON.stringify({ build: { previewImages: false } }),
+  )
+
+  const { exitCode } = await runCommand("tsci build")
+  expect(exitCode).toBe(0)
+  await expect(
+    stat(path.join(tmpDir, "dist", "index", "3d.png")),
   ).rejects.toBeTruthy()
-  expect(stat(path.join(tmpDir, "dist", "plain", "kicad"))).rejects.toBeTruthy()
-})
+}, 30_000)
 
 test("build with multiple config build options", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
