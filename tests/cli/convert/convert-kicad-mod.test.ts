@@ -193,6 +193,26 @@ test.each([
   },
 )
 
+test.each(["kicad_mod", "KICAD_MOD", "KiCad_Mod"])(
+  "convert Mounting-Slot.%s normalizes case-insensitive extension and writes Mounting-Slot.tsx with Mounting_Slot export",
+  async (extension) => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    const modPath = path.join(tmpDir, `Mounting-Slot.${extension}`)
+    await writeFile(modPath, mountingSlotKicadMod)
+
+    const { exitCode, stderr } = await runCommand(`tsci convert ${modPath}`)
+
+    expect(exitCode).toBe(0)
+    expect(stderr).toBe("")
+    const tsxPath = path.join(tmpDir, "Mounting-Slot.tsx")
+    const tsx = await readFile(tsxPath, "utf-8")
+    expect(tsx).toContain("export const Mounting_Slot =")
+    expect(() =>
+      new Bun.Transpiler({ loader: "tsx" }).transformSync(tsx),
+    ).not.toThrow()
+  },
+)
+
 test("convert a kicad_mod using explicit --name (valid and hyphenated)", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   const modPath = path.join(tmpDir, "Mounting-Slot.kicad_mod")
