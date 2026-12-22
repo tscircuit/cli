@@ -893,6 +893,8 @@ export const registerBuild = (program: Command) => {
         const shouldGenerateLocalThumbnail =
           !resolvedOptions?.site &&
           !resolvedOptions?.disablePcb &&
+          !resolvedOptions?.kicadLibrary &&
+          !resolvedOptions?.kicadPcm &&
           resolvedOptions?.previewImages !== false &&
           !hasExplicitImageFormatSelection &&
           !shouldGeneratePreviewImages
@@ -911,6 +913,7 @@ export const registerBuild = (program: Command) => {
             allImages: shouldGenerateSite3dImages,
             imageFormats: THREE_D_ONLY_IMAGE_FORMATS,
             skipExisting: shouldGenerateSite3dImages,
+            requirePcbBoard: shouldGenerateLocalThumbnail,
           })
         }
 
