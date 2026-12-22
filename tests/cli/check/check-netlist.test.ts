@@ -76,7 +76,7 @@ test("check netlist filters out placement diagnostics", async () => {
   expect(stdout).not.toContain("Component R1 extends outside board boundaries")
 }, 20_000)
 
-test("saved startup hints are visible once and never count as warnings", async () => {
+test("saved inrush hints are visible once and never count as warnings", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   const file = path.join(tmpDir, "circuit.json")
   await writeFile(
@@ -84,7 +84,8 @@ test("saved startup hints are visible once and never count as warnings", async (
     JSON.stringify([
       {
         type: "source_power_inrush_hint",
-        message: "VMOTOR has 613.1 µF behind U11.",
+        message:
+          "VMOTOR has 613.1 µF behind U11. Set nominalVoltage and maxChargingCurrent on PD_LOAD.",
       },
     ]),
   )
@@ -93,10 +94,11 @@ test("saved startup hints are visible once and never count as warnings", async (
   )
   expect(exitCode).toBe(0)
   expect(stdout).toContain("Warnings: 0\nHints: 1")
+  expect(stdout).toContain("nominalVoltage and maxChargingCurrent")
   expect(stdout.match(/VMOTOR/g)).toHaveLength(1)
 }, 20000)
 
-test("startup warnings only fail the explicit strict check", async () => {
+test("inrush warnings only fail the explicit strict check", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   const file = path.join(tmpDir, "switch.circuit.json")
   await writeFile(
@@ -105,7 +107,7 @@ test("startup warnings only fail the explicit strict check", async () => {
       {
         type: "source_power_inrush_warning",
         warning_type: "source_power_inrush_warning",
-        message: "Over the startup budget",
+        message: "Over the charging current limit",
       },
     ]),
   )
@@ -115,7 +117,7 @@ test("startup warnings only fail the explicit strict check", async () => {
   expect(normal.stdout).toContain("Warnings: 1")
   expect(normal.stdout).not.toContain("Hints:")
   const strict = await runCommand(cmd + " --strict-inrush")
-  expect(strict.stdout).toContain("Over the startup budget")
+  expect(strict.stdout).toContain("Over the charging current limit")
   expect(strict.exitCode).toBe(1)
 }, 30000)
 

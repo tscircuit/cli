@@ -93,7 +93,10 @@ export const registerCheckNetlist = (program: Command) => {
     .command("netlist")
     .description("Partially build and validate the netlist")
     .argument("[file]", "Entry file or prebuilt Circuit JSON")
-    .option("--strict-inrush", "Exit with status 1 on a startup budget warning")
+    .option(
+      "--strict-inrush",
+      "Exit with status 1 on a charging current warning",
+    )
     .action(
       async (file: string | undefined, options: { strictInrush?: boolean }) => {
         try {
