@@ -77,7 +77,7 @@ test(
       "Total                   Per board
         PCB fabrication, 10 boards                               $7.05                 $0.71 / PCB
         Additional fees (1)                                      $0.20                 $0.02 / PCB
-        Shipping, UPS Express Saver (DDP) (0.022kg)             $20.00                 $2.00 / PCB
+        Freight only, UPS Express Saver (DDP)                   $20.00                 $2.00 / PCB
         Import duties and taxes (35% of merchandise)             $2.54                 $0.25 / PCB
         Duty and tax disbursement fee                            $4.44                 $0.44 / PCB
         Sales tax (8.625% of merchandise)                        $0.63                 $0.06 / PCB
@@ -201,4 +201,40 @@ test(
     )
   },
   { timeout: 30_000 },
+)
+
+test(
+  "tsci quote estimate uses the released JLCPCB carrier freight brackets",
+  async () => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
+
+    // No assembly means no catalog lookup. A supplied billable weight isolates
+    // the carrier-rate change from PCB/BOM pricing and weight estimation.
+    const { stdout, exitCode } = await runCommand(
+      "tsci quote estimate board.circuit.tsx --no-assembly --quantity 100 --weight 7.62 --json",
+    )
+    expect(exitCode).toBe(0)
+    const quote = JSON.parse(stdout)
+    expect(quote.priceTableVersion).toBe("2026-12-20")
+    expect(
+      quote.shippingOptions.map(
+        (option: {
+          carrier: string
+          weightKg: number
+          lineItems: { key: string; cost: number }[]
+        }) => [
+          option.carrier,
+          option.weightKg,
+          option.lineItems.find((item) => item.key === "shipping")?.cost,
+        ],
+      ),
+    ).toEqual([
+      ["dhl", 7.62, 195.31],
+      ["ups", 7.62, 97.75],
+    ])
+    expect(quote.grandTotal).toBe(quote.shippingOptions[0].grandTotal)
+    expect(quote.summary.grandTotal.total).toBe(quote.grandTotal)
+  },
+  { timeout: 60_000 },
 )

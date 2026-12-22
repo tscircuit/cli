@@ -24,25 +24,25 @@ test("fake sessions keep same-named uploads separate and create distinct revisio
   expect(first.sessionId).not.toBe(second.sessionId)
   await api.uploadFile(first.uploadUrls![0], new TextEncoder().encode("one"))
   const created = await api.importUploadSession(first.sessionId, {
-    tag: "NewProject",
+    tag: "new_project",
     contents: "new-board",
   })
   expect(created.project.projectId).not.toBe(seeded.project.id)
   await expect(
     api.importUploadSession(second.sessionId, {
-      tag: "ExistingProject",
+      tag: "existing_project",
       contents: created.project.projectId,
     }),
-  ).rejects.toThrow("FilesNotRead")
+  ).rejects.toThrow("files_not_read")
   await api.uploadFile(second.uploadUrls![0], new TextEncoder().encode("two"))
   const revised = await api.importUploadSession(second.sessionId, {
-    tag: "ExistingProject",
+    tag: "existing_project",
     contents: created.project.projectId,
   })
   expect(revised.project.revisionId).not.toBe(created.project.revisionId)
   expect(db.revisions.get(revised.project.revisionId)?.revisionNumber).toBe(2)
-  expect(db.uploadedFiles.get(first.uploadUrls![0].fileId)).toBe("one")
-  expect(db.uploadedFiles.get(second.uploadUrls![0].fileId)).toBe("two")
+  expect(db.uploadedFiles.get(first.uploadUrls![0].id!)).toBe("one")
+  expect(db.uploadedFiles.get(second.uploadUrls![0].id!)).toBe("two")
 })
 
 test("fake routes reject projects and revisions that are absent from the database", async () => {
@@ -61,7 +61,7 @@ test("reading a fake board does not complete its CAM report", async () => {
   })
   await api.uploadFile(session.uploadUrls![0], new TextEncoder().encode("pcb"))
   const imported = await api.importUploadSession(session.sessionId, {
-    tag: "NewProject",
+    tag: "new_project",
     contents: "pending-board",
   })
   const revisionId = imported.project.revisionId

@@ -14,8 +14,10 @@ afterEach(() => {
   process.env = { ...savedEnv }
 })
 
-const setup = async () => {
-  const server = await startFakeCircuithubServer()
+const setup = async (
+  uploadResponseShape: "new" | "legacy" | "overlap" = "new",
+) => {
+  const server = await startFakeCircuithubServer({ uploadResponseShape })
   const configDir = mkdtempSync(path.join(os.tmpdir(), "circuithub-upload-"))
   globalThis.deferredCleanupFns.push(async () => {
     rmSync(configDir, { recursive: true, force: true })
@@ -36,7 +38,7 @@ const setup = async () => {
   return { server, quote }
 }
 
-test("revising a project uses its export classification and the session's ExistingProject target", async () => {
+test("revising a project uses its export classification and the session's existing_project target", async () => {
   const { server, quote } = await setup()
   const result = await quote({
     projectId: 9001,
@@ -47,7 +49,7 @@ test("revising a project uses its export classification and the session's Existi
   expect(server.requests[0].path).toBe("/v1/projects/9001")
   expect(server.requests[1].body.exportClassification).toEqual({ tag: "EAR99" })
   expect(server.requests[2].body).toEqual({
-    target: { tag: "ExistingProject", contents: 9001 },
+    target: { tag: "existing_project", contents: 9001 },
   })
   expect(
     server.requests.find((request) => request.path === "/v1/quotes")?.body,
@@ -96,42 +98,54 @@ test("uploads use the session URLs without the API token or legacy storage heade
   expect(uploads).toBe(3)
 })
 
-test("an Unfinished import is retried with the same session and target before quoting", async () => {
-  const { server, quote } = await setup()
-  server.db.processingDelayMs = 5
-  await quote()
-  const attempts = server.requests.filter((request) =>
-    request.path.endsWith("/import"),
-  )
-  expect(attempts.length).toBeGreaterThanOrEqual(2)
-  expect(
-    attempts.every(
-      (attempt) =>
-        attempt.path === attempts[0].path &&
-        JSON.stringify(attempt.body) === JSON.stringify(attempts[0].body),
-    ),
-  ).toBe(true)
-  expect(
-    server.requests.filter((request) =>
-      request.path.startsWith("/v1/upload-sessions?"),
-    ),
-  ).toHaveLength(1)
-  expect(server.requests.some((request) => request.path === "/v1/quotes")).toBe(
-    true,
-  )
-})
+test.each(["new", "legacy", "overlap"] as const)(
+  "an unfinished import is retried with the same session and target (%s)",
+  async (shape) => {
+    const { server, quote } = await setup(shape)
+    server.db.processingDelayMs = 5
+    await quote()
+    const attempts = server.requests.filter((request) =>
+      request.path.endsWith("/import"),
+    )
+    expect(attempts.length).toBeGreaterThanOrEqual(2)
+    expect(
+      attempts.every(
+        (attempt) =>
+          attempt.path === attempts[0].path &&
+          JSON.stringify(attempt.body) === JSON.stringify(attempts[0].body),
+      ),
+    ).toBe(true)
+    expect(
+      server.requests.filter((request) =>
+        request.path.startsWith("/v1/upload-sessions?"),
+      ),
+    ).toHaveLength(1)
+    expect(
+      server.requests.some((request) => request.path === "/v1/quotes"),
+    ).toBe(true)
+  },
+)
 
-test("an import needing confirmation reports its blockers and does not retry or quote", async () => {
-  const { server, quote } = await setup()
-  server.db.confirmationsNeeded = ["drill-file"]
-  await expect(quote()).rejects.toThrow("ConfirmationsMissing")
-  expect(
-    server.requests.filter((request) => request.path.endsWith("/import")),
-  ).toHaveLength(1)
-  expect(server.requests.some((request) => request.path === "/v1/quotes")).toBe(
-    false,
-  )
-})
+test.each(["new", "legacy", "overlap"] as const)(
+  "an import needing drill confirmation stops without confirming, retrying or quoting (%s)",
+  async (shape) => {
+    const { server, quote } = await setup(shape)
+    server.db.confirmationsNeeded = ["drill-file"]
+    await expect(quote()).rejects.toThrow(
+      shape === "legacy" ? "ConfirmationsMissing" : "confirmations_missing",
+    )
+    const body = server.requests.find((request) =>
+      request.path.endsWith("/import"),
+    )?.body
+    expect(Object.keys(body)).toEqual(["target"])
+    expect(
+      server.requests.filter((request) => request.path.endsWith("/import")),
+    ).toHaveLength(1)
+    expect(
+      server.requests.some((request) => request.path === "/v1/quotes"),
+    ).toBe(false)
+  },
+)
 
 test("an import that could not be queued stops before status polling or quoting", async () => {
   const { server, quote } = await setup()
@@ -140,10 +154,14 @@ test("an import that could not be queued stops before status polling or quoting"
   expect(server.requests).toHaveLength(2)
 })
 
-test.each(["lost response", "server error"])(
-  "a %s after import reads the session without importing twice",
-  async (failure) => {
-    const { server, quote } = await setup()
+test.each(
+  (["new", "legacy", "overlap"] as const).flatMap((shape) =>
+    ["lost response", "server error"].map((failure) => ({ shape, failure })),
+  ),
+)(
+  "a $failure after import reads $shape IDs without importing twice",
+  async ({ shape, failure }) => {
+    const { server, quote } = await setup(shape)
     let attempts = 0
     const result = await quote({
       fetch: (async (input, init) => {

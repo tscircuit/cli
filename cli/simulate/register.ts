@@ -1,3 +1,7 @@
+import {
+  Diagnostic,
+  pcbSimulationInput,
+} from "@tscircuit/signal-integrity-pipeline"
 import type { Command } from "commander"
 import { runSimulation } from "lib/eecircuit-engine/run-simulation"
 import { resultToTable } from "lib/shared/result-to-table"
@@ -10,11 +14,13 @@ import { findCircuitProjectDir } from "lib/shared/circuit-json-build-cache"
 import { registerReturnCurrentSimulation } from "./register-return-current"
 
 import { loadAnalogInput } from "./load-analog-input"
+import { parseWorkerCount } from "./parse-worker-count"
 import { runPcbSpiceSimulation } from "./run-pcb-spice-simulation"
 
 type AnalogOptions = {
   disablePartsEngine?: boolean
   output?: string
+  workers?: number
 }
 
 export const registerSimulate = (program: Command) => {
@@ -29,6 +35,11 @@ export const registerSimulate = (program: Command) => {
     .argument("<file>", "Path to tscircuit tsx or circuit json file")
     .option("--disable-parts-engine", "Disable the parts engine")
     .option("--output <directory>", "Fresh PCB channel simulation directory")
+    .option(
+      "--workers <count>",
+      "Limit concurrent native solver runs for routed PCB experiments",
+      parseWorkerCount,
+    )
     .action(async (file: string, options: AnalogOptions) => {
       try {
         const projectDir = findCircuitProjectDir(file)
@@ -68,12 +79,14 @@ export const registerSimulate = (program: Command) => {
               "Run PCB channel simulations and analog experiments in separate entries",
             )
           }
+          pcbSimulationInput(circuitJson)
           await runPcbSpiceSimulation({
             file,
             projectDir,
             circuitJson,
             output: options.output,
             baseDir,
+            workers: options.workers,
           })
           return
         }
@@ -83,6 +96,11 @@ export const registerSimulate = (program: Command) => {
         if (options.output) {
           throw new Error(
             "--output requires a PCB transient channel simulation",
+          )
+        }
+        if (options.workers) {
+          throw new Error(
+            "--workers requires a PCB transient channel simulation",
           )
         }
         const spiceString = getSpiceWithPaddedSim(circuitJson)
@@ -102,7 +120,9 @@ export const registerSimulate = (program: Command) => {
         console.log(tableContent)
         process.exit(0)
       } catch (error) {
-        console.error(error instanceof Error ? error.message : error)
+        const issue = Diagnostic.from(error)
+        if (issue) console.error(JSON.stringify(issue))
+        else console.error(error instanceof Error ? error.message : error)
         process.exit(1)
       }
     })
