@@ -10,19 +10,22 @@ export const fetchAccount = async (): Promise<Account | null> => {
   const sessionToken = getSessionToken()
   if (!sessionToken) return null
 
-  try {
-    const ky = getRegistryApiKy({ sessionToken })
-    const { account } = await ky
-      .post<EndpointResponse["accounts/get"]>("accounts/get", {
-        json: {
-          account_id: process.env.TSCIRCUIT_TOKEN
-            ? undefined
-            : cliConfig.get("accountId"),
-        },
-      })
-      .json()
-    return account
-  } catch {
-    return null
+  const ky = getRegistryApiKy({ sessionToken })
+  const response = await ky
+    .post<EndpointResponse["accounts/get"]>("accounts/get", {
+      json: {
+        account_id: process.env.TSCIRCUIT_TOKEN
+          ? undefined
+          : cliConfig.get("accountId"),
+      },
+    })
+    .json()
+
+  if (!response || typeof response !== "object" || !response.account) {
+    throw new Error(
+      "Malformed response from registry /accounts/get: missing account payload",
+    )
   }
+
+  return response.account
 }
