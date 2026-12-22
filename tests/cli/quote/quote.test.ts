@@ -216,7 +216,7 @@ test(
     )
     expect(exitCode).toBe(0)
     const quote = JSON.parse(stdout)
-    expect(quote.priceTableVersion).toBe("2026-12-20")
+    expect(quote.priceTableVersion).toBe("2026-12-22")
     expect(
       quote.shippingOptions.map(
         (option: {
