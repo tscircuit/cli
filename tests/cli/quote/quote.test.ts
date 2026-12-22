@@ -204,7 +204,7 @@ test(
 )
 
 test(
-  "tsci quote estimate uses the released JLCPCB carrier freight brackets",
+  "tsci quote estimate uses the JLCPCB carrier freight brackets",
   async () => {
     const { tmpDir, runCommand } = await getCliTestFixture()
     await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
@@ -216,7 +216,7 @@ test(
     )
     expect(exitCode).toBe(0)
     const quote = JSON.parse(stdout)
-    expect(quote.priceTableVersion).toBe("2026-12-20")
+    expect(quote.priceTableVersion).toBe("2026-12-22")
     expect(
       quote.shippingOptions.map(
         (option: {
@@ -235,6 +235,83 @@ test(
     ])
     expect(quote.grandTotal).toBe(quote.shippingOptions[0].grandTotal)
     expect(quote.summary.grandTotal.total).toBe(quote.grandTotal)
+  },
+  { timeout: 60_000 },
+)
+
+test(
+  "tsci quote estimate counts installed part weight and updates UPS freight",
+  async () => {
+    // Vary only the unit weight in the fake catalog.
+    let weightGrams = 0.001
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      fetch(request) {
+        const { pathname } = new URL(request.url)
+        if (pathname === "/api/easyeda_components/C1525") {
+          return new Response(null, { status: 404 })
+        }
+        return Response.json({
+          components: [
+            {
+              lcsc: 1525,
+              weight_grams: weightGrams,
+              mfr: "0402WGF1002TCE",
+              package: "0402",
+              is_basic: true,
+              stock: 10000,
+              price: pathname === "/components/list.json" ? "0.001" : 0.001,
+            },
+          ],
+        })
+      },
+    })
+    globalThis.deferredCleanupFns.push(async () => {
+      await server.stop(true)
+    })
+    const { tmpDir, runCommand } = await getCliTestFixture({
+      preload: path.resolve("tests/fixtures/fake-jlcsearch-preload.ts"),
+      env: { TEST_JLCSEARCH_URL: server.url.href },
+    })
+    await writeFile(
+      path.join(tmpDir, "board.circuit.tsx"),
+      `export default () => (
+        <board width="56mm" height="56mm" thickness="1.6mm" layers={4}>
+          <resistor name="R1" resistance="10k" footprint="0402"
+            supplierPartNumbers={{ jlcpcb: ["C1525"] }} />
+        </board>
+      )`,
+    )
+    const estimate = async () => {
+      const { stdout, exitCode } = await runCommand(
+        "tsci quote estimate board.circuit.tsx --quantity 50 --assembled 25 --carrier ups --json",
+      )
+      expect(exitCode).toBe(0)
+      const quote = JSON.parse(stdout)
+      const ups = quote.shippingOptions.find(
+        (option: { carrier: string }) => option.carrier === "ups",
+      )
+      const freight = quote.summary.rows.find(
+        (row: { key: string }) => row.key === "shipping",
+      )
+      return {
+        weightKg: ups.weightKg,
+        freight: freight.total,
+        merchandise: quote.total,
+      }
+    }
+
+    const light = await estimate()
+    // The order spans the 2 kg and 2.5 kg Economic PCBA brackets.
+    expect(light).toMatchObject({ weightKg: 1.968, freight: 76 })
+    // 20 g more on each of 25 populated boards adds one billing increment.
+    weightGrams += 20
+    const heavy = await estimate()
+    expect(heavy).toMatchObject({ weightKg: 2.468, freight: 77.23 })
+    expect(heavy.weightKg - light.weightKg).toBeCloseTo(0.5, 3)
+    expect(heavy.freight).toBeGreaterThan(light.freight)
+    expect(heavy.merchandise).toBe(light.merchandise)
   },
   { timeout: 60_000 },
 )

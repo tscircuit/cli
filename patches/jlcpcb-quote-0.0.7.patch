@@ -1,0 +1,421 @@
+diff --git a/lib/estimate-jlcpcb-quote.ts b/lib/estimate-jlcpcb-quote.ts
+index aab9f1c..7f53279 100644
+--- a/lib/estimate-jlcpcb-quote.ts
++++ b/lib/estimate-jlcpcb-quote.ts
+@@ -102,4 +102,6 @@ export const estimateJlcpcbQuote = (order: {
+   const shippingOptions = estimateShippingOptions({
+     features,
++    bom,
++    assembly,
+     quantity,
+     assembledQuantity,
+diff --git a/lib/estimate/estimate-component-weight.ts b/lib/estimate/estimate-component-weight.ts
+new file mode 100644
+index 0000000..6dd8053
+--- /dev/null
++++ b/lib/estimate/estimate-component-weight.ts
+@@ -0,0 +1,53 @@
++import type { PricedBomLine } from "../types"
++
++// Approximate grams per installed component. A package is more specific
++// than a broad catalog category such as "Capacitors".
++const packageGrams: Record<string, number> = {
++  "0201": 0.0002,
++  "0402": 0.001,
++  "0603": 0.003,
++  "0805": 0.006,
++  "1206": 0.01,
++  "1210": 0.03,
++  "SOT-23": 0.008,
++  "SOT-89": 0.05,
++  "SOD-123": 0.01,
++  "SOIC-8": 0.08,
++  "TO-252": 0.3,
++}
++
++// When the catalog omits the category, use the reference prefix if known.
++const categoryGrams: [RegExp, number][] = [
++  [/terminal block/i, 2],
++  [/connector|^J$/i, 0.75],
++  [/relay|transformer/i, 5],
++  [/buzzer|speaker|audio products|^BZ$/i, 1],
++  [/switch|inductor|^(SW|L)$/i, 0.3],
++  [/resistor|diode|transistor|\bled\b|^[RDQ]$/i, 0.01],
++]
++
++const estimatePartGrams = ({ part, designators }: PricedBomLine): number => {
++  const { weightGrams, category, package: packageName } = part
++  if (
++    weightGrams !== undefined &&
++    weightGrams > 0 &&
++    Number.isFinite(weightGrams)
++  ) {
++    return weightGrams
++  }
++  const grams = packageGrams[packageName.trim().toUpperCase()]
++  if (grams !== undefined) return grams
++  const prefix = designators[0]?.match(/^[A-Za-z]+/)?.[0]
++  const kind = category || prefix || ""
++  for (const [pattern, estimate] of categoryGrams) {
++    if (pattern.test(kind)) return estimate
++  }
++  return 0.1
++}
++
++/** Count placements per PCB. Spares and minimum purchase quantities stay off the board. */
++export const estimateComponentGramsPerBoard = (bom: readonly PricedBomLine[]) =>
++  bom.reduce(
++    (grams, line) => grams + line.quantity * estimatePartGrams(line),
++    0,
++  )
+diff --git a/lib/estimate/estimate-freight.ts b/lib/estimate/estimate-freight.ts
+new file mode 100644
+index 0000000..b0ac1a4
+--- /dev/null
++++ b/lib/estimate/estimate-freight.ts
+@@ -0,0 +1,48 @@
++import { landedCostPrices } from "../jlcpcb-price-table"
++import type { AssemblyType, ShippingCarrier } from "../types"
++import { roundToCents } from "./create-quote-line-item"
++
++const { freightBrackets, assembledDhl, upsFreightAdjustment, carriers } =
++  landedCostPrices
++
++const calculatorRates = (carrier: ShippingCarrier) =>
++  freightBrackets.map((rate) => ({ kg: rate.kg, usd: rate[carrier] }))
++
++const bare = { dhl: calculatorRates("dhl"), ups: calculatorRates("ups") }
++const assembled = {
++  dhl: [
++    ...assembledDhl.checkouts,
++    ...bare.dhl.filter(({ kg }) => kg >= assembledDhl.resumeCalculatorKg),
++  ],
++  // No assembled checkout confirms the calculator's dip at 2.5 kg.
++  // Interpolate between 2 and 3 kg for PCBA.
++  ups: bare.ups.filter(({ kg }) => kg !== 2.5),
++}
++
++const interpolate = (
++  rates: readonly { kg: number; usd: number }[],
++  billedKg: number,
++  bulkFreightPerKg: number,
++) => {
++  const upper = rates.find(({ kg }) => kg >= billedKg)
++  if (!upper) return billedKg * bulkFreightPerKg
++  const lower = rates.findLast(({ kg }) => kg < billedKg)
++  if (!lower) return upper.usd
++  const fraction = (billedKg - lower.kg) / (upper.kg - lower.kg)
++  return lower.usd + fraction * (upper.usd - lower.usd)
++}
++
++/** Round the weight up before interpolating between sampled billing brackets. */
++export const estimateFreight = (
++  carrier: ShippingCarrier,
++  weightKg: number,
++  assembly: AssemblyType,
++) => {
++  const billedKg =
++    weightKg > 20 ? Math.ceil(weightKg) : Math.ceil(weightKg * 2) / 2
++  const rates = assembly === "none" ? bare[carrier] : assembled[carrier]
++  const base = interpolate(rates, billedKg, carriers[carrier].bulkFreightPerKg)
++  // Retain the calculator rate below the lightest UPS checkout bracket.
++  if (carrier !== "ups" || assembly === "none" || billedKg < 1) return base
++  return roundToCents(base) + upsFreightAdjustment[assembly]
++}
+diff --git a/lib/estimate/estimate-order-weight.ts b/lib/estimate/estimate-order-weight.ts
+new file mode 100644
+index 0000000..60843b8
+--- /dev/null
++++ b/lib/estimate/estimate-order-weight.ts
+@@ -0,0 +1,61 @@
++import { landedCostPrices } from "../jlcpcb-price-table"
++import type { AssemblyType, BoardFeatures, PricedBomLine } from "../types"
++import { estimateComponentGramsPerBoard } from "./estimate-component-weight"
++
++export interface WeightInputs {
++  features: BoardFeatures
++  quantity: number
++  assembledQuantity: number
++  assembly?: AssemblyType
++  bom?: PricedBomLine[]
++}
++
++const { weight } = landedCostPrices
++
++/** JLCPCB's billable packing allowance, estimated independently of service. */
++const estimatePackingGrams = (order: WeightInputs, boardAreaCm2: number) => {
++  const { features, assembledQuantity } = order
++  const perimeterMm = 2 * (features.widthMm + features.heightMm)
++  const firstBoards = Math.min(assembledQuantity, weight.smallBatchQuantity)
++  const extraBoards = assembledQuantity - firstBoards
++  const wrapping =
++    perimeterMm *
++    (firstBoards * weight.wrapGramsPerMm +
++      extraBoards * weight.extraBoardWrapGramsPerMm)
++  // The two- and five-board quotes share the same area allowance.
++  const inserts =
++    boardAreaCm2 * Math.min(assembledQuantity, 2) * weight.insertGramsPerCm2
++  return wrapping + inserts
++}
++
++/** The three terms are independent. Keep fractional grams until the final sum. */
++export const estimateOrderWeightGrams = (order: WeightInputs) => {
++  const { features, quantity, assembledQuantity, bom } = order
++  const boardAreaCm2 = (features.widthMm * features.heightMm) / 100
++  const pcbGrams =
++    weight.bareGramsPerCm2PerMm * boardAreaCm2 * features.thicknessMm * quantity
++  if (!assembledQuantity || order.assembly === "none") {
++    return {
++      pcbGrams,
++      componentGrams: 0,
++      packagingGrams: weight.packagingGrams,
++    }
++  }
++
++  const componentGramsPerBoard = bom
++    ? estimateComponentGramsPerBoard(bom)
++    : weight.missingBomGramsPerCm2 * boardAreaCm2
++  return {
++    pcbGrams,
++    componentGrams: componentGramsPerBoard * assembledQuantity,
++    packagingGrams:
++      weight.packagingGrams + estimatePackingGrams(order, boardAreaCm2),
++  }
++}
++
++/** Billable weight before the carrier rounds to its next price bracket. */
++export const estimateOrderWeightKg = (order: WeightInputs): number => {
++  const { pcbGrams, componentGrams, packagingGrams } =
++    estimateOrderWeightGrams(order)
++  return Math.round(pcbGrams + componentGrams + packagingGrams) / 1000
++}
+diff --git a/lib/estimate/estimate-shipping-options.ts b/lib/estimate/estimate-shipping-options.ts
+index a7573e9..588f353 100644
+--- a/lib/estimate/estimate-shipping-options.ts
++++ b/lib/estimate/estimate-shipping-options.ts
+@@ -1,5 +1,5 @@
+ import { landedCostPrices } from "../jlcpcb-price-table"
+ import type {
+-  BoardFeatures,
++  AssemblyType,
+   QuoteLineItem,
+   ShippingCarrier,
+@@ -8,12 +8,15 @@ import type {
+ import { createQuoteLineItem, roundToCents } from "./create-quote-line-item"
+ import { sumLineItems } from "./estimate-assembly-option"
++import { estimateFreight } from "./estimate-freight"
++import {
++  estimateOrderWeightKg,
++  type WeightInputs,
++} from "./estimate-order-weight"
+ import { formatPercent } from "./format-percent"
+
+ const CARRIERS: ShippingCarrier[] = ["dhl", "ups"]
+
+-interface ShippedOrder {
+-  features: BoardFeatures
+-  quantity: number
+-  assembledQuantity: number
++interface ShippedOrder extends WeightInputs {
++  assembly: AssemblyType
+   /** JLCPCB's "Merchandise Total" and its range */
+   merchandise: { total: number; lowTotal: number; highTotal: number }
+@@ -25,44 +28,4 @@ interface ShippedOrder {
+ }
+
+-/** Estimated billable weight, including packaging, before carrier rounding. */
+-export const estimateOrderWeightKg = (order: {
+-  features: BoardFeatures
+-  quantity: number
+-  assembledQuantity: number
+-}): number => {
+-  const { weight } = landedCostPrices
+-  const boardAreaCm2 = (order.features.widthMm * order.features.heightMm) / 100
+-  const pcbGrams =
+-    weight.bareGramsPerCm2PerMm *
+-    boardAreaCm2 *
+-    order.features.thicknessMm *
+-    order.quantity
+-  const gramsPerAssembly =
+-    weight.gramsPerAssembledBoard + weight.assemblyGramsPerCm2 * boardAreaCm2
+-  const assemblyGrams =
+-    order.assembledQuantity > 0
+-      ? weight.assemblyPackagingGrams +
+-        gramsPerAssembly * order.assembledQuantity
+-      : 0
+-  return Math.round(weight.packagingGrams + pcbGrams + assemblyGrams) / 1000
+-}
+-
+-/** Round up first, then interpolate only the unsampled billing brackets. */
+-const estimateFreight = (carrier: ShippingCarrier, weightKg: number) => {
+-  const billedKg =
+-    weightKg > 20 ? Math.ceil(weightKg) : Math.ceil(weightKg * 2) / 2
+-  const { freightBrackets, carriers } = landedCostPrices
+-  let lower: (typeof freightBrackets)[number] = freightBrackets[0]
+-  for (const upper of freightBrackets) {
+-    if (billedKg <= upper.kg) {
+-      if (billedKg <= lower.kg) return lower[carrier]
+-      const fraction = (billedKg - lower.kg) / (upper.kg - lower.kg)
+-      return lower[carrier] + fraction * (upper[carrier] - lower[carrier])
+-    }
+-    lower = upper
+-  }
+-  return billedKg * carriers[carrier].bulkFreightPerKg
+-}
+-
+ const estimateShippingLineItem = (
+   carrier: ShippingCarrier,
+@@ -81,5 +44,6 @@ const estimateShippingLineItem = (
+     })
+   }
+-  const cost = estimateFreight(carrier, order.weightKg)
++  const assembly = order.assembledQuantity ? order.assembly : "none"
++  const cost = estimateFreight(carrier, order.weightKg, assembly)
+   const range = landedCostPrices.estimatedShippingRange
+   return createQuoteLineItem({
+diff --git a/lib/index.ts b/lib/index.ts
+index 55ae3c3..f5db4d8 100644
+--- a/lib/index.ts
++++ b/lib/index.ts
+@@ -2,5 +2,8 @@ export { convertCircuitJsonToFabricationFiles } from "./convert-circuit-json-to-
+ export { convertCircuitJsonToJlcpcbQuote } from "./convert-circuit-json-to-jlcpcb-quote"
+ export { estimateJlcpcbQuote } from "./estimate-jlcpcb-quote"
+-export { estimateOrderWeightKg } from "./estimate/estimate-shipping-options"
++export {
++  estimateOrderWeightKg,
++  estimateOrderWeightGrams,
++} from "./estimate/estimate-order-weight"
+ export { formatJlcpcbQuote } from "./format-jlcpcb-quote"
+ export { getQuoteInputsFromFabricationFiles } from "./get-quote-inputs-from-fabrication-files"
+diff --git a/lib/jlcpcb-price-table.ts b/lib/jlcpcb-price-table.ts
+index 521fe2a..5822d6f 100644
+--- a/lib/jlcpcb-price-table.ts
++++ b/lib/jlcpcb-price-table.ts
+@@ -18,5 +18,5 @@
+ import type { LayerCount } from "./types"
+
+-export const JLCPCB_PRICE_TABLE_VERSION = "2026-12-20"
++export const JLCPCB_PRICE_TABLE_VERSION = "2026-12-22"
+
+ /** What the order form is taken to say when the caller does not */
+@@ -250,4 +250,18 @@ export const estimatedPartBilling = {
+ }
+
++// The 144.5 × 82 mm order weighed 330 g bare, 968 g with two boards
++// populated and 1,230 g with five. The fixed portion is shared packing.
++const gramsPerAssembly = (1230 - 968) / (5 - 2)
++const sharedInsertGrams = 968 - 330 - 2 * gramsPerAssembly
++const referenceAreaCm2 = (144.5 * 82) / 100
++const insertGramsPerCm2 = sharedInsertGrams / (2 * referenceAreaCm2)
++
++// tscircuit/fake-web-jlcpcb@75bcded, initial/final-calculation-costs:
++// two 12 × 30 mm assemblies added 46.7351 g including 4.3551 g of parts.
++// Subtract the inserts to isolate wrapping per mm of board perimeter.
++const smallOrderPackingGrams = 172.7351 - 126 - 4.3551
++const wrapGramsPerMm =
++  (smallOrderPackingGrams / 2 - 3.6 * insertGramsPerCm2) / (2 * (12 + 30))
++
+ /**
+  * What JLCPCB's checkout adds to the merchandise total for delivery to the US
+@@ -307,22 +321,41 @@ export const landedCostPrices = {
+     { kg: 21, dhl: 255.19, ups: 188.12 },
+   ] as const,
++  // US DDP freight only, excluding tax, duty and disbursement fees.
++  // Use DHL checkout rates through 2.5 kg, then interpolate to
++  // 4.5 kg. The 3 kg calculator price is below the 2.5 kg checkout.
++  assembledDhl: {
++    resumeCalculatorKg: 4.5,
++    checkouts: [
++      { kg: 0.5, usd: 35.7 }, // Y63, bracket inferred
++      { kg: 1, usd: 39.58 }, // Y98, 0.968 kg
++      { kg: 2.5, usd: 55.91 }, // December order, 2.43 kg
++    ],
++  } as const,
++  // Estimated UPS checkout premium over the calculator in USD. Use Y98
++  // (64.68 - 31.20) as the Economic baseline. The two Standard orders
++  // at 1.67 and 4.40 kg give a mean premium of
++  // ((80.15 - 42.52) + (100.09 - 61.17)) / 2, rounded to cents.
++  upsFreightAdjustment: {
++    economic: 33.48,
++    standard: 38.28,
++  },
+   estimatedShippingRange: { lowFraction: 0.7, highFraction: 1.4 },
+-  /**
+-   * Heuristic for billable weight including packing and dimensional weight.
+-   * Bare 1.6 mm FR4 quotes: 5 × 144.5 × 82 mm at 330 g and 100 × 42.3 ×
+-   * 42.32 mm at 750 g. The first board gave 968 g with 2 assembled and
+-   * 1,230 g with 5 assembled, or ~463 g per order plus ~87 g per assembly.
+-   *
+-   * Split that allowance into a fixed and an area-dependent term. For the
+-   * smaller board, UPS quoted $153.45 for 200 on 2026-12-18. The closest
+-   * US rate ($153.30 at 15 billed kg) suggests ~64 g per assembly.
+-   * That second point is inferred from freight, not a measured weight.
+-   */
+   weight: {
++    // Bare 1.6 mm FR4 quotes: 5 × 144.5 × 82 mm at 330 g and
++    // 100 × 42.3 × 42.32 mm at 750 g.
+     packagingGrams: 122,
+     bareGramsPerCm2PerMm: 0.219,
+-    assemblyPackagingGrams: 463,
+-    gramsPerAssembledBoard: 60,
+-    assemblyGramsPerCm2: 0.228,
++    insertGramsPerCm2,
++    wrapGramsPerMm,
++    // December order history, 1.6 mm FR4. After subtracting PCB and
++    // estimated part mass, the increase from 5 to 50 assemblies at
++    // 42.3 × 42.32 mm (0.38 to 2.43 kg) gives 0.222 g/mm per extra board.
++    // The 50-board 70 × 70 mm order (4.40 kg) gives 0.219 g/mm.
++    smallBatchQuantity: 5,
++    extraBoardWrapGramsPerMm: 0.22,
++    // For direct weight estimates without a BOM, use the residual mass
++    // per unit area of the larger reference board.
++    missingBomGramsPerCm2:
++      (gramsPerAssembly - 2 * (144.5 + 82) * wrapGramsPerMm) / referenceAreaCm2,
+   },
+ }
+diff --git a/lib/parts/fetch-jlcsearch-part.ts b/lib/parts/fetch-jlcsearch-part.ts
+index b3d8ac1..547cb36 100644
+--- a/lib/parts/fetch-jlcsearch-part.ts
++++ b/lib/parts/fetch-jlcsearch-part.ts
+@@ -67,4 +67,10 @@ export const fetchJlcsearchPart = async (
+     (candidate) => `C${candidate.lcsc}` === lcsc,
+   )
+-  return component ? convertJlcsearchComponentToJlcPart(component) : null
++  if (!component) return null
++  // A catalog row can still have shipping metadata when search supplies the price.
++  return convertJlcsearchComponentToJlcPart({
++    ...component,
++    category: catalogPart?.category ?? component.category,
++    weight_grams: catalogPart?.weight_grams ?? component.weight_grams,
++  })
+ }
+diff --git a/lib/parts/jlcsearch-component.ts b/lib/parts/jlcsearch-component.ts
+index 7e5b615..4cf1124 100644
+--- a/lib/parts/jlcsearch-component.ts
++++ b/lib/parts/jlcsearch-component.ts
+@@ -8,4 +8,6 @@ export const jlcsearchComponent = z.object({
+   mfr: z.string(),
+   package: z.string(),
++  category: z.string().nullish(),
++  weight_grams: z.number().finite().positive().nullish().catch(undefined),
+   is_basic: z.boolean().nullish(),
+   is_preferred: z.boolean().nullish(),
+@@ -57,4 +59,6 @@ export const convertJlcsearchComponentToJlcPart = (
+     mfr: component.mfr,
+     package: component.package,
++    ...(component.category && { category: component.category }),
++    ...(component.weight_grams && { weightGrams: component.weight_grams }),
+     isBasic: component.is_basic === true,
+     isPreferred: component.is_preferred === true,
+diff --git a/lib/types.ts b/lib/types.ts
+index 4c5cf91..598dab9 100644
+--- a/lib/types.ts
++++ b/lib/types.ts
+@@ -140,4 +140,7 @@ export interface JlcPart {
+   mfr: string
+   package: string
++  /** Mass of one part, in grams, excluding reels and other packaging. */
++  weightGrams?: number
++  category?: string
+   isBasic: boolean
+   isPreferred: boolean
