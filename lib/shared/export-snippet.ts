@@ -19,6 +19,7 @@ import {
   resolveAndLoadKicad3dModelFiles,
 } from "circuit-json-to-kicad"
 import { convertCircuitJsonToPickAndPlaceCsv } from "circuit-json-to-pnp-csv"
+import { prepareJlcpcbPlacement } from "./prepare-jlcpcb-placement"
 import { convertCircuitJsonToReadableNetlist } from "circuit-json-to-readable-netlist"
 import { circuitJsonToStep } from "circuit-json-to-step"
 import { convertCircuitJsonToAssemblyStepFiles } from "./convert-circuit-json-to-assembly-step-files"
@@ -186,6 +187,16 @@ export const exportSnippet = async ({
   let circuitJson: AnyCircuitElement[]
   let srjSourceBoard: ReturnType<RootCircuit["_getBoard"]>
 
+  const isJlcpcbFabricationExport = format === "gerbers"
+  const fabricationPlatformConfig = isJlcpcbFabricationExport
+    ? getPlatformConfigWithCliDefaults(
+        mergePlatformConfigs(platformConfig, {
+          enablePartOrientationAnalysis: true,
+        }),
+        { projectDir },
+      )
+    : platformConfig
+
   if (isCircuitJsonFile(filePath)) {
     const rawCircuitJson = await fs.promises
       .readFile(filePath, "utf-8")
@@ -208,15 +219,7 @@ export const exportSnippet = async ({
       return onExit(1)
     }
   } else {
-    const isJlcpcbFabricationExport = format === "gerbers"
     const isSrjExport = format === "srj"
-    const fabricationPlatformConfig = isJlcpcbFabricationExport
-      ? getPlatformConfigWithCliDefaults(
-          mergePlatformConfigs(platformConfig, {
-            enablePartOrientationAnalysis: true,
-          }),
-        )
-      : platformConfig
     // A cached full build may already have routed the connections SRJ needs.
     const generateCircuitData =
       isJlcpcbFabricationExport || isSrjExport
@@ -466,6 +469,23 @@ export const exportSnippet = async ({
       break
     }
     case "gerbers": {
+      // Saved Circuit JSON bypasses core's part orientation analysis. Verify
+      // every fitted JLCPCB part before creating the fabrication archive.
+      let pnpCsv: string
+      try {
+        const prepared = await prepareJlcpcbPlacement(
+          circuitJson,
+          fabricationPlatformConfig,
+        )
+        pnpCsv = convertCircuitJsonToPickAndPlaceCsv(prepared, {
+          supplier: "jlcpcb",
+        })
+      } catch (error) {
+        onError(
+          `Error preparing pick-and-place data: ${error instanceof Error ? error.message : String(error)}`,
+        )
+        return onExit(1)
+      }
       const zip = new JSZip()
 
       const gerberFiles = convertCircuitJsonToGerberFiles(circuitJson, {
@@ -479,9 +499,6 @@ export const exportSnippet = async ({
       const bomCsv = await convertBomRowsToCsv(bomRows)
       zip.file("bom.csv", bomCsv)
 
-      const pnpCsv = await convertCircuitJsonToPickAndPlaceCsv(circuitJson, {
-        supplier: "jlcpcb",
-      })
       zip.file("pick_and_place.csv", pnpCsv)
 
       outputContent = await zip.generateAsync({ type: "nodebuffer" })

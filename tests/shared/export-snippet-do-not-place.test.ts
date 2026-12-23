@@ -34,6 +34,10 @@ test("gerber export excludes DNP components from both BOM and PnP CSVs", async (
         layer: "top",
         rotation: 0,
         obstructs_within_bounds: true,
+        ...(!doNotPlace && {
+          pin1_location: "topside_left" as const,
+          supplier_pin1_location_map: { jlcpcb: "topside_left" as const },
+        }),
         ...(doNotPlace === undefined ? {} : { do_not_place: doNotPlace }),
       },
     ],
@@ -47,6 +51,7 @@ test("gerber export excludes DNP components from both BOM and PnP CSVs", async (
     await exportSnippet({
       filePath: circuitJsonPath,
       format: "gerbers",
+      platformConfig: { partsEngineDisabled: true },
       writeFile: false,
       onExit: (code) => {
         exitCode = code
