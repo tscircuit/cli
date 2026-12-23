@@ -11,6 +11,7 @@ import {
 } from "lib/project-config"
 import type { PcbSnapshotSettings } from "lib/project-config/project-config-schema"
 import type { CameraPreset } from "circuit-json-to-3d-png"
+import type { Snapshot3dOptions } from "lib/shared/render-3d-snapshot"
 import { findBoardFilesAsync } from "lib/shared/find-board-files"
 import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
 import { processSnapshotFile } from "lib/shared/process-snapshot-file"
@@ -42,6 +43,7 @@ type SnapshotOptions = {
   createDiff?: boolean
   /** Camera preset name for 3D snapshots (implies --3d) */
   cameraPreset?: CameraPreset
+  threeDOptions?: Snapshot3dOptions
   /** Limit PCB snapshots to one layer */
   pcbLayer?: VisibleLayerRef
   /** Number of files to process in parallel (default: 1) */
@@ -77,11 +79,12 @@ export const snapshotProject = async ({
   pcbSnapshotSettingsOverride,
   createDiff = false,
   cameraPreset,
+  threeDOptions,
   pcbLayer,
   concurrency = 1,
 }: SnapshotOptions = {}) => {
-  // --camera-preset implies --3d
-  if (cameraPreset) {
+  // Camera and explicit rendering options imply --3d.
+  if (cameraPreset || threeDOptions) {
     threeD = true
   }
   const projectDir = process.cwd()
@@ -187,6 +190,7 @@ export const snapshotProject = async ({
           pcbSnapshotSettings,
           createDiff,
           cameraPreset,
+          threeDOptions,
           pcbLayer,
         },
         stopOnFailure: true,
@@ -231,6 +235,7 @@ export const snapshotProject = async ({
         pcbSnapshotSettings,
         createDiff,
         cameraPreset,
+        threeDOptions,
         pcbLayer,
       })
 

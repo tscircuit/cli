@@ -3,10 +3,26 @@ import {
   getPcbXRaySettings,
   type PcbXRayCliOptions,
 } from "lib/shared/pcb-x-ray-options"
-import type { Command } from "commander"
+import { type Command, InvalidArgumentError } from "commander"
 import type { VisibleLayerRef } from "circuit-json"
 import { CAMERA_PRESET_NAMES, type CameraPreset } from "circuit-json-to-3d-png"
 import { snapshotProject } from "lib/shared/snapshot-project"
+
+const parsePositiveInteger = (value: string) => {
+  const number = Number(value)
+  if (!Number.isSafeInteger(number) || number <= 0) {
+    throw new InvalidArgumentError("Expected a positive integer")
+  }
+  return number
+}
+
+const parseZoom = (value: string) => {
+  const zoom = Number(value)
+  if (!Number.isFinite(zoom) || zoom <= 0) {
+    throw new InvalidArgumentError("Expected a positive number")
+  }
+  return zoom
+}
 
 export const registerSnapshot = (program: Command) => {
   addPcbXRayOptions(program.command("snapshot"))
@@ -20,6 +36,26 @@ export const registerSnapshot = (program: Command) => {
     .option("-u, --update", "Update snapshots on disk")
     .option("--force-update", "Force update snapshots even if they match")
     .option("--3d", "Generate 3d preview snapshots")
+    .option(
+      "--width <px>",
+      "3D snapshot width in pixels (implies --3d)",
+      parsePositiveInteger,
+    )
+    .option(
+      "--height <px>",
+      "3D snapshot height in pixels (implies --3d)",
+      parsePositiveInteger,
+    )
+    .option(
+      "--supersampling <n>",
+      "3D render supersampling (implies --3d)",
+      parsePositiveInteger,
+    )
+    .option(
+      "--zoom <factor>",
+      "3D camera zoom factor (implies --3d)",
+      parseZoom,
+    )
     .option("--pcb-only", "Generate only PCB snapshots")
     .option("--schematic-only", "Generate only schematic snapshots")
     .option("--simulation-only", "Generate only simulation snapshots")
@@ -54,6 +90,10 @@ export const registerSnapshot = (program: Command) => {
           showCourtyards?: boolean
           layer?: string
           cameraPreset?: string
+          width?: number
+          height?: number
+          supersampling?: number
+          zoom?: number
           ci?: boolean
           test?: boolean
           concurrency?: string
@@ -68,6 +108,19 @@ export const registerSnapshot = (program: Command) => {
           )
           process.exit(1)
         }
+
+        const threeDOptions =
+          options.width !== undefined ||
+          options.height !== undefined ||
+          options.supersampling !== undefined ||
+          options.zoom !== undefined
+            ? {
+                width: options.width,
+                height: options.height,
+                supersampling: options.supersampling,
+                zoom: options.zoom,
+              }
+            : undefined
 
         let pcbLayer: VisibleLayerRef | undefined
         if (options.layer === "top" || options.layer === "bottom") {
@@ -92,10 +145,11 @@ export const registerSnapshot = (program: Command) => {
             options.schematicOnly ||
             Boolean(pcbLayer) ||
             options["3d"] ||
-            options.cameraPreset)
+            options.cameraPreset ||
+            threeDOptions)
         ) {
           console.error(
-            "--simulation-only cannot be combined with --pcb-only, --schematic-only, --layer, --3d, or --camera-preset.",
+            "--simulation-only cannot be combined with --pcb-only, --schematic-only, --layer, or 3D options.",
           )
           process.exit(1)
         }
@@ -105,7 +159,8 @@ export const registerSnapshot = (program: Command) => {
           (options.schematicOnly ||
             options.simulationOnly ||
             options["3d"] ||
-            options.cameraPreset)
+            options.cameraPreset ||
+            threeDOptions)
         ) {
           console.error(
             "--x-ray-net cannot be combined with schematic, simulation, or 3D-only options.",
@@ -138,6 +193,7 @@ export const registerSnapshot = (program: Command) => {
             ...getPcbXRaySettings(options),
           },
           cameraPreset: options.cameraPreset as CameraPreset | undefined,
+          threeDOptions,
           createDiff: (options.ci ?? false) || (options.test ?? false),
           onExit: (code) => process.exit(code),
           onError: (msg) => console.error(msg),
