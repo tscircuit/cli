@@ -12,17 +12,14 @@ import {
 import { writeBuildErrorsFile } from "lib/shared/write-build-errors-file"
 import { generateCircuitJson } from "lib/shared/generate-circuit-json"
 import { getPlatformConfigWithCliDefaults } from "lib/shared/get-platform-config-with-cli-defaults"
-import type {
-  AutorouterDiagnosticsOptions,
-  AutoroutingPhaseResult,
-} from "lib/shared/autorouter-diagnostics"
+import type { AutorouterDiagnosticsOptions } from "lib/shared/autorouter-diagnostics"
 import type { SolverDiagnosticsOptions } from "lib/shared/solver-diagnostics"
 import {
   type DrcIgnoreCounts,
   type DrcIgnoreOptions,
   filterDiagnosticsByDrcCategory,
 } from "./drc-diagnostic-filter"
-import { getAutoroutingHint } from "./get-autorouting-hint"
+import { getBusLanesHint } from "./get-bus-lanes-hint"
 
 export type BuildFileOutcome = {
   ok: boolean
@@ -56,7 +53,6 @@ export const buildFile = async (
       normalizedInputPath.endsWith(".circuit.json") ||
       normalizedInputPath.endsWith("/circuit.json")
     let circuitJson: AnyCircuitElement[] = []
-    let autoroutingPhaseResults: AutoroutingPhaseResult[] = []
 
     if (isPrebuiltCircuitJson) {
       const parsed = JSON.parse(fs.readFileSync(input, "utf-8"))
@@ -79,7 +75,6 @@ export const buildFile = async (
         solverDiagnostics: options?.solverDiagnostics,
       })
       circuitJson = result.circuitJson
-      autoroutingPhaseResults = result.autoroutingPhaseResults
     }
 
     fs.mkdirSync(path.dirname(output), { recursive: true })
@@ -130,14 +125,12 @@ export const buildFile = async (
             ].join("\n"),
           ),
         )
-        const autoroutingHint = getAutoroutingHint({
-          circuitJson,
-          errors: filteredDiagnostics.errors,
-          autoroutingPhaseResults,
-          isAutorouterDebugEnabled: options?.autorouterDiagnostics?.enabled,
-        })
-        if (autoroutingHint) console.error(kleur.yellow(autoroutingHint))
       }
+      const busLanesHint = getBusLanesHint(
+        circuitJson,
+        filteredDiagnostics.errors,
+      )
+      if (busLanesHint) console.error(kleur.yellow(busLanesHint))
     }
 
     return {

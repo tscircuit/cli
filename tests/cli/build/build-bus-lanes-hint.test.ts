@@ -25,7 +25,7 @@ export default () => (
   </board>
 )`
 
-test("traces routed too close together get a Bus Lanes hint", async () => {
+test("traces of a bus routed too close together get a Bus Lanes hint", async () => {
   const { tmpDir, runCommand } = await getCliTestFixture()
   await writeFile(path.join(tmpDir, "package.json"), "{}")
   await writeFile(path.join(tmpDir, "board.circuit.tsx"), board)
@@ -34,8 +34,7 @@ test("traces routed too close together get a Bus Lanes hint", async () => {
     "tsci build board.circuit.tsx --disable-parts-engine",
   )
   expect(exitCode).toBe(1)
-  expect(stderr).toContain("pcb_trace_error")
   expect(stderr).toContain(
-    'Routing hint: 4 connections between J1 and J2 have routing errors. If they form a bus, route them first with <autoroutingphase autorouter="bus_lanes" />: https://docs.tscircuit.com/guides/tscircuit-essentials/routing-buses',
+    'Routing hint: Traces between J1 and J2 overlap or are too close. If they form a bus, try routing them first with autorouter="bus_lanes": https://docs.tscircuit.com/guides/tscircuit-essentials/routing-buses',
   )
 }, 30_000)

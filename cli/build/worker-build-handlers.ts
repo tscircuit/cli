@@ -15,7 +15,7 @@ import { getPlatformConfigWithCliDefaults } from "../../lib/shared/get-platform-
 import { mergePlatformConfigs } from "../../lib/shared/platform-config-utils"
 import { registerStaticAssetLoaders } from "../../lib/shared/register-static-asset-loaders"
 import { filterDiagnosticsByDrcCategory } from "./drc-diagnostic-filter"
-import { getAutoroutingHint } from "./get-autorouting-hint"
+import { getBusLanesHint } from "./get-bus-lanes-hint"
 import { DEFAULT_IMAGE_FORMAT_SELECTION } from "./image-format-selection"
 import {
   writeGlbFromCircuitJson,
@@ -71,32 +71,31 @@ export const handleBuildFile = async (
       normalizedInputPath.endsWith(".circuit.json") ||
       normalizedInputPath.endsWith("/circuit.json")
 
-    const { circuitJson, autoroutingPhaseResults } = isPrebuiltCircuitJson
-      ? {
-          circuitJson: loadCircuitJsonFromInputFile(filePath),
-          autoroutingPhaseResults: [],
-        }
-      : await generateCircuitJson({
-          filePath,
-          projectDir,
-          platformConfig: platformConfigWithCliDefaults,
-          injectedProps: options?.injectedProps,
-          autorouterDiagnostics: options?.autorouterDiagnostics
-            ? {
-                ...options.autorouterDiagnostics,
-                log: (message) => workerLog(message),
-              }
-            : undefined,
-          solverDiagnostics: options?.solverDiagnostics
-            ? {
-                ...options.solverDiagnostics,
-                log: (message) => workerLog(message),
-              }
-            : undefined,
-          onAsyncEffectStatus: (asyncEffectName) => {
-            workerStatus(`waiting on ${asyncEffectName}…`)
-          },
-        })
+    const circuitJson = isPrebuiltCircuitJson
+      ? loadCircuitJsonFromInputFile(filePath)
+      : (
+          await generateCircuitJson({
+            filePath,
+            projectDir,
+            platformConfig: platformConfigWithCliDefaults,
+            injectedProps: options?.injectedProps,
+            autorouterDiagnostics: options?.autorouterDiagnostics
+              ? {
+                  ...options.autorouterDiagnostics,
+                  log: (message) => workerLog(message),
+                }
+              : undefined,
+            solverDiagnostics: options?.solverDiagnostics
+              ? {
+                  ...options.solverDiagnostics,
+                  log: (message) => workerLog(message),
+                }
+              : undefined,
+            onAsyncEffectStatus: (asyncEffectName) => {
+              workerStatus(`waiting on ${asyncEffectName}…`)
+            },
+          })
+        ).circuitJson
 
     fs.mkdirSync(path.dirname(outputPath), { recursive: true })
     archiveCircuitJsonBuild({
@@ -153,14 +152,12 @@ export const handleBuildFile = async (
         for (const line of getIssueTypeCountLines(filteredDiagnostics.errors)) {
           workerLog(line)
         }
-        const autoroutingHint = getAutoroutingHint({
-          circuitJson,
-          errors: filteredDiagnostics.errors,
-          autoroutingPhaseResults,
-          isAutorouterDebugEnabled: options?.autorouterDiagnostics?.enabled,
-        })
-        if (autoroutingHint) workerLog(autoroutingHint)
       }
+      const busLanesHint = getBusLanesHint(
+        circuitJson,
+        filteredDiagnostics.errors,
+      )
+      if (busLanesHint) workerLog(busLanesHint)
     }
 
     const hasErrors =
