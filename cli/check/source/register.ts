@@ -12,7 +12,7 @@ import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
 export const isSourceDiagnostic = (issue: CircuitJsonIssue) =>
   categorizeErrorOrWarning(issue) === "source"
 
-export const checkSource = async (file?: string) => {
+export const checkSource = async (file?: string, all = false) => {
   const resolvedInputFilePath = await resolveCheckInputFilePath(file)
   const circuitJson = (await getCircuitJsonForCheck({
     filePath: resolvedInputFilePath,
@@ -25,10 +25,13 @@ export const checkSource = async (file?: string) => {
   })) as AnyCircuitElement[]
   const diagnostics = analyzeCircuitJson(circuitJson)
 
-  return formatCircuitJsonDiagnostics({
-    errors: diagnostics.errors.filter(isSourceDiagnostic),
-    warnings: diagnostics.warnings.filter(isSourceDiagnostic),
-  })
+  return formatCircuitJsonDiagnostics(
+    {
+      errors: diagnostics.errors.filter(isSourceDiagnostic),
+      warnings: diagnostics.warnings.filter(isSourceDiagnostic),
+    },
+    { all },
+  )
 }
 
 export const registerCheckSource = (program: Command) => {
@@ -37,9 +40,11 @@ export const registerCheckSource = (program: Command) => {
     .command("source")
     .description("Partially build and validate source diagnostics")
     .argument("[file]", "Path to the entry file")
-    .action(async (file?: string) => {
+    .action(async (file, _options, command: Command) => {
       try {
-        console.log(await checkSource(file))
+        console.log(
+          await checkSource(file, command.optsWithGlobals().all === true),
+        )
       } catch (error) {
         console.error(error instanceof Error ? error.message : String(error))
         process.exit(1)
