@@ -485,6 +485,13 @@ export class AutorouterDiagnostics {
       this.log(
         `  ${this.getPhaseLabel(activePhase)} error after ${this.formatElapsed(elapsedMs)}: ${this.formatUserFacingText(error.message)}`,
       )
+      if (!this.options.enabled && !activePhase.longRunningLoggingStarted) {
+        this.log(
+          kleur.yellow(
+            "  Re-run with --autorouter-debug to save images of the unrouted board and each completed phase.",
+          ),
+        )
+      }
     }
 
     if (this.shouldDumpFailedInput(activePhase.routingPhaseIndex)) {

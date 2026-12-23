@@ -15,6 +15,7 @@ import { getPlatformConfigWithCliDefaults } from "../../lib/shared/get-platform-
 import { mergePlatformConfigs } from "../../lib/shared/platform-config-utils"
 import { registerStaticAssetLoaders } from "../../lib/shared/register-static-asset-loaders"
 import { filterDiagnosticsByDrcCategory } from "./drc-diagnostic-filter"
+import { getBusLanesHint } from "./get-bus-lanes-hint"
 import { DEFAULT_IMAGE_FORMAT_SELECTION } from "./image-format-selection"
 import {
   writeGlbFromCircuitJson,
@@ -152,6 +153,11 @@ export const handleBuildFile = async (
           workerLog(line)
         }
       }
+      const busLanesHint = getBusLanesHint(
+        circuitJson,
+        filteredDiagnostics.errors,
+      )
+      if (busLanesHint) workerLog(busLanesHint)
     }
 
     const hasErrors =

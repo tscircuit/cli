@@ -19,6 +19,7 @@ import {
   type DrcIgnoreOptions,
   filterDiagnosticsByDrcCategory,
 } from "./drc-diagnostic-filter"
+import { getBusLanesHint } from "./get-bus-lanes-hint"
 
 export type BuildFileOutcome = {
   ok: boolean
@@ -125,6 +126,11 @@ export const buildFile = async (
           ),
         )
       }
+      const busLanesHint = getBusLanesHint(
+        circuitJson,
+        filteredDiagnostics.errors,
+      )
+      if (busLanesHint) console.error(kleur.yellow(busLanesHint))
     }
 
     return {
