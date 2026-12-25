@@ -25,6 +25,7 @@ const generatePreviewAssets = async ({
   imageFormats,
   pcbSnapshotSettings,
   skipExisting,
+  requirePcbBoard,
 }: {
   build: BuildFileResult
   outputDir: string
@@ -32,6 +33,7 @@ const generatePreviewAssets = async ({
   imageFormats: BuildImageFormatSelection
   pcbSnapshotSettings?: PcbSnapshotSettings
   skipExisting?: boolean
+  requirePcbBoard?: boolean
 }) => {
   const prefixRelative = path.relative(distDir, outputDir) || "."
   const prefix = prefixRelative === "." ? "" : `[${prefixRelative}] `
@@ -45,8 +47,19 @@ const generatePreviewAssets = async ({
     return
   }
 
+  // Diagnostic-only JSON and standalone components have no board to render.
+  if (
+    requirePcbBoard &&
+    (!Array.isArray(circuitJson) ||
+      !circuitJson.some((e) => e?.type === "pcb_board"))
+  ) {
+    return
+  }
+
   fs.mkdirSync(outputDir, { recursive: true })
-  const hasSchematic = circuitJson.some((e) => e.type.startsWith("schematic_"))
+  const hasSchematic = circuitJson.some((e) =>
+    e?.type?.startsWith("schematic_"),
+  )
   if (!hasSchematic) {
     if (imageFormats.schematicSvgs)
       fs.rmSync(path.join(outputDir, "schematic.svg"), { force: true })
@@ -172,6 +185,7 @@ export const buildPreviewImages = async ({
   imageFormats,
   pcbSnapshotSettings,
   skipExisting,
+  requirePcbBoard,
 }: {
   builtFiles: BuildFileResult[]
   distDir: string
@@ -181,6 +195,7 @@ export const buildPreviewImages = async ({
   imageFormats: BuildImageFormatSelection
   pcbSnapshotSettings?: PcbSnapshotSettings
   skipExisting?: boolean
+  requirePcbBoard?: boolean
 }) => {
   const successfulBuilds = builtFiles.filter((file) => file.ok)
   // previewComponentPath takes precedence over mainEntrypoint for preview images
@@ -206,6 +221,7 @@ export const buildPreviewImages = async ({
         imageFormats,
         pcbSnapshotSettings,
         skipExisting,
+        requirePcbBoard,
       })
     }
     return
@@ -235,5 +251,6 @@ export const buildPreviewImages = async ({
     distDir,
     imageFormats,
     skipExisting,
+    requirePcbBoard,
   })
 }

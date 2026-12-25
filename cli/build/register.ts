@@ -47,7 +47,7 @@ import {
 import {
   hasAnyImageFormatSelected,
   resolveImageFormatSelection,
-  SITE_IMAGE_FORMAT_SELECTION,
+  THREE_D_ONLY_IMAGE_FORMATS,
 } from "./image-format-selection"
 import { resolveBuildOptions } from "./resolve-build-options"
 import { transpileFile } from "./transpile"
@@ -111,7 +111,7 @@ const parseInjectedProps = ({
 export const registerBuild = (program: Command) => {
   program
     .command("build")
-    .description("Run tscircuit eval and output circuit json")
+    .description("Build circuit JSON and a 3D preview thumbnail")
     .argument("[file]", "Path to the entry file")
     .option(
       "--ci",
@@ -888,16 +888,32 @@ export const registerBuild = (program: Command) => {
           }
         }
 
-        if (shouldGenerateSite3dImages) {
-          console.log("Generating 3D preview images for all site builds...")
+        // A normal local build needs one thumbnail for the package card.
+        // Keep explicit output selections and the site's own image policy.
+        const shouldGenerateLocalThumbnail =
+          !resolvedOptions?.site &&
+          !resolvedOptions?.disablePcb &&
+          !resolvedOptions?.kicadLibrary &&
+          !resolvedOptions?.kicadPcm &&
+          resolvedOptions?.previewImages !== false &&
+          !hasExplicitImageFormatSelection &&
+          !shouldGeneratePreviewImages
+
+        if (shouldGenerateSite3dImages || shouldGenerateLocalThumbnail) {
+          console.log(
+            shouldGenerateSite3dImages
+              ? "Generating 3D preview images for all site builds..."
+              : "Generating 3D thumbnail...",
+          )
           await buildPreviewImages({
             builtFiles,
             distDir,
             mainEntrypoint,
             previewComponentPath,
-            allImages: true,
-            imageFormats: SITE_IMAGE_FORMAT_SELECTION,
-            skipExisting: true,
+            allImages: shouldGenerateSite3dImages,
+            imageFormats: THREE_D_ONLY_IMAGE_FORMATS,
+            skipExisting: shouldGenerateSite3dImages,
+            requirePcbBoard: shouldGenerateLocalThumbnail,
           })
         }
 

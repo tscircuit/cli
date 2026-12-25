@@ -36,7 +36,7 @@ export const EMPTY_IMAGE_FORMAT_SELECTION: BuildImageFormatSelection = {
   simulationSchematicSvgs: false,
 }
 
-export const SITE_IMAGE_FORMAT_SELECTION: BuildImageFormatSelection = {
+export const THREE_D_ONLY_IMAGE_FORMATS: BuildImageFormatSelection = {
   ...EMPTY_IMAGE_FORMAT_SELECTION,
   threeDPngs: true,
 }

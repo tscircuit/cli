@@ -1,5 +1,6 @@
 import { test, expect } from "bun:test"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
+import { getMissing3dPreview } from "lib/shared/get-missing-3d-preview"
 import * as fs from "node:fs"
 import * as path from "node:path"
 
@@ -120,3 +121,54 @@ test("should build in the cloud when --include-dist is passed without a dist dir
     registryDb.getPackageBuildsByReleaseId(release.package_release_id),
   ).toHaveLength(0)
 }, 30_000)
+
+test("push --include-dist adds a missing 3D thumbnail", async () => {
+  const { tmpDir, runCommand, registryDb } = await getCliTestFixture({
+    loggedIn: true,
+  })
+  fs.writeFileSync(
+    path.join(tmpDir, "package.json"),
+    JSON.stringify({ name: "@tsci/test-user.test-package", version: "1.0.0" }),
+  )
+  fs.writeFileSync(
+    path.join(tmpDir, "demo.circuit.tsx"),
+    `export default () => (
+      <board width="10mm" height="10mm">
+        <resistor name="R1" resistance="1k" footprint="0402" />
+      </board>
+    )`,
+  )
+  fs.writeFileSync(
+    path.join(tmpDir, "tscircuit.config.json"),
+    JSON.stringify({ previewComponentPath: "./demo.circuit.tsx" }),
+  )
+
+  await runCommand("tsci build demo.circuit.tsx --pcb-svgs")
+  const thumbnail = "dist/demo/3d.png"
+  expect(fs.existsSync(path.join(tmpDir, thumbnail))).toBe(false)
+
+  // A second output must not override the configured preview component.
+  fs.mkdirSync(path.join(tmpDir, "dist/index"))
+  fs.writeFileSync(path.join(tmpDir, "dist/index/circuit.json"), "[]")
+  const { exitCode } = await runCommand("tsci push --include-dist")
+  expect(exitCode).toBe(0)
+  const paths = registryDb.packageFiles.map((file) => file.file_path)
+  expect(paths).toContain(thumbnail)
+  expect(paths).not.toContain("dist/index/3d.png")
+  expect(fs.existsSync(path.join(tmpDir, thumbnail))).toBe(false)
+}, 60_000)
+
+test("push preserves supplied and excluded thumbnails", async () => {
+  const circuit = {
+    file_path: "dist/index/circuit.json",
+    content_text: "invalid JSON should never be parsed",
+  }
+  const png = { file_path: "dist/index/3d.png" }
+  expect(await getMissing3dPreview([circuit, png], null)).toBeUndefined()
+  expect(
+    await getMissing3dPreview([circuit], { ignoredFiles: ["dist/**/*.png"] }),
+  ).toBeUndefined()
+  expect(
+    await getMissing3dPreview([circuit], { build: { previewImages: false } }),
+  ).toBeUndefined()
+})

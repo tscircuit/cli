@@ -139,6 +139,10 @@ export default AliasedBoard
   const consumerIndex = path.join(consumerDir, "index.tsx")
   const consumerFiles: Record<string, string | Buffer> = {
     "package.json": JSON.stringify(consumerPkg, null, 2),
+    // The GLB is just an eight-byte placeholder for testing asset paths.
+    "tscircuit.config.json": JSON.stringify({
+      build: { previewImages: false },
+    }),
     "index.tsx": `import AliasedBoard from "aliased-glb-lib"
 
 export default () => <AliasedBoard />
