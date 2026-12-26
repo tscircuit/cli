@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { writeFileSync, mkdirSync } from "fs"
+import { mkdirSync, writeFileSync } from "node:fs"
 import { Glob } from "bun"
 
 interface TestMatrix {
@@ -9,6 +9,8 @@ interface TestMatrix {
 }
 
 const EXCLUDED_DIRECTORIES = ["tests/windows/"]
+// Group TSX separately so existing .ts tests keep their shard assignments.
+const TEST_FILE_PATTERNS = ["tests/**/*.test.ts", "tests/**/*.test.tsx"]
 
 const TEST_MATRIX: TestMatrix = {
   nodeCount: 5,
@@ -23,8 +25,8 @@ const TEST_MATRIX: TestMatrix = {
     "tests/cli/**/*.test.ts",
     "tests/test*.test.ts",
     "tests/*.test.ts",
-    // Catchall pattern to distribute any remaining tests while excluding Windows
-    "tests/**/*.test.ts",
+    // Distribute any remaining tests outside the Windows suite.
+    ...TEST_FILE_PATTERNS,
   ],
 }
 
@@ -32,8 +34,9 @@ const isExcluded = (file: string) =>
   EXCLUDED_DIRECTORIES.some((prefix) => file.startsWith(prefix))
 
 function getAllTestFiles(): string[] {
-  const glob = new Glob("tests/**/*.test.ts")
-  const allTests = Array.from(glob.scanSync({ cwd: process.cwd() }))
+  const allTests = TEST_FILE_PATTERNS.flatMap((pattern) =>
+    Array.from(new Glob(pattern).scanSync({ cwd: process.cwd() })),
+  )
   return allTests.filter((file) => !isExcluded(file)).sort()
 }
 
