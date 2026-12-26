@@ -6,9 +6,8 @@ type QueuedJob<TJob, TResult> = {
   reject: (error: Error) => void
 }
 
-type ThreadWorker<TJob, TResult> = {
-  worker: Worker
-  busy: boolean
+type WorkerSlot<TJob, TResult> = {
+  worker: Worker | null
   currentJob: QueuedJob<TJob, TResult> | null
   currentJobStartedAt: number | null
   timeoutId: NodeJS.Timeout | null
@@ -32,20 +31,21 @@ type ThreadWorkerPoolOptions<TJob, TWorkerInput, TWorkerOutput, TResult> = {
   describeJob?: (job: TJob) => string
 }
 
+const asError = (error: unknown) =>
+  error instanceof Error ? error : new Error(String(error))
+
 const DEFAULT_WORKER_JOB_TIMEOUT_MS = 3 * 60 * 1000
 const DEFAULT_HEARTBEAT_INTERVAL_MS = 30 * 1000
 
 export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
-  private workers: Array<ThreadWorker<TJob, TResult>> = []
+  private readonly workers: Array<WorkerSlot<TJob, TResult>>
   private jobQueue: Array<QueuedJob<TJob, TResult>> = []
-  private concurrency: number
   private options: ThreadWorkerPoolOptions<
     TJob,
     TWorkerInput,
     TWorkerOutput,
     TResult
   >
-  private initialized = false
   private stopped = false
   private stopReason: Error | null = null
   private heartbeatIntervalId: NodeJS.Timeout | null = null
@@ -59,18 +59,13 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
     >,
   ) {
     this.options = options
-    this.concurrency = options.concurrency
-  }
-
-  private async initWorkers(): Promise<void> {
-    if (this.initialized) return
-
-    for (let i = 0; i < this.concurrency; i++) {
-      this.workers.push(this.createThreadWorker())
-    }
-
-    this.startHeartbeat()
-    this.initialized = true
+    this.workers = Array.from({ length: options.concurrency }, () => ({
+      worker: null,
+      currentJob: null,
+      currentJobStartedAt: null,
+      timeoutId: null,
+      currentStatus: null,
+    }))
   }
 
   private describeJob(job: TJob): string {
@@ -106,13 +101,15 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
     }
 
     this.heartbeatIntervalId = setInterval(() => {
-      const busyWorkers = this.workers.filter((worker) => worker.busy).length
+      const busyWorkers = this.workers.filter(
+        (worker) => worker.currentJob,
+      ).length
       const totalWorkers = this.workers.length
       const idleWorkers = totalWorkers - busyWorkers
       const queuedJobs = this.jobQueue.length
       const now = Date.now()
       const workerDetails = this.workers.map((worker, index) => {
-        if (!worker.busy || !worker.currentJob || !worker.currentJobStartedAt) {
+        if (!worker.currentJob || !worker.currentJobStartedAt) {
           return `w${index}:idle`
         }
 
@@ -141,29 +138,22 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
     this.heartbeatIntervalId = null
   }
 
-  private createThreadWorker(): ThreadWorker<TJob, TResult> {
-    const threadWorker: ThreadWorker<TJob, TResult> = {
-      worker: new Worker(this.options.workerEntrypointPath),
-      busy: false,
-      currentJob: null,
-      currentJobStartedAt: null,
-      timeoutId: null,
-      currentStatus: null,
+  private getWorker(slot: WorkerSlot<TJob, TResult>): Worker {
+    if (!slot.worker) {
+      slot.worker = new Worker(this.options.workerEntrypointPath)
+      this.attachWorkerHandlers(slot, slot.worker)
     }
-
-    this.attachWorkerHandlers(threadWorker)
-
-    return threadWorker
+    return slot.worker
   }
 
-  private clearWorkerTimeout(threadWorker: ThreadWorker<TJob, TResult>): void {
+  private clearWorkerTimeout(threadWorker: WorkerSlot<TJob, TResult>): void {
     if (threadWorker.timeoutId) {
       clearTimeout(threadWorker.timeoutId)
       threadWorker.timeoutId = null
     }
   }
 
-  private startJobTimeout(threadWorker: ThreadWorker<TJob, TResult>): void {
+  private startJobTimeout(threadWorker: WorkerSlot<TJob, TResult>): void {
     this.clearWorkerTimeout(threadWorker)
 
     const timeoutMs =
@@ -181,12 +171,11 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
     }
 
     threadWorker.timeoutId = setTimeout(() => {
-      const timedOutJob = threadWorker.currentJob
-      if (!timedOutJob) {
+      if (threadWorker.currentJob !== job) {
         return
       }
 
-      const jobDescription = this.describeJob(timedOutJob.job)
+      const jobDescription = this.describeJob(job.job)
       this.options.onLog?.([
         `[worker-pool] timeout: task=${jobDescription} timeout_ms=${timeoutMs}; replacing worker`,
       ])
@@ -195,27 +184,26 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
         `Worker job timed out after ${timeoutMs}ms`,
       )
 
-      timedOutJob.reject(timeoutError)
-      this.replaceWorker(threadWorker)
-      this.processQueue()
+      void this.detachWorker(threadWorker, timeoutError)
+        ?.terminate()
+        .catch(() => undefined)
     }, timeoutMs)
   }
 
-  private replaceWorker(threadWorker: ThreadWorker<TJob, TResult>): void {
-    this.clearWorkerTimeout(threadWorker)
-    void threadWorker.worker.terminate().catch(() => undefined)
-
-    threadWorker.worker = new Worker(this.options.workerEntrypointPath)
-    threadWorker.busy = false
-    threadWorker.currentJob = null
-    threadWorker.currentJobStartedAt = null
-    threadWorker.currentStatus = null
-
-    this.attachWorkerHandlers(threadWorker)
+  private detachWorker(
+    slot: WorkerSlot<TJob, TResult>,
+    reason: Error,
+  ): Worker | null {
+    // Detach before finishJob can dispatch more work. A late exit from this
+    // worker must not settle a job belonging to its replacement.
+    const worker = slot.worker
+    slot.worker = null
+    this.finishJob(slot, (job) => job.reject(reason))
+    return worker
   }
 
   private finishJob(
-    threadWorker: ThreadWorker<TJob, TResult>,
+    threadWorker: WorkerSlot<TJob, TResult>,
     action: (job: QueuedJob<TJob, TResult>) => void,
   ): void {
     const job = threadWorker.currentJob
@@ -227,16 +215,18 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
     threadWorker.currentJob = null
     threadWorker.currentJobStartedAt = null
     threadWorker.currentStatus = null
-    threadWorker.busy = false
-    action(job)
+    try {
+      action(job)
+    } catch (error) {
+      job.reject(asError(error))
+    }
     this.processQueue()
   }
 
   private attachWorkerHandlers(
-    threadWorker: ThreadWorker<TJob, TResult>,
+    threadWorker: WorkerSlot<TJob, TResult>,
+    worker: Worker,
   ): void {
-    const worker = threadWorker.worker
-
     worker.on("message", (message: TWorkerOutput) => {
       if (threadWorker.worker !== worker) {
         return
@@ -270,57 +260,47 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
         return
       }
 
-      this.finishJob(threadWorker, (job) => {
-        job.reject(error as Error)
-      })
-
-      this.options.onLog?.([
-        `Worker error: ${error instanceof Error ? error.message : String(error)}`,
-      ])
-
-      this.replaceWorker(threadWorker)
-      this.processQueue()
+      const reason = asError(error)
+      void this.detachWorker(threadWorker, reason)
+        ?.terminate()
+        .catch(() => undefined)
+      this.options.onLog?.([`Worker error: ${reason.message}`])
     })
 
     worker.on("exit", (code) => {
-      if (threadWorker.worker !== worker) {
-        return
-      }
+      if (threadWorker.worker !== worker) return
 
-      if (code !== 0) {
-        this.finishJob(threadWorker, (job) => {
-          job.reject(new Error(`Worker exited with code ${code}`))
-        })
-
-        this.replaceWorker(threadWorker)
-        this.processQueue()
-      }
+      // Even a clean exit is a failure if the worker never sent a result.
+      this.detachWorker(
+        threadWorker,
+        new Error(`Worker exited with code ${code}`),
+      )
     })
   }
 
   private processQueue(): void {
-    if (this.stopped || this.jobQueue.length === 0) {
+    if (this.stopped || this.jobQueue.length === 0) return
+
+    const slot = this.workers.find((worker) => !worker.currentJob)
+    if (!slot) return
+
+    while (!this.stopped) {
+      const job = this.jobQueue.shift()
+      if (!job) return
+      slot.currentJob = job
+      slot.currentStatus = null
+      try {
+        this.getWorker(slot).postMessage(this.options.createMessage(job.job))
+      } catch (error) {
+        // A message that cannot be cloned never reached the worker.
+        slot.currentJob = null
+        job.reject(asError(error))
+        continue
+      }
+      slot.currentJobStartedAt = Date.now()
+      this.startJobTimeout(slot)
       return
     }
-
-    const availableWorker = this.workers.find((worker) => !worker.busy)
-    if (!availableWorker) {
-      return
-    }
-
-    const queuedJob = this.jobQueue.shift()
-    if (!queuedJob) {
-      return
-    }
-
-    availableWorker.busy = true
-    availableWorker.currentJob = queuedJob
-    availableWorker.currentJobStartedAt = Date.now()
-    availableWorker.currentStatus = null
-    this.startJobTimeout(availableWorker)
-    availableWorker.worker.postMessage(
-      this.options.createMessage(queuedJob.job),
-    )
   }
 
   async queueJob(job: TJob): Promise<TResult> {
@@ -328,7 +308,7 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
       return Promise.reject(this.stopReason ?? new Error("Worker pool stopped"))
     }
 
-    await this.initWorkers()
+    this.startHeartbeat()
 
     return new Promise((resolve, reject) => {
       this.jobQueue.push({ job, resolve, reject })
@@ -342,6 +322,10 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
     this.stopped = true
     this.stopHeartbeat()
     this.stopReason = reason
+    this.rejectQueuedJobs(reason)
+  }
+
+  private rejectQueuedJobs(reason: Error): void {
     for (const queuedJob of this.jobQueue) {
       queuedJob.reject(reason)
     }
@@ -350,13 +334,10 @@ export class ThreadWorkerPool<TJob, TWorkerInput, TWorkerOutput, TResult> {
 
   async terminate(): Promise<void> {
     this.stopHeartbeat()
+    const reason = this.stopReason ?? new Error("Worker pool terminated")
+    this.rejectQueuedJobs(reason)
     await Promise.all(
-      this.workers.map((worker) => {
-        this.clearWorkerTimeout(worker)
-        return worker.worker.terminate()
-      }),
+      this.workers.map((slot) => this.detachWorker(slot, reason)?.terminate()),
     )
-    this.workers = []
-    this.initialized = false
   }
 }
