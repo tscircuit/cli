@@ -49,7 +49,7 @@ type GenerateCircuitJsonOptions = {
   saveToFile?: boolean
   platformConfig?: PlatformConfig
   injectedProps?: Record<string, unknown>
-  onAsyncEffectStatus?: (asyncEffectName: string) => void
+  onAsyncEffectStatus?: (asyncEffectName: string | null) => void
   autorouterDiagnostics?: AutorouterDiagnosticsOptions
   solverDiagnostics?: SolverDiagnosticsOptions
   sourceFilesystemMd5Hash?: string
@@ -179,17 +179,18 @@ export async function generateCircuitJson({
 
     runner.render()
 
-    const loggedAsyncEffectNames = new Set<string>()
-
+    let lastEffect: string | null = null
     while (!runner.isDoneRendering()) {
-      for (const asyncEffect of runner.getRunningAsyncEffects()) {
-        const asyncEffectName = asyncEffect.effectName
-        if (!asyncEffectName || loggedAsyncEffectNames.has(asyncEffectName)) {
-          continue
+      if (onAsyncEffectStatus) {
+        // An earlier effect can still be running after a newer one finishes.
+        let current: string | null = null
+        for (const effect of runner.getRunningAsyncEffects()) {
+          if (effect.effectName) current = effect.effectName
         }
-
-        loggedAsyncEffectNames.add(asyncEffectName)
-        onAsyncEffectStatus?.(asyncEffectName)
+        if (current !== lastEffect) {
+          lastEffect = current
+          onAsyncEffectStatus(current)
+        }
       }
 
       autorouterDiagnostics.checkTimeout()
@@ -197,6 +198,7 @@ export async function generateCircuitJson({
       runner.render()
     }
 
+    if (lastEffect) onAsyncEffectStatus?.(null)
     runner.emit("renderComplete")
     solverDiagnostics?.finalize()
 
