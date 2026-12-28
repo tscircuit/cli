@@ -1,6 +1,7 @@
-import { basename } from "node:path"
 import { cp } from "node:fs/promises"
+import { basename } from "node:path"
 import { fileURLToPath } from "node:url"
+import type { BuildConfig } from "bun"
 // @ts-ignore
 import tscircuitPackageJson from "tscircuit/package.json"
 
@@ -17,7 +18,7 @@ const ALLOW_BUNDLING = [
   "circuit-json-to-pnp-csv",
 ]
 
-const result = await Bun.build({
+export const getBunBuildConfig = (outdir = "./dist"): BuildConfig => ({
   entrypoints: [
     "./cli/main.ts",
     "./cli/build/build.worker.ts",
@@ -25,7 +26,7 @@ const result = await Bun.build({
     "./lib/index.ts",
   ],
   target: "node",
-  outdir: "./dist",
+  outdir,
   // The drawing renderer and simulation pipeline use newer Circuit JSON schemas.
   plugins: [
     {
@@ -38,6 +39,16 @@ const result = await Bun.build({
             ? undefined
             : { path: "circuit-json", external: true },
         )
+      },
+    },
+    {
+      name: "replace-bundled-make-vfs",
+      setup(build) {
+        build.onResolve({ filter: /^make-vfs$/ }, () => ({
+          path: fileURLToPath(
+            new URL("../lib/shared/virtual-file-system.ts", import.meta.url),
+          ),
+        }))
       },
     },
   ],
@@ -56,26 +67,30 @@ const result = await Bun.build({
   ],
 })
 
-const { outputs, success } = result
+if (import.meta.main) {
+  const result = await Bun.build(getBunBuildConfig())
+  const { outputs, success } = result
 
-if (!success) {
-  console.error("Build failed", result.logs)
-  process.exit(1)
-}
+  if (!success) {
+    console.error("Build failed", result.logs)
+    process.exit(1)
+  }
 
-// Palace's bundled orchestration resolves these scripts beside main.js.
-await cp(
-  fileURLToPath(
-    new URL("./python/", import.meta.resolve("simulate-return-current/palace")),
-  ),
-  "./dist/cli/python",
-  { recursive: true },
-)
-
-for (const output of outputs) {
-  console.log(
-    `${basename(output.path)} ${(output.size / 1024 / 1024).toFixed(2)} MB`,
+  // Palace's bundled orchestration resolves these scripts beside main.js.
+  await cp(
+    fileURLToPath(
+      new URL(
+        "./python/",
+        import.meta.resolve("simulate-return-current/palace"),
+      ),
+    ),
+    "./dist/cli/python",
+    { recursive: true },
   )
-}
 
-export {}
+  for (const output of outputs) {
+    console.log(
+      `${basename(output.path)} ${(output.size / 1024 / 1024).toFixed(2)} MB`,
+    )
+  }
+}

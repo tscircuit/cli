@@ -5,23 +5,23 @@ import type { PlatformConfig } from "@tscircuit/props"
 import type { AnyCircuitElement } from "circuit-json"
 import Debug from "debug"
 import { abbreviateStringifyObject } from "lib/utils/abbreviate-stringify-object"
-import { getVirtualFileSystemFromDirPath } from "make-vfs"
 import {
   AutorouterDiagnostics,
   type AutorouterDiagnosticsOptions,
 } from "./autorouter-diagnostics"
 import { attachAutoroutingArtifacts } from "./autorouting-artifacts"
-import { importFromUserLand } from "./importFromUserLand"
-import { registerStaticAssetLoaders } from "./register-static-asset-loaders"
-import { rethrowWithProjectSetupHint } from "./rethrow-with-project-setup-hint"
 import {
   addSourceFilesystemHashToCircuitJson,
   getSourceFilesystemMd5Hash,
 } from "./circuit-json-build-cache"
+import { importFromUserLand } from "./importFromUserLand"
+import { registerStaticAssetLoaders } from "./register-static-asset-loaders"
+import { rethrowWithProjectSetupHint } from "./rethrow-with-project-setup-hint"
 import {
   SolverDiagnostics,
   type SolverDiagnosticsOptions,
 } from "./solver-diagnostics"
+import { getVirtualFileSystemFromDirPath } from "./virtual-file-system"
 
 const debug = Debug("tsci:generate-circuit-json")
 
