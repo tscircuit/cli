@@ -37,6 +37,47 @@ export function analyzeCircuitJson(circuitJson: any[]): {
   return { errors, warnings }
 }
 
+/**
+ * How many diagnostics of one type are printed in full. `tsci build` uses the
+ * same cap; a board with one placement mistake can repeat a single message
+ * hundreds of times, and printing all of them buries the ones that differ.
+ */
+const MAX_DIAGNOSTICS_PER_TYPE = 10
+
+const formatIssueLines = (issues: CircuitJsonIssue[]): string[] => {
+  const countByType = new Map<string, number>()
+  const lines: string[] = []
+
+  for (const issue of issues) {
+    const issueType = getIssueType(issue)
+    const count = (countByType.get(issueType) ?? 0) + 1
+    countByType.set(issueType, count)
+    if (count <= MAX_DIAGNOSTICS_PER_TYPE) {
+      lines.push(`- ${issueType}: ${issue.message ?? ""}`)
+    }
+  }
+
+  let omitted = false
+  for (const [issueType, count] of countByType) {
+    if (count > MAX_DIAGNOSTICS_PER_TYPE) {
+      omitted = true
+      lines.push(
+        `… ${count - MAX_DIAGNOSTICS_PER_TYPE} more ${issueType} not shown`,
+      )
+    }
+  }
+
+  if (omitted) {
+    lines.push("")
+    lines.push("by type:")
+    for (const [issueType, count] of countByType) {
+      lines.push(`  ${count}  ${issueType}`)
+    }
+  }
+
+  return lines
+}
+
 export function formatCircuitJsonDiagnostics({
   errors,
   warnings,
@@ -44,11 +85,10 @@ export function formatCircuitJsonDiagnostics({
   errors: CircuitJsonIssue[]
   warnings: CircuitJsonIssue[]
 }): string {
-  const lines = [`Errors: ${errors.length}`, `Warnings: ${warnings.length}`]
-
-  for (const issue of [...errors, ...warnings]) {
-    lines.push(`- ${getIssueType(issue)}: ${issue.message ?? ""}`)
-  }
-
-  return lines.join("\n")
+  return [
+    `Errors: ${errors.length}`,
+    `Warnings: ${warnings.length}`,
+    ...formatIssueLines(errors),
+    ...formatIssueLines(warnings),
+  ].join("\n")
 }
