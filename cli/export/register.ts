@@ -31,7 +31,10 @@ export const registerExport = (program: Command) => {
       "-f, --format <format>",
       `Output format (${ALLOWED_EXPORT_FORMATS.join(", ")})`,
     )
-    .option("-o, --output <path>", "Output file path")
+    .option(
+      "-o, --output <path>",
+      "Output file path (relative paths resolve from the current working directory)",
+    )
     .option("--fps <number>", "Explosion MP4 frames per second (default: 24)")
     .option(
       "--width <pixels>",

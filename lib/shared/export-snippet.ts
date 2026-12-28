@@ -160,10 +160,11 @@ export const exportSnippet = async ({
   const projectDir = path.dirname(filePath)
   const outputBaseName = path.basename(filePath).replace(/\.[^.]+$/, "")
   const outputFileName = `${outputBaseName}${OUTPUT_EXTENSIONS[format]}`
-  let outputDestination =
-    outputPath && path.isAbsolute(outputPath)
-      ? outputPath
-      : path.join(projectDir, outputPath ?? outputFileName)
+  // A relative -o/--output is resolved from the current working directory, like
+  // most CLIs. With no -o the export is written next to the input file.
+  let outputDestination = outputPath
+    ? path.resolve(process.cwd(), outputPath)
+    : path.join(projectDir, outputFileName)
 
   // Handle kicad-library separately - it doesn't need generateCircuitJson
   if (format === "kicad-library") {
