@@ -11,8 +11,7 @@ import kleur from "kleur"
 import { getEntrypoint } from "lib/shared/get-entrypoint"
 import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
 import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
-import type { QuoteOptions } from "../shared"
-import { getJlcpcbOrderOptions } from "./get-jlcpcb-order-options"
+import { getJlcpcbOrderOptions, type QuoteOptions } from "../shared"
 
 /** Messages go to stderr so `--json` keeps stdout parseable. */
 const logToStderr = (message: string) => console.error(message)
