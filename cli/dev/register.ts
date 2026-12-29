@@ -1,4 +1,4 @@
-import type { Command } from "commander"
+import { type Command, InvalidArgumentError } from "commander"
 import * as fs from "node:fs"
 import * as net from "node:net"
 import * as path from "node:path"
@@ -45,7 +45,20 @@ export const registerDev = (program: Command) => {
     .command("dev")
     .description("Start development server for a package")
     .argument("[file]", "Path to the package file or directory")
-    .option("-p, --port <number>", "Port to run server on", "3020")
+    .option(
+      "-p, --port <number>",
+      "Port to run server on",
+      (value) => {
+        const port = Number(value)
+        if (!/^\d+$/.test(value) || port < 1 || port > 65535) {
+          throw new InvalidArgumentError(
+            "Port must be an integer between 1 and 65535",
+          )
+        }
+        return port
+      },
+      3020,
+    )
     .option("--kicad-pcm", "Enable KiCad PCM proxy server at /pcm/*")
     .option("--jscdn-dir <path>", "Serve prepared JS CDN packages at /jscdn/*")
     .option(
@@ -72,7 +85,7 @@ export const registerDev = (program: Command) => {
       async (
         file: string,
         options: {
-          port: string
+          port: number
           kicadPcm?: boolean
           jscdnDir?: string
           autorouterDebug?: boolean
@@ -82,7 +95,7 @@ export const registerDev = (program: Command) => {
           autorouterDumpSrj?: string | boolean
         },
       ) => {
-        let port = parseInt(options.port)
+        let port = options.port
         const startTime = Date.now()
 
         while (!(await isPortAvailable(port))) {
