@@ -5,13 +5,12 @@ import {
   formatJlcpcbQuote,
   type JlcpcbQuote,
   parseCircuitJson,
-  validateQuoteOptions,
 } from "@tscircuit/circuit-json-to-jlcpcb-quote"
 import kleur from "kleur"
 import { getEntrypoint } from "lib/shared/get-entrypoint"
 import { getOrGenerateCircuitJson } from "lib/shared/get-or-generate-circuit-json"
 import { isCircuitJsonFile } from "lib/shared/is-circuit-json-file"
-import { getJlcpcbOrderOptions, type QuoteOptions } from "../shared"
+import type { QuoteOptions } from "../shared"
 
 /** Messages go to stderr so `--json` keeps stdout parseable. */
 const logToStderr = (message: string) => console.error(message)
@@ -53,8 +52,6 @@ export const estimateJlcpcbQuoteForFile = async ({
       `Cannot assemble ${options.assembled} boards from ${options.quantity} PCBs; --assembled must not exceed --quantity`,
     )
   }
-  const order = getJlcpcbOrderOptions(options)
-  validateQuoteOptions(order)
   const filePath = await getEntrypoint({
     filePath: file,
     onSuccess: (message) => logToStderr(kleur.gray(message)),
@@ -67,7 +64,17 @@ export const estimateJlcpcbQuoteForFile = async ({
   const showProgress = !options.json && process.stderr.isTTY
   const quote = await convertCircuitJsonToJlcpcbQuote({
     circuitJson,
-    ...order,
+    quantity: options.quantity,
+    panelDesigns: options.panelDesigns,
+    pcbPanelFee: options.pcbPanelFee,
+    pcbBaseCost: options.pcbBaseCost,
+    assembledQuantity: options.assembly ? options.assembled : undefined,
+    assembly: options.assembly ? options.pcba : "none",
+    surfaceFinish: options.finish,
+    carrier: options.carrier,
+    shippingCost: options.shippingCost,
+    shippingWeightKg: options.weight,
+    unresolvedParts: "exclude",
     onProgress: showProgress
       ? ({ completedLines, totalLines }) =>
           process.stderr.write(
