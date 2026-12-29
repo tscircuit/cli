@@ -1,6 +1,5 @@
-import { test } from "bun:test"
-import assert from "node:assert/strict"
-import { getJlcpcbOrderOptions } from "../../../cli/quote/estimate/get-jlcpcb-order-options"
+import { expect, test } from "bun:test"
+import { getJlcpcbOrderOptions } from "cli/quote/estimate/get-jlcpcb-order-options"
 
 test("forward panel count independently of production and assembly counts", () => {
   const options = getJlcpcbOrderOptions({
@@ -15,7 +14,7 @@ test("forward panel count independently of production and assembly counts", () =
     carrier: "dhl",
     shippingCost: 18.5,
   })
-  assert.deepEqual(options, {
+  expect(options).toEqual({
     quantity: 10,
     assembledQuantity: 2,
     assembly: "economic",
