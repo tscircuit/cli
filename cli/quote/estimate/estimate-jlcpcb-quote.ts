@@ -66,8 +66,6 @@ export const estimateJlcpcbQuoteForFile = async ({
     circuitJson,
     quantity: options.quantity,
     panelDesigns: options.panelDesigns,
-    pcbPanelFee: options.pcbPanelFee,
-    pcbBaseCost: options.pcbBaseCost,
     assembledQuantity: options.assembly ? options.assembled : undefined,
     assembly: options.assembly ? options.pcba : "none",
     surfaceFinish: options.finish,

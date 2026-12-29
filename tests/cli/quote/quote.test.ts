@@ -244,51 +244,30 @@ test(
 )
 
 test(
-  "the CLI uses panel-aware JLCPCB pricing without network lookups",
+  "tsci quote estimate reports partial pricing for unsupported panel quantities",
   async () => {
     const { tmpDir, runCommand } = await getCliTestFixture()
     await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
-    const bare = "tsci quote estimate board.circuit.tsx --no-assembly"
-    const cmd = `${bare} --json`
-    const invalid = await runCommand(`${cmd} --pcb-panel-fee 3`)
-    expect(invalid.exitCode).toBe(1)
-    expect(invalid.stderr).toContain("two distinct designs")
-    const panel = `${cmd} --panel-designs 3`
-    const invalidCost = await runCommand(`${panel} --pcb-base-cost 0.001`)
-    expect(invalidCost.exitCode).toBe(1)
-    expect(invalidCost.stderr).toContain("whole cents")
 
-    const partial = await runCommand(panel)
-    expect(partial.exitCode).toBe(0)
-    expect(JSON.parse(partial.stdout).summary).toMatchObject({
-      partial: true,
-      missingPanelFee: true,
-      unconfirmedSpecialOffer: true,
-    })
-    const waived = await runCommand(`${panel} --pcb-panel-fee 0`)
-    expect(waived.exitCode).toBe(0)
-    const summary = JSON.parse(waived.stdout).summary
-    expect(summary.missingPanelFee).toBeFalsy()
-    expect(summary.unconfirmedSpecialOffer).toBe(true)
-    expect(summary.partial).toBe(true)
-
-    const text = await runCommand(`${bare} --panel-designs 3`)
-    expect(text.exitCode).toBe(0)
-    expect(text.stdout).toContain("Partial total")
-    expect(text.stdout).not.toContain("Grand total")
-
-    const priced = await runCommand(
-      `${panel} --pcb-panel-fee 10 --pcb-base-cost 12`,
-    )
-    expect(priced.exitCode).toBe(0)
-    const quote = JSON.parse(priced.stdout)
+    const command =
+      "tsci quote estimate board.circuit.tsx --no-assembly --quantity 15 --panel-designs 3"
+    const { stdout, exitCode } = await runCommand(`${command} --json`)
+    expect(exitCode).toBe(0)
+    const quote = JSON.parse(stdout)
     expect(quote.order).toMatchObject({
-      quantity: 5,
+      quantity: 15,
       assembledQuantity: 0,
       panelDesigns: 3,
     })
-    expect(quote.fabricationTotal).toBe(24.05)
-    expect(quote.partial).toBeFalsy()
+    expect(quote.summary).toMatchObject({
+      partial: true,
+      missingPanelFee: true,
+    })
+
+    const text = await runCommand(command)
+    expect(text.exitCode).toBe(0)
+    expect(text.stdout).toContain("Partial total")
+    expect(text.stdout).not.toContain("Grand total")
   },
   { timeout: 60_000 },
 )

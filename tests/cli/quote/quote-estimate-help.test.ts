@@ -30,8 +30,6 @@ test(
     for (const option of [
       "--assembled",
       "--panel-designs",
-      "--pcb-panel-fee",
-      "--pcb-base-cost",
       "--pcba",
       "--finish",
       "--carrier",
