@@ -244,6 +244,28 @@ test(
 )
 
 test(
+  "tsci quote estimate prices a customer panel from its design count",
+  async () => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
+
+    const { stdout, exitCode } = await runCommand(
+      "tsci quote estimate board.circuit.tsx --no-assembly --quantity 5 --panel-designs 3 --json",
+    )
+    expect(exitCode).toBe(0)
+    const quote = JSON.parse(stdout)
+    expect(quote.order.panelDesigns).toBe(3)
+    expect(quote.fabricationLineItems[1]).toMatchObject({
+      key: "pcb_panel",
+      cost: 8.12,
+    })
+    expect(quote.fabricationTotal).toBe(14.37)
+    expect(quote.partial).toBeFalsy()
+  },
+  { timeout: 60_000 },
+)
+
+test(
   "tsci quote estimate reports partial pricing for unsupported panel quantities",
   async () => {
     const { tmpDir, runCommand } = await getCliTestFixture()
