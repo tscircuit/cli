@@ -21,6 +21,7 @@ import { shouldIgnorePath } from "lib/shared/should-ignore-path"
 import type { TypedKyInstance } from "typed-ky"
 import { getPackageFilePaths } from "./get-package-file-paths"
 import { CoalescedFileSync } from "./coalesced-file-sync"
+import { DevOutputWriter } from "./dev-output-writer"
 
 const debug = Debug("tscircuit:devserver")
 
@@ -99,6 +100,9 @@ export class DevServer {
 
   /** Whether to enable the KiCad PCM proxy server */
   kicadPcm: boolean
+  /** Whether to write built outputs (e.g. dist/<board>/circuit.json) on rebuild */
+  writeOutputs: boolean
+  outputWriter?: DevOutputWriter
   jscdnDir?: string
   autorouterDebug: boolean
   autorouterPhase?: string
@@ -147,6 +151,7 @@ export class DevServer {
     componentFilePath,
     projectDir,
     kicadPcm,
+    writeOutputs,
     jscdnDir,
     autorouterDebug,
     autorouterPhase,
@@ -155,6 +160,7 @@ export class DevServer {
     componentFilePath: string
     projectDir?: string
     kicadPcm?: boolean
+    writeOutputs?: boolean
     jscdnDir?: string
     autorouterDebug?: boolean
     autorouterPhase?: string
@@ -163,6 +169,13 @@ export class DevServer {
     this.componentFilePath = componentFilePath
     this.projectDir = projectDir ?? path.dirname(componentFilePath)
     this.kicadPcm = kicadPcm ?? false
+    this.writeOutputs = writeOutputs ?? false
+    if (this.writeOutputs) {
+      this.outputWriter = new DevOutputWriter({
+        projectDir: this.projectDir,
+        componentFilePath: this.componentFilePath,
+      })
+    }
     this.jscdnDir = jscdnDir
     this.autorouterDebug = autorouterDebug ?? false
     this.autorouterPhase = autorouterPhase?.trim() || undefined
@@ -237,6 +250,7 @@ export class DevServer {
       atomic: 100,
       ignored: (p) =>
         path.resolve(p) === process.execPath ||
+        Boolean(this.outputWriter?.isGeneratedPath(p)) ||
         shouldIgnorePath(path.relative(this.projectDir, p), this.ignoredFiles),
     })
 
@@ -257,6 +271,7 @@ export class DevServer {
     )
 
     await this.upsertInitialFiles()
+    this.outputWriter?.scheduleBuild({ immediate: true })
   }
 
   async handleFileUpdatedEventFromServer(ev: FileUpdatedEvent) {
@@ -287,6 +302,9 @@ export class DevServer {
         Buffer.from(file.text_content ?? "", "utf-8"),
       )
     }
+    if (!this.outputWriter?.isGeneratedPath(fullPath)) {
+      this.outputWriter?.scheduleBuild()
+    }
   }
 
   async handleFileDeletedEventFromServer(ev: FileDeletedEvent) {
@@ -296,15 +314,27 @@ export class DevServer {
       debug(`Deleting file ${ev.file_path} from filesystem`)
       fs.unlinkSync(fullPath)
     }
+    if (!this.outputWriter?.isGeneratedPath(fullPath)) {
+      this.outputWriter?.scheduleBuild()
+    }
   }
 
   async handleFileChangedOnFilesystem(absoluteFilePath: string) {
+    if (this.outputWriter?.isGeneratedPath(absoluteFilePath)) return
     const relativeFilePath = path.relative(this.projectDir, absoluteFilePath)
-    // We've temporarily disabled upserting manual edits from filesystem changes
-    // because it can be edited by the browser
-    if (relativeFilePath.includes("manual-edits.json")) return
     // Skip files inside the .git directory
     if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
+    // We've temporarily disabled upserting manual edits from filesystem changes
+    // because it can be edited by the browser
+    if (relativeFilePath.includes("manual-edits.json")) {
+      const content = fs.readFileSync(absoluteFilePath)
+      const previous = this.syncedContents.get(relativeFilePath)
+      if (!previous?.equals(content)) {
+        this.syncedContents.set(relativeFilePath, content)
+        this.outputWriter?.scheduleBuild()
+      }
+      return
+    }
     this.autorouterPhaseReached = false
 
     const filePayload = this.createFileUploadPayload(
@@ -327,6 +357,7 @@ export class DevServer {
       initiator: "filesystem_change",
       filePayload,
     })
+    this.outputWriter?.scheduleBuild()
   }
 
   /**
@@ -371,6 +402,7 @@ export class DevServer {
   }
 
   async handleFileRemovedFromFilesystem(absoluteFilePath: string) {
+    if (this.outputWriter?.isGeneratedPath(absoluteFilePath)) return
     const relativeFilePath = path.relative(this.projectDir, absoluteFilePath)
 
     if (shouldIgnorePath(relativeFilePath, this.ignoredFiles)) return
@@ -381,6 +413,8 @@ export class DevServer {
       debug("Skipping delete for empty file path")
       return
     }
+
+    this.outputWriter?.scheduleBuild()
 
     debug(`Deleting file ${relativeFilePath} from server`)
 
@@ -427,6 +461,11 @@ export class DevServer {
     this.syncedContents.delete(relativeFilePath)
   }
   async handleFileRename(oldPath: string, newPath: string) {
+    if (
+      this.outputWriter?.isGeneratedPath(oldPath) ||
+      this.outputWriter?.isGeneratedPath(newPath)
+    )
+      return
     const oldRelativePath = path.relative(this.projectDir, oldPath)
     const newRelativePath = path.relative(this.projectDir, newPath)
 
@@ -445,6 +484,7 @@ export class DevServer {
       initiator: "filesystem_change",
       filePayload,
     })
+    this.outputWriter?.scheduleBuild()
 
     debug(`File renamed from ${oldRelativePath} to ${newRelativePath}`)
   }
@@ -454,7 +494,10 @@ export class DevServer {
       json: {},
     })
 
-    const filePaths = getPackageFilePaths(this.projectDir, this.ignoredFiles)
+    const filePaths = getPackageFilePaths(
+      this.projectDir,
+      this.ignoredFiles,
+    ).filter((filePath) => !this.outputWriter?.isGeneratedPath(filePath))
 
     for (const filePath of filePaths) {
       const relativeFilePath = path.relative(this.projectDir, filePath)
@@ -663,6 +706,7 @@ export class DevServer {
     this.eventsWatcher?.stop()
     await this.filesystemWatcher?.close()
     await this.fileSync.stop()
+    await this.outputWriter?.stop()
     this.httpServer?.close()
   }
 
@@ -699,6 +743,7 @@ export class DevServer {
         `Package ${full_package_name} installed successfully via DevServer.`,
       )
 
+      this.outputWriter?.scheduleBuild()
       await postEvent("PACKAGE_INSTALLED")
     } catch (err) {
       console.error(`Failed to install ${full_package_name}:`, err)
