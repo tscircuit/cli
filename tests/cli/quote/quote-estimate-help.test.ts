@@ -21,14 +21,15 @@ test(
     // The CircuitHub flag says what it uses, and the JLCPCB-only options say so.
     const flag = help.slice(help.indexOf("\n  --circuithub"))
     expect(
-      flag.slice(0, flag.indexOf("-h, --help")).trim(),
+      flag.slice(0, flag.indexOf("-h, --help")).trim().replace(/\s+/g, " "),
     ).toMatchInlineSnapshot(`
-      "--circuithub           Estimate CircuitHub's assembled-board prices instead
-                               (no account or network needed). Uses --quantity and
-                               --json; the JLCPCB options don't apply"
+      "--circuithub Estimate CircuitHub's assembled-board prices instead (no account or network needed). Uses --quantity and --json; the JLCPCB options don't apply"
     `)
     for (const option of [
       "--assembled",
+      "--panel-designs",
+      "--pcb-panel-fee",
+      "--pcb-base-cost",
       "--pcba",
       "--finish",
       "--carrier",

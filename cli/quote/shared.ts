@@ -9,6 +9,9 @@ export interface QuoteOptions {
   assembly: boolean
   quantity: number
   assembled?: number
+  panelDesigns?: number
+  pcbPanelFee?: number
+  pcbBaseCost?: number
   pcba: PcbaType
   finish: SurfaceFinish
   carrier: ShippingCarrier
@@ -27,7 +30,7 @@ const parsePositiveInteger = (label: string) => (text: string) => {
 
 const parseNonNegativeNumber = (label: string) => (text: string) => {
   const amount = Number(text)
-  if (!Number.isFinite(amount) || amount < 0) {
+  if (!text.trim() || !Number.isFinite(amount) || amount < 0) {
     throw new InvalidArgumentError(`${label} must be a number of at least 0.`)
   }
   return amount
@@ -63,6 +66,21 @@ export const addQuoteOptions = (command: Command) =>
       "--assembled <count>",
       "JLCPCB: number of PCBs to assemble, at most --quantity (default: 2, or --quantity if lower)",
       parsePositiveInteger("Assembled boards"),
+    )
+    .option(
+      "--panel-designs <count>",
+      "JLCPCB: distinct designs per panel, counting repeated designs once (default: 1)",
+      parsePositiveInteger("Panel design count"),
+    )
+    .option(
+      "--pcb-base-cost <usd>",
+      "JLCPCB: quoted engineering plus board cost for the entire rigid PCB order, before surcharges",
+      parseNonNegativeNumber("PCB base cost"),
+    )
+    .option(
+      "--pcb-panel-fee <usd>",
+      "JLCPCB: quoted PCB panel fee for the whole order, excluding assembly. Requires at least 2 designs. Enter 0 for a confirmed waiver",
+      parseNonNegativeNumber("PCB panel fee"),
     )
     .option(
       "--pcba <type>",
