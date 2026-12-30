@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test"
 import { writeFile } from "node:fs/promises"
 import path from "node:path"
+import {
+  board,
+  resistor,
+} from "tests/fixtures/circuithub-estimate-circuit-json"
 import { getCliTestFixture } from "tests/fixtures/get-cli-test-fixture"
 
 const BOARD_SOURCE = `export default () => (
@@ -76,6 +80,41 @@ test(
     expect(table.stdout).toContain(
       "No Grid Proto: more than 10 boards (Grid Proto covers 10 or fewer)",
     )
+  },
+  { timeout: 120_000 },
+)
+
+test(
+  "tsci quote estimate --circuithub refuses to price one board with another board's parts",
+  async () => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    const adapter = board()
+    const controller = {
+      ...board(),
+      pcb_board_id: "pcb_board_1",
+      center: { x: 85, y: 0 },
+      width: 100,
+      height: 85,
+      num_layers: 6,
+    }
+    // R1 is on the adapter. The order of the board records must not select
+    // which board gets its placement or change Grid Proto eligibility.
+    for (const boards of [
+      [controller, adapter],
+      [adapter, controller],
+    ]) {
+      await writeFile(
+        path.join(tmpDir, "device.circuit.json"),
+        JSON.stringify([...boards, ...resistor("R1")]),
+      )
+      const result = await runCommand(
+        "tsci quote estimate --circuithub device.circuit.json --json",
+      )
+      expect(result.exitCode).toBe(1)
+      expect(result.stderr).toContain("Found 2 boards")
+      expect(result.stderr).toContain("Estimate each board separately")
+      expect(result.stdout.trim()).toBe("")
+    }
   },
   { timeout: 120_000 },
 )
