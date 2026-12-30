@@ -1,6 +1,6 @@
 import fs from "node:fs/promises"
 import path from "node:path"
-import { KicadFootprintToCircuitJsonConverter } from "kicad-to-circuit-json"
+import { KicadFootprintToCircuitJsonConverter } from "kicad-to-circuit-json-preview"
 
 export const loadKicadFootprint = async (inputPath: string) => {
   const converter = new KicadFootprintToCircuitJsonConverter()
