@@ -117,6 +117,7 @@ test("convert kicad_mod to tsx", async () => {
   const tsxPath = path.join(tmpDir, "R_01005_0402Metric.tsx")
   const tsx = await readFile(tsxPath, "utf-8")
   expect(tsx).toContain("export const R_01005_0402Metric")
+  expect(tsx).toContain("props.name")
   expect(tsx).toContain('text="REFERENCE"')
 })
 
@@ -229,44 +230,41 @@ describe("reusable KiCad footprint labels", () => {
     }
   })
 
-  test.failing(
-    "reference fields and variables resolve to each instance name",
-    () => {
-      for (const [name, x] of [
-        ["U1", -3],
-        ["U2", 3],
-      ]) {
-        expect(circuit).toContainEqual(
-          expect.objectContaining({
-            type: "pcb_silkscreen_text",
-            anchor_position: { x, y: 2 },
-            text: name,
-            font_size: 1,
-          }),
-        )
-        expect(circuit).toContainEqual(
-          expect.objectContaining({
-            type: "pcb_silkscreen_text",
-            anchor_position: { x, y: -2 },
-            text: "REF**",
-          }),
-        )
-        expect(circuit).toContainEqual(
-          expect.objectContaining({
-            type: "pcb_fabrication_note_text",
-            text: name,
-            layer: "top",
-          }),
-        )
-        expect(circuit).toContainEqual(
-          expect.objectContaining({
-            type: "pcb_fabrication_note_text",
-            text: `Part: ${name}`,
-            layer: "bottom",
-            font_size: 0.5,
-          }),
-        )
-      }
-    },
-  )
+  test("reference fields and variables resolve to each instance name", () => {
+    for (const [name, x] of [
+      ["U1", -3],
+      ["U2", 3],
+    ]) {
+      expect(circuit).toContainEqual(
+        expect.objectContaining({
+          type: "pcb_silkscreen_text",
+          anchor_position: { x, y: 2 },
+          text: name,
+          font_size: 1,
+        }),
+      )
+      expect(circuit).toContainEqual(
+        expect.objectContaining({
+          type: "pcb_silkscreen_text",
+          anchor_position: { x, y: -2 },
+          text: "REF**",
+        }),
+      )
+      expect(circuit).toContainEqual(
+        expect.objectContaining({
+          type: "pcb_fabrication_note_text",
+          text: name,
+          layer: "top",
+        }),
+      )
+      expect(circuit).toContainEqual(
+        expect.objectContaining({
+          type: "pcb_fabrication_note_text",
+          text: `Part: ${name}`,
+          layer: "bottom",
+          font_size: 0.5,
+        }),
+      )
+    }
+  })
 })
