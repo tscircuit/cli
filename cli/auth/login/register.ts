@@ -11,12 +11,27 @@ export const registerAuthLogin = (program: Command) => {
   // Define the login action once to share between both commands
   const loginAction = async () => {
     const sessionToken = getSessionToken()
-    const tscircuitHandle = cliConfig.get("tscircuitHandle")
+    const tscircuitHandle = process.env.TSCIRCUIT_TOKEN
+      ? undefined
+      : cliConfig.get("tscircuitHandle")
     if (sessionToken) {
-      const account = await fetchAccount()
+      let account: Awaited<ReturnType<typeof fetchAccount>> = null
+      if (!tscircuitHandle) {
+        try {
+          account = await fetchAccount()
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error)
+          console.error(
+            kleur.red(`Failed to verify existing login session: ${message}`),
+          )
+          process.exit(1)
+        }
+      }
+      const accountIdentity =
+        tscircuitHandle ?? account?.tscircuit_handle ?? account?.account_id
       console.log(
         kleur.yellow(
-          `Already logged in as ${tscircuitHandle ? kleur.bold(`@${tscircuitHandle}`) : kleur.underline(`@${account?.tscircuit_handle ?? account?.account_id}`)}! Use ${kleur.cyan("tsci logout")} to switch accounts.`,
+          `Already logged in${accountIdentity ? ` as ${tscircuitHandle ? kleur.bold(`@${accountIdentity}`) : kleur.underline(`@${accountIdentity}`)}` : ""}! Use ${kleur.cyan("tsci logout")} to switch accounts.`,
         ),
       )
       return

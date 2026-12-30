@@ -25,7 +25,14 @@ export const registerAuthWhoami = (program: Command) => {
         return
       }
 
-      const account = await fetchAccount()
+      let account: Awaited<ReturnType<typeof fetchAccount>>
+      try {
+        account = await fetchAccount()
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        console.error(kleur.red(`Failed to fetch account details: ${message}`))
+        process.exit(1)
+      }
 
       console.log(kleur.bold().green("\nLogged in user:\n"))
       console.log(
