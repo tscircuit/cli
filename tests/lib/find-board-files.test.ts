@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { join } from "node:path"
+import { join, normalize } from "node:path"
 import {
   findBoardFiles,
   findBoardFilesAsync,
@@ -17,8 +17,10 @@ test("prefer a literal directory but still expand patterns without a literal mat
     expect(await find({ projectDir, filePaths: ["boards[v2]"] })).toEqual([
       literal,
     ])
-    expect(
-      await find({ projectDir, filePaths: ["boards[12]/*.circuit.json"] }),
-    ).toEqual([match])
+    const matches = await find({
+      projectDir,
+      filePaths: ["boards[12]/*.circuit.json"],
+    })
+    expect(matches.map(normalize)).toEqual([match])
   }
 })
