@@ -41,3 +41,19 @@ test("source filesystem hash tracks source files and ignores build artifacts", (
   fs.writeFileSync(circuitPath, "export default () => <board width={10} />")
   expect(getSourceFilesystemMd5Hash(circuitPath)).not.toBe(initialHash)
 })
+
+test("source filesystem hash differs for entry files that share a build output path", () => {
+  const projectDir = temporaryDirectory()
+  const circuitPath = path.join(projectDir, "index.circuit.tsx")
+  const otherCircuitPath = path.join(projectDir, "index.tsx")
+  fs.writeFileSync(path.join(projectDir, "package.json"), '{"name":"board"}')
+  fs.writeFileSync(circuitPath, "export default () => <board />")
+  fs.writeFileSync(otherCircuitPath, "export default () => <board />")
+
+  expect(getCircuitJsonBuildOutputPath(otherCircuitPath)).toBe(
+    getCircuitJsonBuildOutputPath(circuitPath),
+  )
+  expect(getSourceFilesystemMd5Hash(otherCircuitPath)).not.toBe(
+    getSourceFilesystemMd5Hash(circuitPath),
+  )
+})

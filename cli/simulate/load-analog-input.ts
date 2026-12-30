@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises"
 import { dirname, resolve } from "node:path"
 import { gunzipSync } from "node:zlib"
-import type { PipelineModeling } from "@tscircuit/signal-integrity-pipeline"
 import type { PlatformConfig } from "@tscircuit/props"
 import type { AnyCircuitElement } from "circuit-json"
 import { generateCircuitJson } from "lib/shared/generate-circuit-json"
@@ -16,14 +15,12 @@ export const loadAnalogInput = async ({
   platformConfig: PlatformConfig
 }) => {
   if (!file.endsWith(".json") && !file.endsWith(".json.gz")) {
-    return {
-      ...(await generateCircuitJson({
-        filePath: resolve(file),
-        projectDir,
-        platformConfig,
-      })),
-      baseDir: projectDir,
-    }
+    const { circuitJson } = await generateCircuitJson({
+      filePath: resolve(file),
+      projectDir,
+      platformConfig,
+    })
+    return { circuitJson, baseDir: projectDir }
   }
 
   const readJson = async (filename: string) => {
@@ -45,9 +42,6 @@ export const loadAnalogInput = async ({
   }
   return {
     circuitJson: circuitJson as AnyCircuitElement[],
-    modeling: (isPipelineEntry ? (entry.modeling ?? entry) : undefined) as
-      | PipelineModeling
-      | undefined,
     baseDir: isPipelineEntry ? dirname(resolve(file)) : projectDir,
   }
 }
