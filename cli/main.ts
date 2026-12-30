@@ -36,11 +36,14 @@ import { registerDoctor } from "./doctor/register"
 import { registerExport } from "./export/register"
 import { registerImport } from "./import/register"
 import { registerInit } from "./init/register"
+import { registerInspectFootprint } from "./inspect/footprint/register"
+import { registerInspect } from "./inspect/register"
 import { registerInstall } from "./install/register"
 import { registerPush } from "./push/register"
 import { registerQuoteCreate } from "./quote/create/register"
 import { registerQuoteEstimate } from "./quote/estimate/register"
 import { registerQuoteRefresh } from "./quote/refresh/register"
+import { registerQuoteComponentRefreshPrice } from "./quote/refresh-component-price/register"
 import { registerQuote } from "./quote/register"
 import { registerReportAutorouter } from "./report/autorouter/register"
 import { registerReport } from "./report/register"
@@ -54,6 +57,8 @@ import { registerSetup } from "./setup/register"
 import { registerSimulate } from "./simulate/register"
 import { registerSnapshot } from "./snapshot/register"
 import { registerTranspile } from "./transpile/register"
+import { registerTools } from "./tools/register"
+import { registerToolsPowerDesign } from "./tools/power-design/register"
 import { registerUpgradeCommand } from "./upgrade/register"
 import { registerUpdate } from "./update/register"
 
@@ -113,6 +118,7 @@ registerQuote(program)
 registerQuoteEstimate(program)
 registerQuoteCreate(program)
 registerQuoteRefresh(program)
+registerQuoteComponentRefreshPrice(program)
 
 registerRegistry(program)
 registerRegistryPackages(program)
@@ -122,7 +128,12 @@ registerRegistryPackagesUpdate(program)
 registerSearch(program)
 registerImport(program)
 registerConvert(program)
+registerInspect(program)
+registerInspectFootprint(program)
 registerSimulate(program)
+
+registerTools(program)
+registerToolsPowerDesign(program)
 
 // Manually handle top-level --version, -v, and -V flags.
 // Do not intercept subcommand arguments, e.g. `tsci agent --version` should

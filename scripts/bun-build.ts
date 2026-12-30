@@ -26,8 +26,25 @@ const result = await Bun.build({
   ],
   target: "node",
   outdir: "./dist",
+  // The drawing renderer and simulation pipeline use newer Circuit JSON schemas.
+  plugins: [
+    {
+      name: "bundled-circuit-json-schemas",
+      setup(build) {
+        build.onResolve({ filter: /^circuit-json$/ }, ({ importer }) =>
+          /[/\\]@tscircuit[/\\](?:circuit-json-to-drawing|signal-integrity-pipeline)[/\\]/.test(
+            importer,
+          )
+            ? undefined
+            : { path: "circuit-json", external: true },
+        )
+      },
+    },
+  ],
   external: [
-    ...tscircuitPackageJsonDeps.filter((dep) => !ALLOW_BUNDLING.includes(dep)),
+    ...tscircuitPackageJsonDeps.filter(
+      (dep) => dep !== "circuit-json" && !ALLOW_BUNDLING.includes(dep),
+    ),
     "zod",
     "tscircuit",
     "typescript",

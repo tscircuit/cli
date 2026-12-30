@@ -2,7 +2,6 @@ import { expect, test } from "bun:test"
 import { writeFile } from "node:fs/promises"
 import path from "node:path"
 import { getCliTestFixture } from "tests/fixtures/get-cli-test-fixture"
-import { startFakeCircuithubServer } from "tests/fixtures/start-fake-circuithub-server"
 
 const BOARD_SOURCE = `export default () => (
   <board width="20mm" height="20mm">
@@ -19,10 +18,9 @@ const BOARD_SOURCE = `export default () => (
 test(
   "tsci quote create --circuithub --wait quotes once CircuitHub has measured the board",
   async () => {
-    const circuithub = await startFakeCircuithubServer()
-    const { tmpDir, runCommand } = await getCliTestFixture({
+    const { tmpDir, runCommand, circuithub } = await getCliTestFixture({
+      circuithub: { autoMeasureBoards: true },
       env: {
-        CIRCUITHUB_API_URL: circuithub.apiUrl,
         CIRCUITHUB_TOKEN: "test-circuithub-token",
       },
     })
@@ -36,19 +34,27 @@ test(
     expect(stderr).toContain(
       "Waiting for CircuitHub to measure the board (usually ~1.5 min)...",
     )
-    // The board is measured on the second read; only then is it quoted.
+    // Measurement completes asynchronously; only then is the board quoted.
     expect(
-      circuithub.requests.map((request) => `${request.method} ${request.path}`),
+      circuithub.requests
+        .filter((request) => request.path !== "/v1/revisions/78/board")
+        .map((request) => `${request.method} ${request.path}`),
     ).toEqual([
-      "POST /v1/projects/upload-urls",
-      "POST /v1/projects",
-      "GET /v1/projects/9001/status",
-      "GET /v1/revisions/77/board",
-      "GET /v1/revisions/77/board",
+      "POST /v1/upload-sessions?workspace=acme",
+      `POST /v1/upload-sessions/${[...circuithub.db.uploadSessions.keys()][0]}/import`,
+      "GET /v1/projects/9002/status",
       "POST /v1/quotes",
-      "GET /v1/projects/9001/bom",
+      "GET /v1/projects/9002/bom",
     ])
+    expect(
+      circuithub.requests.filter(
+        (request) => request.path === "/v1/revisions/78/board",
+      ).length,
+    ).toBeGreaterThanOrEqual(2)
     expect(stdout).toContain("Discount is CircuitHub's Grid Proto price")
+    expect(stdout).toContain(
+      "Board   20 × 20 mm, 2 layers, trace 0.15 mm, gap 0.15 mm, drill 0.3 mm",
+    )
     expect(stdout).not.toContain("PRELIMINARY")
   },
   { timeout: 120_000 },
