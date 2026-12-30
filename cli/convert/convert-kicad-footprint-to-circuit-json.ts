@@ -1,21 +1,16 @@
 import fs from "node:fs/promises"
 import path from "node:path"
-import type { AnyCircuitElement } from "circuit-json"
 import { KicadFootprintToCircuitJsonConverter } from "kicad-to-circuit-json"
 
-export const convertKicadFootprintToCircuitJson = async (inputPath: string) => {
-  return convertKicadFootprintContent(
-    inputPath,
+export const loadKicadFootprint = async (inputPath: string) => {
+  const converter = new KicadFootprintToCircuitJsonConverter()
+  converter.addFile(
+    path.basename(inputPath),
     await fs.readFile(inputPath, "utf-8"),
   )
+  converter.runUntilFinished()
+  return converter
 }
 
-export const convertKicadFootprintContent = (
-  inputPath: string,
-  modContent: string,
-) => {
-  const converter = new KicadFootprintToCircuitJsonConverter()
-  converter.addFile(path.basename(inputPath), modContent)
-  converter.runUntilFinished()
-  return converter.getOutput() as AnyCircuitElement[]
-}
+export const convertKicadFootprintToCircuitJson = async (inputPath: string) =>
+  (await loadKicadFootprint(inputPath)).getOutput()
