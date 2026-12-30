@@ -4,24 +4,27 @@ import { join } from "node:path"
 import { getCliTestFixture } from "../../fixtures/get-cli-test-fixture"
 
 test.each([
-  ["invalid JSON", '{"snapshotsDir":"previews",}'],
+  ["invalid JSON", '{"snapshotsDir":"previews",}', "SyntaxError"],
   [
     "invalid setting",
     '{"snapshotsDir":"previews","useCloudAutorouting":"off"}',
+    "useCloudAutorouting",
   ],
 ])(
   "config set preserves a project config with %s",
-  async (_, original) => {
+  async (_, original, diagnostic) => {
     const { tmpDir, runCommand } = await getCliTestFixture()
     const configPath = join(tmpDir, "tscircuit.config.json")
     await writeFile(configPath, original)
 
-    const { exitCode, stderr } = await runCommand(
+    const { exitCode, stdout, stderr } = await runCommand(
       "tsci config set mainEntrypoint board.tsx",
     )
     expect(await readFile(configPath, "utf8")).toBe(original)
     expect(exitCode).toBe(1)
-    expect(stderr).toContain("tscircuit.config.json")
+    expect(stderr).toContain("Cannot update tscircuit.config.json")
+    expect(stderr).toContain(diagnostic)
+    expect(stdout).not.toContain("successfully")
   },
   30_000,
 )
