@@ -9,6 +9,7 @@ export interface QuoteOptions {
   assembly: boolean
   quantity: number
   assembled?: number
+  panelDesigns?: number
   pcba: PcbaType
   finish: SurfaceFinish
   carrier: ShippingCarrier
@@ -63,6 +64,11 @@ export const addQuoteOptions = (command: Command) =>
       "--assembled <count>",
       "JLCPCB: number of PCBs to assemble, at most --quantity (default: 2, or --quantity if lower)",
       parsePositiveInteger("Assembled boards"),
+    )
+    .option(
+      "--panel-designs <count>",
+      "JLCPCB: distinct designs per panel, counting repeated designs once (default: 1)",
+      parsePositiveInteger("Panel design count"),
     )
     .option(
       "--pcba <type>",

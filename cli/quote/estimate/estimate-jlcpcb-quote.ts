@@ -65,6 +65,7 @@ export const estimateJlcpcbQuoteForFile = async ({
   const quote = await convertCircuitJsonToJlcpcbQuote({
     circuitJson,
     quantity: options.quantity,
+    panelDesigns: options.panelDesigns,
     assembledQuantity: options.assembly ? options.assembled : undefined,
     assembly: options.assembly ? options.pcba : "none",
     surfaceFinish: options.finish,
