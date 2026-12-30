@@ -1,0 +1,74 @@
+import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises"
+import path from "node:path"
+import { getRegistryApiKy } from "lib/registry-api/get-ky"
+import { getReferenceCircuitFiles } from "./get-reference-circuit-files"
+import type { matchPowerReferences } from "./match-power-references"
+import { assertNewOutputDirectory } from "./assert-new-output-directory"
+
+type OutputFilePath = string
+
+export async function downloadReferenceCircuits({
+  matches,
+  outputDir,
+}: {
+  matches: ReturnType<typeof matchPowerReferences>
+  outputDir: string
+}) {
+  const downloads: Omit<
+    Awaited<ReturnType<typeof getReferenceCircuitFiles>>,
+    "files"
+  >[] = []
+  const errors: string[] = []
+  assertNewOutputDirectory(outputDir)
+  if (!matches.length) return { downloads, errors }
+  const destination = path.resolve(outputDir)
+  const ky = getRegistryApiKy().extend({ signal: AbortSignal.timeout(30_000) })
+  const artifacts = new Map<OutputFilePath, Buffer>()
+  for (let offset = 0; offset < matches.length; offset += 4) {
+    const batch = matches.slice(offset, offset + 4)
+    const outcomes = await Promise.allSettled(
+      batch.map((match) =>
+        getReferenceCircuitFiles({ match, outputDir: destination }, ky),
+      ),
+    )
+    for (const [index, outcome] of outcomes.entries()) {
+      if (outcome.status === "rejected") {
+        errors.push(
+          `${batch[index]!.reference.name}: ${
+            outcome.reason instanceof Error
+              ? outcome.reason.message
+              : String(outcome.reason)
+          }`,
+        )
+        continue
+      }
+      const { files, ...download } = outcome.value
+      for (const { file_path, content } of files) {
+        const previousContent = artifacts.get(file_path)
+        if (previousContent && !previousContent.equals(content))
+          throw new Error(`Conflicting published artifacts: ${file_path}`)
+        artifacts.set(file_path, content)
+      }
+      downloads.push(download)
+    }
+  }
+  if (!downloads.length) return { downloads, errors }
+  await mkdir(path.dirname(destination), { recursive: true })
+  const stagingDir = await mkdtemp(
+    path.join(path.dirname(destination), ".power-design-"),
+  )
+  try {
+    for (const [file_path, content] of artifacts) {
+      const stagedPath = path.resolve(stagingDir, file_path)
+      if (!stagedPath.startsWith(`${stagingDir}${path.sep}`))
+        throw new Error("Artifact path is outside the output directory")
+      await mkdir(path.dirname(stagedPath), { recursive: true })
+      await writeFile(stagedPath, content, { flag: "wx" })
+    }
+    assertNewOutputDirectory(outputDir)
+    await rename(stagingDir, destination)
+  } finally {
+    await rm(stagingDir, { recursive: true, force: true })
+  }
+  return { downloads, errors }
+}

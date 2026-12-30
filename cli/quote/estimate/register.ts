@@ -1,6 +1,7 @@
 import type { Command } from "commander"
 import kleur from "kleur"
 import { type QuoteOptions, addQuoteOptions, getQuoteCommand } from "../shared"
+import { estimateCircuithubQuoteForFile } from "./estimate-circuithub-quote"
 import { estimateJlcpcbQuoteForFile } from "./estimate-jlcpcb-quote"
 
 export const registerQuoteEstimate = (program: Command) => {
@@ -8,17 +9,29 @@ export const registerQuoteEstimate = (program: Command) => {
     getQuoteCommand(program)
       .command("estimate")
       .description(
-        "Estimate the JLCPCB cost of manufacturing a board: fabrication, assembly, parts, shipping and taxes",
+        "Estimate the cost of manufacturing a board, offline: at JLCPCB (fabrication, assembly, parts, shipping and taxes), or with --circuithub at CircuitHub (boards, parts and assembly for each offer, excluding shipping and tax)",
       ),
-  ).action(async (file: string | undefined, options: QuoteOptions) => {
-    try {
-      const quote = await estimateJlcpcbQuoteForFile({ file, options })
-      if (!quote) process.exitCode = 1
-    } catch (error) {
-      console.error(
-        kleur.red(error instanceof Error ? error.message : String(error)),
-      )
-      process.exitCode = 1
-    }
-  })
+  )
+    .option(
+      "--circuithub",
+      "Estimate CircuitHub's assembled-board prices instead (no account or network needed). Uses --quantity and --json; the JLCPCB options don't apply",
+    )
+    .action(
+      async (
+        file: string | undefined,
+        options: QuoteOptions & { circuithub?: boolean },
+      ) => {
+        try {
+          const quote = options.circuithub
+            ? await estimateCircuithubQuoteForFile({ file, options })
+            : await estimateJlcpcbQuoteForFile({ file, options })
+          if (!quote) process.exitCode = 1
+        } catch (error) {
+          console.error(
+            kleur.red(error instanceof Error ? error.message : String(error)),
+          )
+          process.exitCode = 1
+        }
+      },
+    )
 }

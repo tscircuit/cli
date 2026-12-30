@@ -125,6 +125,7 @@ type ActivePhase = {
   lastProgressLogAt: number
   hasLoggedStart: boolean
   longRunningLoggingStarted: boolean
+  hasLoggedComputeCost: boolean
   lastProgress?: AutoroutingEventPayload
 }
 
@@ -319,6 +320,7 @@ export class AutorouterDiagnostics {
       lastProgressLogAt: 0,
       hasLoggedStart: false,
       longRunningLoggingStarted: false,
+      hasLoggedComputeCost: false,
     }
 
     if (this.options.enabled && !this.hasWrittenPlacementSnapshot) {
@@ -625,13 +627,25 @@ export class AutorouterDiagnostics {
     const computeCostSummary = this.getLabeledComputeCost(event)
     if (!computeCostSummary) return undefined
 
-    const shouldPrint =
-      this.options.enabled || (outcome === "error" && this.options.logOnError)
-    if (shouldPrint) {
-      const hardest = formatHardestConnections(computeCostSummary)
-      if (hardest) this.log(`  hardest connections: ${hardest}`)
+    const activePhase = this.matchActivePhase(event)
+    const isLongRunning = activePhase?.longRunningLoggingStarted
+    const isLoggedError = outcome === "error" && this.options.logOnError
+    if (this.options.enabled || isLongRunning || isLoggedError) {
+      this.logHardestConnections(computeCostSummary, activePhase)
     }
     return computeCostSummary
+  }
+
+  /** Prints the hardest connections at most once per phase. */
+  private logHardestConnections(
+    computeCostSummary: LabeledComputeCostSummary | undefined,
+    activePhase: ActivePhase | null,
+  ) {
+    if (!computeCostSummary || activePhase?.hasLoggedComputeCost) return
+    const hardest = formatHardestConnections(computeCostSummary)
+    if (!hardest) return
+    this.log(`  hardest connections: ${hardest}`)
+    if (activePhase) activePhase.hasLoggedComputeCost = true
   }
 
   /**
@@ -691,6 +705,10 @@ export class AutorouterDiagnostics {
     if (activePhase.lastProgress) {
       this.logProgress(activePhase, activePhase.lastProgress, performance.now())
     }
+    this.logHardestConnections(
+      this.getLabeledComputeCost(activePhase),
+      activePhase,
+    )
   }
 
   private shouldLogPhaseDetails(activePhase: ActivePhase) {

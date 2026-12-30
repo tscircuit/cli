@@ -31,6 +31,8 @@ test(
       surfaceFinish: "hasl_lead_free",
       carrier: "dhl",
     })
+    expect(quote.order.panelDesignsAssumed).toBe(true)
+    expect(quote.summary.grandTotal.label).toContain("one design assumed")
     expect(quote.features).toMatchObject({
       widthMm: 20,
       heightMm: 20,
@@ -77,12 +79,12 @@ test(
       "Total                   Per board
         PCB fabrication, 10 boards                               $7.05                 $0.71 / PCB
         Additional fees (1)                                      $0.20                 $0.02 / PCB
-        Shipping, UPS Express Saver (DDP) (0.022kg)             $20.00                 $2.00 / PCB
+        Freight only, UPS Express Saver (DDP)                   $20.00                 $2.00 / PCB
         Import duties and taxes (35% of merchandise)             $2.54                 $0.25 / PCB
         Duty and tax disbursement fee                            $4.44                 $0.44 / PCB
         Sales tax (8.625% of merchandise)                        $0.63                 $0.06 / PCB
         ------------------------------------------------------------------------------------------
-        Grand total                                             $34.86                 $3.49 / PCB
+        Grand total (one design assumed)                        $34.86                 $3.49 / PCB
                                               (range $34.86 to $34.86)"
     `)
   },
@@ -115,6 +117,7 @@ test(
     for (const flags of [
       "--quantity 0",
       "--assembled 1.5",
+      "--panel-designs 1.5",
       "--pcba cheapest",
       "--finish gold",
       "--carrier fedex",
@@ -131,6 +134,7 @@ test(
         "--assembled 1.5": "error: option '--assembled <count>' argument '1.5' is invalid. Assembled boards must be a positive integer.",
         "--carrier fedex": "error: option '--carrier <carrier>' argument 'fedex' is invalid. Carrier must be one of: dhl, ups.",
         "--finish gold": "error: option '--finish <finish>' argument 'gold' is invalid. Surface finish must be one of: hasl_lead_free, hasl_leaded, enig.",
+        "--panel-designs 1.5": "error: option '--panel-designs <count>' argument '1.5' is invalid. Panel design count must be a positive integer.",
         "--pcba cheapest": "error: option '--pcba <type>' argument 'cheapest' is invalid. PCBA type must be one of: auto, economic, standard.",
         "--quantity 0": "error: option '--quantity <count>' argument '0' is invalid. Quantity must be a positive integer.",
         "--shipping-cost -1": "error: option '--shipping-cost <usd>' argument '-1' is invalid. Shipping cost must be a number of at least 0.",
@@ -149,7 +153,7 @@ test(
 
     expect(exitCode).toBe(1)
     expect(stderr.trim()).toMatchInlineSnapshot(
-      `"Choose the manufacturer to quote with: --circuithub. For an offline JLCPCB estimate, use \`tsci quote estimate\`."`,
+      `"Choose the manufacturer to quote with: --circuithub. For an offline estimate (JLCPCB, or CircuitHub with --circuithub), use \`tsci quote estimate\`."`,
     )
 
     const invalidQuantity = await runCommand(
@@ -164,7 +168,7 @@ test(
 )
 
 test(
-  "tsci quote create --circuithub checks its options before logging in",
+  "tsci quote create --circuithub checks its options before signing in",
   async () => {
     const { tmpDir, runCommand } = await getCliTestFixture({
       env: { CIRCUITHUB_TOKEN: undefined, CIRCUITHUB_API_KEY: undefined },
@@ -176,9 +180,9 @@ test(
     )
 
     expect(exitCode).toBe(1)
-    expect(stderr).not.toContain("Log in to CircuitHub")
+    expect(stderr).not.toContain("Sign in to CircuitHub")
     expect(stderr.trim()).toMatchInlineSnapshot(
-      `"CircuitHub isn't added yet (or its session expired). Run \`tsci auth add-provider circuithub\` to log in, then try again."`,
+      `"CircuitHub isn't added yet. Run \`tsci auth add-provider circuithub\` to sign in, then try again."`,
     )
   },
   { timeout: 60_000 },
@@ -197,8 +201,95 @@ test(
 
     expect(exitCode).toBe(1)
     expect(stderr.trim()).toMatchInlineSnapshot(
-      `"CircuitHub isn't added yet (or its session expired). Run \`tsci auth add-provider circuithub\` to log in, then try again."`,
+      `"CircuitHub isn't added yet. Run \`tsci auth add-provider circuithub\` to sign in, then try again."`,
     )
   },
   { timeout: 30_000 },
+)
+
+test(
+  "tsci quote estimate uses the released JLCPCB carrier freight brackets",
+  async () => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
+
+    // No assembly means no catalog lookup. A supplied billable weight isolates
+    // the carrier-rate change from PCB/BOM pricing and weight estimation.
+    const { stdout, exitCode } = await runCommand(
+      "tsci quote estimate board.circuit.tsx --no-assembly --quantity 100 --weight 7.62 --json",
+    )
+    expect(exitCode).toBe(0)
+    const quote = JSON.parse(stdout)
+    expect(quote.priceTableVersion).toBe("2026-12-22")
+    expect(
+      quote.shippingOptions.map(
+        (option: {
+          carrier: string
+          weightKg: number
+          lineItems: { key: string; cost: number }[]
+        }) => [
+          option.carrier,
+          option.weightKg,
+          option.lineItems.find((item) => item.key === "shipping")?.cost,
+        ],
+      ),
+    ).toEqual([
+      ["dhl", 7.62, 195.31],
+      ["ups", 7.62, 97.75],
+    ])
+    expect(quote.grandTotal).toBe(quote.shippingOptions[0].grandTotal)
+    expect(quote.summary.grandTotal.total).toBe(quote.grandTotal)
+  },
+  { timeout: 60_000 },
+)
+
+test(
+  "tsci quote estimate prices a customer panel from its design count",
+  async () => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
+
+    const { stdout, exitCode } = await runCommand(
+      "tsci quote estimate board.circuit.tsx --no-assembly --quantity 5 --panel-designs 3 --json",
+    )
+    expect(exitCode).toBe(0)
+    const quote = JSON.parse(stdout)
+    expect(quote.order.panelDesigns).toBe(3)
+    expect(quote.fabricationLineItems[1]).toMatchObject({
+      key: "pcb_panel",
+      cost: 8.12,
+    })
+    expect(quote.fabricationTotal).toBe(14.37)
+    expect(quote.partial).toBeFalsy()
+  },
+  { timeout: 60_000 },
+)
+
+test(
+  "tsci quote estimate reports partial pricing for unsupported panel quantities",
+  async () => {
+    const { tmpDir, runCommand } = await getCliTestFixture()
+    await writeFile(path.join(tmpDir, "board.circuit.tsx"), BOARD_SOURCE)
+
+    const command =
+      "tsci quote estimate board.circuit.tsx --no-assembly --quantity 15 --panel-designs 3"
+    const { stdout, exitCode } = await runCommand(`${command} --json`)
+    expect(exitCode).toBe(0)
+    const quote = JSON.parse(stdout)
+    expect(quote.order).toMatchObject({
+      quantity: 15,
+      assembledQuantity: 0,
+      panelDesigns: 3,
+    })
+    expect(quote.summary).toMatchObject({
+      partial: true,
+      missingPanelFee: true,
+    })
+
+    const text = await runCommand(command)
+    expect(text.exitCode).toBe(0)
+    expect(text.stdout).toContain("Partial total")
+    expect(text.stdout).not.toContain("Grand total")
+  },
+  { timeout: 60_000 },
 )

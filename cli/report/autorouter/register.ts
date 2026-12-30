@@ -1,7 +1,11 @@
 import fs from "node:fs"
 import path from "node:path"
 import type { Command } from "commander"
-import { getSessionToken, getSessionTokenFromNpmrc } from "lib/cli-config"
+import {
+  cliConfig,
+  getSessionToken,
+  getSessionTokenFromNpmrc,
+} from "lib/cli-config"
 import { getRegistryApiKy } from "lib/registry-api/get-ky"
 import kleur from "kleur"
 import prompts from "prompts"
@@ -30,8 +34,8 @@ type CreateAutoroutingBugReportResponse = {
   }
 }
 
-export const AUTOROUTER_BUG_REPORT_VIEW_URL =
-  "https://api.tscircuit.com/autorouting/bug_reports/view?autorouting_bug_report_id="
+const AUTOROUTER_API_URL = "https://api.tscircuit.com"
+export const AUTOROUTER_BUG_REPORT_VIEW_URL = `${AUTOROUTER_API_URL}/autorouting/bug_reports/view?autorouting_bug_report_id=`
 
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === "number" && Number.isFinite(value)
@@ -117,6 +121,8 @@ export const createAutorouterBugReport = async ({
 
   const response = await getRegistryApiKy()
     .post("autorouting/bug_reports/create", {
+      // Large routing inputs can exceed the default registry's request size limit.
+      prefixUrl: cliConfig.get("registryApiUrl") ?? AUTOROUTER_API_URL,
       json: {
         title,
         simple_route_json: simpleRouteJson,

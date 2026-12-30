@@ -65,7 +65,7 @@ export const registerQuoteCreate = (program: Command) => {
   getQuoteCommand(program)
     .command("create")
     .description(
-      "Get a manufacturer's quote for a board (nothing is ordered). For an offline JLCPCB estimate, use `tsci quote estimate`",
+      "Get a manufacturer's quote for a board (nothing is ordered). For an offline estimate (JLCPCB, or CircuitHub with --circuithub), use `tsci quote estimate`",
     )
     .argument("[file]", "Path to the source file or circuit JSON to quote")
     .option(
@@ -84,7 +84,7 @@ export const registerQuoteCreate = (program: Command) => {
     .option("--name <name>", "CircuitHub project name (default: from the file)")
     .option(
       "--export-classification <code>",
-      "Export classification CircuitHub requires for new projects, e.g. EAR99",
+      "CircuitHub export classification: EAR99, not_export_controlled or an ECCN (required for new projects; revisions use the project's)",
     )
     .option(
       "--quantity <counts>",
@@ -110,14 +110,14 @@ export const registerQuoteCreate = (program: Command) => {
     .action(async (file: string | undefined, options: QuoteCreateOptions) => {
       if (!options.circuithub) {
         console.error(
-          "Choose the manufacturer to quote with: --circuithub. For an offline JLCPCB estimate, use `tsci quote estimate`.",
+          "Choose the manufacturer to quote with: --circuithub. For an offline estimate (JLCPCB, or CircuitHub with --circuithub), use `tsci quote estimate`.",
         )
         process.exitCode = 1
         return
       }
       if (!options.dryRun && !hasCircuithubSession()) {
         console.error(
-          "CircuitHub isn't added yet (or its session expired). Run `tsci auth add-provider circuithub` to log in, then try again.",
+          "CircuitHub isn't added yet. Run `tsci auth add-provider circuithub` to sign in, then try again.",
         )
         process.exitCode = 1
         return
