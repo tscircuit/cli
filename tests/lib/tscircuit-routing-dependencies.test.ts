@@ -48,17 +48,6 @@ test("installed core and autorouter follow the tscircuit dependency contract", (
       expect(cliPackage.devDependencies[name]).toBe(
         tscircuitPackage.dependencies[name],
       )
-    } else if (name === "kicad-to-circuit-json") {
-      // The CLI bundles its own converter. Keep tscircuit's resolution independent.
-      expect(readPackage(resolve(name, import.meta.url)).version).toBe(
-        cliPackage.devDependencies[name],
-      )
-      expect(
-        satisfies(
-          readPackage(resolve(name, tscircuitEntry)).version,
-          tscircuitPackage.dependencies[name],
-        ),
-      ).toBe(true)
     } else {
       expect(cliPackage.devDependencies).not.toHaveProperty(name)
     }

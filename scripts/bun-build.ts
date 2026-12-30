@@ -14,8 +14,6 @@ const ALLOW_BUNDLING = [
   "@tscircuit/runframe",
   "calculate-elbow",
   "poppygl",
-  // Standalone footprint conversion needs reference bindings newer than tscircuit ships.
-  "kicad-to-circuit-json",
   "circuit-json-to-pnp-csv",
 ]
 
