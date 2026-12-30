@@ -1,10 +1,5 @@
 import { type Command, InvalidArgumentError } from "commander"
 import kleur from "kleur"
-import { CircuithubApiError } from "lib/circuithub/circuithub-api"
-import {
-  clearCircuithubToken,
-  getCircuithubToken,
-} from "lib/circuithub/circuithub-config"
 
 export type PcbaType = "auto" | "economic" | "standard"
 export type SurfaceFinish = "hasl_lead_free" | "hasl_leaded" | "enig"
@@ -14,6 +9,7 @@ export interface QuoteOptions {
   assembly: boolean
   quantity: number
   assembled?: number
+  panelDesigns?: number
   pcba: PcbaType
   finish: SurfaceFinish
   carrier: ShippingCarrier
@@ -66,18 +62,23 @@ export const addQuoteOptions = (command: Command) =>
     )
     .option(
       "--assembled <count>",
-      "Number of PCBs to assemble, at most --quantity (default: 2, or --quantity if lower)",
+      "JLCPCB: number of PCBs to assemble, at most --quantity (default: 2, or --quantity if lower)",
       parsePositiveInteger("Assembled boards"),
     )
     .option(
+      "--panel-designs <count>",
+      "JLCPCB: distinct designs per panel, counting repeated designs once (default: 1)",
+      parsePositiveInteger("Panel design count"),
+    )
+    .option(
       "--pcba <type>",
-      "PCB assembly service: auto (Economic when the board allows it), economic or standard",
+      "JLCPCB: assembly service, auto (Economic when the board allows it), economic or standard",
       parseChoice<PcbaType>("PCBA type", ["auto", "economic", "standard"]),
       "auto",
     )
     .option(
       "--finish <finish>",
-      "Surface finish: hasl_lead_free, hasl_leaded or enig",
+      "JLCPCB: surface finish, hasl_lead_free, hasl_leaded or enig",
       parseChoice<SurfaceFinish>("Surface finish", [
         "hasl_lead_free",
         "hasl_leaded",
@@ -87,18 +88,18 @@ export const addQuoteOptions = (command: Command) =>
     )
     .option(
       "--carrier <carrier>",
-      "Shipping carrier for the grand total: dhl or ups",
+      "JLCPCB: shipping carrier for the grand total, dhl or ups",
       parseChoice<ShippingCarrier>("Carrier", ["dhl", "ups"]),
       "dhl",
     )
     .option(
       "--shipping-cost <usd>",
-      "Exact shipping cost from JLCPCB's checkout (estimated if omitted)",
+      "JLCPCB: exact shipping cost from JLCPCB's checkout (estimated if omitted)",
       parseNonNegativeNumber("Shipping cost"),
     )
     .option(
       "--weight <kg>",
-      "Order weight from JLCPCB's quote page (estimated if omitted)",
+      "JLCPCB: order weight from JLCPCB's quote page (estimated if omitted)",
       parseNonNegativeNumber("Weight"),
     )
     .option("--json", "Output the quote as JSON")
@@ -127,15 +128,8 @@ export const parseCamTimeoutMinutes = (text: string) => {
 
 /** Print a CircuitHub command's error and set a failing exit code. */
 export const reportCircuithubError = (error: unknown) => {
-  // A saved session CircuitHub rejects is useless; forget it so
-  // `tsci auth add-provider circuithub` logs in again.
-  if (
-    error instanceof CircuithubApiError &&
-    error.status === 401 &&
-    getCircuithubToken()?.source === "login"
-  ) {
-    clearCircuithubToken()
-  }
+  // A sign-in CircuitHub has ended is already removed by the time it says so
+  // (see getCircuithubAccessToken), so there is nothing to clean up here.
   console.error(
     kleur.red(error instanceof Error ? error.message : String(error)),
   )
