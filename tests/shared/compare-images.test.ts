@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test"
 import { mkdtemp, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import looksSame from "@tscircuit/image-utils/looks-same"
 import { compareAndCreateDiff } from "../../lib/shared/compare-images"
 import { convertSvgToPngBuffer } from "../../lib/shared/convert-svg-to-png"
 
@@ -71,4 +72,42 @@ test("PNG comparison and PNG diff generation still work", async () => {
   expect((await readFile(diffPath)).subarray(0, 8)).toEqual(
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
   )
+})
+
+test("SVG snapshot comparison detects a missing one-pixel vertical line", async () => {
+  const background = '<rect width="80" height="40" fill="white" />'
+  const line = '<rect x="40" y="10" width="1" height="20" fill="black" />'
+
+  expect(
+    await compareAndCreateDiff(
+      svg(background + line),
+      svg(background),
+      "pcb.diff.svg",
+      false,
+    ),
+  ).toEqual({ equal: false })
+})
+
+test("PNG snapshot comparison detects and highlights a missing one-pixel vertical line", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "compare-images-"))
+  directories.push(dir)
+  const diffPath = join(dir, "pcb.diff.png")
+  const background = '<rect width="80" height="40" fill="white" />'
+  const line = '<rect x="40" y="10" width="1" height="20" fill="black" />'
+  const highlightedLine =
+    '<rect x="40" y="10" width="1" height="20" fill="#ff00ff" />'
+
+  const before = convertSvgToPngBuffer(svg(background + line).toString())
+  const after = convertSvgToPngBuffer(svg(background).toString())
+  const expectedDiff = convertSvgToPngBuffer(
+    svg(background + highlightedLine).toString(),
+  )
+
+  expect(await compareAndCreateDiff(before, after, diffPath)).toEqual({
+    equal: false,
+  })
+  const actualDiff = await readFile(diffPath)
+  expect(
+    (await looksSame(actualDiff, expectedDiff, { strict: true })).equal,
+  ).toBe(true)
 })

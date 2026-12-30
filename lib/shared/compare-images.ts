@@ -24,6 +24,7 @@ export const compareAndCreateDiff = async (
   const { equal } = await looksSame(b1, b2, {
     strict: false,
     tolerance: 2,
+    ignoreCaret: false,
   })
 
   if (!equal && createDiff) {
@@ -33,6 +34,7 @@ export const compareAndCreateDiff = async (
         current: b2,
         highlightColor: "#ff00ff",
         tolerance: 2,
+        ignoreCaret: false,
       })
       await fs.writeFile(diffPath, diffBuffer)
     } else {
