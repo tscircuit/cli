@@ -137,6 +137,7 @@ export const registerExport = (program: Command) => {
                 `${path.basename(file, path.extname(file))}.spice.cir`,
               )
 
+            await fs.mkdir(path.dirname(outputSpicePath), { recursive: true })
             await fs.writeFile(outputSpicePath, spiceString)
 
             const { result } = await runSimulation(spiceString)

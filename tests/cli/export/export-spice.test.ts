@@ -104,22 +104,25 @@ test(
   { timeout: 30000 },
 )
 
-test(
-  "export spice keeps a custom netlist and simulation CSV in separate files",
-  async () => {
+test.each([
+  ["custom.cir", "custom.csv"],
+  ["nested/out/custom.SPICE.CIR", "nested/out/custom.csv"],
+  ["netlist", "netlist.csv"],
+])(
+  "export spice keeps the requested %s separate from the simulation CSV",
+  async (netlistName, csvName) => {
     const { tmpDir, runCommand } = await getCliTestFixture()
-    const circuitPath = path.join(tmpDir, "test-circuit.tsx")
-    const netlistPath = path.join(tmpDir, "custom.cir")
-    await writeFile(circuitPath, circuitCode)
+    await writeFile(path.join(tmpDir, "board.tsx"), circuitCode)
 
-    await runCommand(`tsci export ${circuitPath} -f spice -o ${netlistPath}`)
-
-    expect(await readFile(netlistPath, "utf-8")).toContain(
-      "* Circuit JSON to SPICE Netlist",
+    const { exitCode } = await runCommand(
+      `tsci export board.tsx -f spice -o ${netlistName}`,
     )
-    expect(await readFile(path.join(tmpDir, "custom.csv"), "utf-8")).toContain(
-      "time,",
-    )
+    expect(exitCode).toBe(0)
+    const netlist = await readFile(path.join(tmpDir, netlistName), "utf-8")
+    expect(netlist).toContain("* Circuit JSON to SPICE Netlist")
+    expect(netlist).toContain(".END")
+    const csv = await readFile(path.join(tmpDir, csvName), "utf-8")
+    expect(csv).toStartWith("time,")
   },
-  { timeout: 30000 },
+  30_000,
 )
