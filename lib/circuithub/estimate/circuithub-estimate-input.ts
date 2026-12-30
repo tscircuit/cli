@@ -115,8 +115,16 @@ const boardSize = (board: PcbBoard) => {
 export const getCircuithubEstimateInput = (
   circuitJson: AnyCircuitElement[],
 ): CircuithubEstimateInput => {
-  const board = circuitJson.find(isPcbBoard)
+  const boards = circuitJson.filter(isPcbBoard)
+  const board = boards[0]
   if (!board) throw new Error("The circuit has no PCB board to estimate.")
+  // The estimate has one set of dimensions, but placements come from the
+  // entire circuit. Picking the first board would mix those two scopes.
+  if (boards.length > 1) {
+    throw new Error(
+      `Found ${boards.length} boards in the CircuitHub estimate input. Estimate each board separately.`,
+    )
+  }
 
   const sourceById = new Map(
     circuitJson
