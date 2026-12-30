@@ -91,7 +91,9 @@ export const handleBuildFile = async (
                 }
               : undefined,
             onAsyncEffectStatus: (asyncEffectName) => {
-              workerStatus(`waiting on ${asyncEffectName}…`)
+              workerStatus(
+                asyncEffectName ? `waiting on ${asyncEffectName}…` : null,
+              )
             },
           })
         ).circuitJson
