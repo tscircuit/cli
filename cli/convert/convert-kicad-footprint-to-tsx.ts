@@ -2,7 +2,7 @@ import { convertCircuitJsonToTscircuit } from "circuit-json-to-tscircuit"
 import kleur from "kleur"
 import fs from "node:fs/promises"
 import path from "node:path"
-import { convertKicadFootprintToCircuitJson } from "./convert-kicad-footprint-to-circuit-json"
+import { KicadFootprintToCircuitJsonConverter } from "kicad-footprint-converter"
 
 export const convertKicadFootprintToTsx = async ({
   inputPath,
@@ -13,9 +13,15 @@ export const convertKicadFootprintToTsx = async ({
   name?: string
   output?: string
 }) => {
-  const circuitJson = await convertKicadFootprintToCircuitJson(inputPath)
+  const converter = new KicadFootprintToCircuitJsonConverter()
+  const modContent = await fs.readFile(inputPath, "utf-8")
+  converter.addFile(path.basename(inputPath), modContent)
+
   const componentName = name ?? path.basename(inputPath, ".kicad_mod")
-  const tsx = convertCircuitJsonToTscircuit(circuitJson, { componentName })
+  const tsx = convertCircuitJsonToTscircuit(converter.getOutput(), {
+    componentName,
+    referenceTextBindings: converter.getReferenceTextBindings(),
+  })
   const outputPath = output
     ? path.resolve(output)
     : path.join(path.dirname(inputPath), `${componentName}.tsx`)
