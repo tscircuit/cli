@@ -12,7 +12,14 @@ import { getCircuitJsonForCheck, resolveCheckInputFilePath } from "../shared"
 export const isSourceDiagnostic = (issue: CircuitJsonIssue) =>
   categorizeErrorOrWarning(issue) === "source"
 
-export const checkSource = async (file?: string) => {
+export type CheckSourceOptions = {
+  all?: boolean
+}
+
+export const checkSource = async (
+  file?: string,
+  options: CheckSourceOptions = {},
+) => {
   const resolvedInputFilePath = await resolveCheckInputFilePath(file)
   const circuitJson = (await getCircuitJsonForCheck({
     filePath: resolvedInputFilePath,
@@ -28,6 +35,7 @@ export const checkSource = async (file?: string) => {
   return formatCircuitJsonDiagnostics({
     errors: diagnostics.errors.filter(isSourceDiagnostic),
     warnings: diagnostics.warnings.filter(isSourceDiagnostic),
+    all: options.all,
   })
 }
 
@@ -37,12 +45,20 @@ export const registerCheckSource = (program: Command) => {
     .command("source")
     .description("Partially build and validate source diagnostics")
     .argument("[file]", "Path to the entry file")
-    .action(async (file?: string) => {
-      try {
-        console.log(await checkSource(file))
-      } catch (error) {
-        console.error(error instanceof Error ? error.message : String(error))
-        process.exit(1)
-      }
-    })
+    .option("--all", "Print all diagnostics without capping")
+    .action(
+      async (
+        file?: string,
+        options: CheckSourceOptions = {},
+        command?: Command,
+      ) => {
+        try {
+          const all = Boolean(options.all || command?.parent?.opts().all)
+          console.log(await checkSource(file, { ...options, all }))
+        } catch (error) {
+          console.error(error instanceof Error ? error.message : String(error))
+          process.exit(1)
+        }
+      },
+    )
 }
