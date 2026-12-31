@@ -160,10 +160,11 @@ export const exportSnippet = async ({
   const projectDir = path.dirname(filePath)
   const outputBaseName = path.basename(filePath).replace(/\.[^.]+$/, "")
   const outputFileName = `${outputBaseName}${OUTPUT_EXTENSIONS[format]}`
-  let outputDestination =
-    outputPath && path.isAbsolute(outputPath)
+  let outputDestination = outputPath
+    ? path.isAbsolute(outputPath)
       ? outputPath
-      : path.join(projectDir, outputPath ?? outputFileName)
+      : path.resolve(process.cwd(), outputPath)
+    : path.join(projectDir, outputFileName)
 
   // Handle kicad-library separately - it doesn't need generateCircuitJson
   if (format === "kicad-library") {
@@ -224,7 +225,7 @@ export const exportSnippet = async ({
         : getOrGenerateCircuitJson
     const circuitData = await generateCircuitData({
       filePath,
-      saveToFile: format === "circuit-json",
+      saveToFile: format === "circuit-json" && !outputPath,
       platformConfig: isSrjExport
         ? { ...platformConfig, routingDisabled: true }
         : fabricationPlatformConfig,
