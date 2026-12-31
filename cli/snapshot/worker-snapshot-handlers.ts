@@ -3,6 +3,7 @@ import type { VisibleLayerRef } from "circuit-json"
 import type { CameraPreset } from "circuit-json-to-3d-png"
 import type { PcbSnapshotSettings } from "lib/project-config/project-config-schema"
 import { processSnapshotFile } from "lib/shared/process-snapshot-file"
+import type { ThreeDRenderSettings } from "lib/shared/render-3d-png"
 import { registerStaticAssetLoaders } from "lib/shared/register-static-asset-loaders"
 import { loadRuntimeProjectConfig } from "lib/project-config"
 import { mergePlatformConfigs } from "lib/shared/platform-config-utils"
@@ -19,6 +20,7 @@ type SnapshotWorkerOptions = {
   pcbSnapshotSettings?: PcbSnapshotSettings
   createDiff: boolean
   cameraPreset?: CameraPreset
+  threeDRenderSettings?: ThreeDRenderSettings
   pcbLayer?: VisibleLayerRef
 }
 
@@ -49,6 +51,7 @@ export const handleSnapshotFile = async (
     pcbSnapshotSettings: options.pcbSnapshotSettings,
     createDiff: options.createDiff,
     cameraPreset: options.cameraPreset,
+    threeDRenderSettings: options.threeDRenderSettings,
     pcbLayer: options.pcbLayer,
   })
 
