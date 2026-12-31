@@ -91,17 +91,32 @@ const sourceValue = (source: SourceComponent): number | undefined => {
 }
 
 const boardSize = (board: PcbBoard) => {
-  if (board.width !== undefined && board.height !== undefined) {
-    return { widthMm: board.width, heightMm: board.height }
+  let { width, height } = board
+  if (width === undefined || height === undefined) {
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    for (const { x, y } of board.outline ?? []) {
+      minX = Math.min(minX, x)
+      minY = Math.min(minY, y)
+      maxX = Math.max(maxX, x)
+      maxY = Math.max(maxY, y)
+    }
+    width = maxX - minX
+    height = maxY - minY
   }
-  const xs = board.outline?.map((point) => point.x) ?? []
-  const ys = board.outline?.map((point) => point.y) ?? []
-  return xs.length > 0
-    ? {
-        widthMm: Math.max(...xs) - Math.min(...xs),
-        heightMm: Math.max(...ys) - Math.min(...ys),
-      }
-    : { widthMm: 0, heightMm: 0 }
+  if (
+    !Number.isFinite(width) ||
+    !Number.isFinite(height) ||
+    width <= 0 ||
+    height <= 0
+  ) {
+    throw new Error(
+      "Cannot estimate CircuitHub pricing without positive, finite board dimensions. Provide both width and height or an outline spanning both axes.",
+    )
+  }
+  return { widthMm: width, heightMm: height }
 }
 
 /**
