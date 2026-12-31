@@ -101,7 +101,7 @@ const loadProjectEnv = (projectDir: string) => {
  */
 export const loadProjectConfigSync = (
   projectDir: string = process.cwd(),
-  options: { throwOnError?: boolean } = {},
+  options: { throwOnError?: boolean; forUpdate?: boolean } = {},
 ): TscircuitProjectConfig | null => {
   const configPath = path.join(projectDir, CONFIG_FILENAME)
 
@@ -111,8 +111,10 @@ export const loadProjectConfigSync = (
 
   try {
     const configContent = fs.readFileSync(configPath, "utf8")
-    const parsedConfig = JSON.parse(configContent)
-    return projectConfigSchema.parse(parsedConfig)
+    const source = JSON.parse(configContent)
+    const config = projectConfigSchema.parse(source)
+    // Validate before editing, but preserve fields this CLI version does not know.
+    return options.forUpdate ? source : config
   } catch (error) {
     if (options.throwOnError) throw error
     console.error(`Error loading tscircuit config: ${error}`)
