@@ -45,3 +45,25 @@ test("config set creates a project config and preserves settings on update", asy
     previewComponentPath: "preview.tsx",
   })
 }, 30_000)
+
+test("config set keeps settings from newer CLI versions, including nested fields", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+  const configPath = join(tmpDir, "tscircuit.config.json")
+  const existing = {
+    $schema: "https://example.com/project.schema.json",
+    mainEntrypoint: "old.tsx",
+    build: { circuitJson: true, additionalFormat: true },
+    customSetting: { output: "boards" },
+  }
+  await writeFile(configPath, JSON.stringify(existing))
+
+  const { exitCode } = await runCommand(
+    "tsci config set mainEntrypoint board.tsx",
+  )
+
+  expect(exitCode).toBe(0)
+  expect(JSON.parse(await readFile(configPath, "utf8"))).toEqual({
+    ...existing,
+    mainEntrypoint: "board.tsx",
+  })
+}, 30_000)

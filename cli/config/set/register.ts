@@ -59,7 +59,10 @@ export const registerConfigSet = (program: Command) => {
           let projectConfig: TscircuitProjectConfig
           try {
             projectConfig =
-              loadProjectConfigSync(projectDir, { throwOnError: true }) ?? {}
+              loadProjectConfigSync(projectDir, {
+                throwOnError: true,
+                forUpdate: true,
+              }) ?? {}
           } catch (error) {
             return configCommand.error(
               `Cannot update ${CONFIG_FILENAME}: ${error}`,
