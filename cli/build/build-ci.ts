@@ -2,8 +2,13 @@ import { execSync } from "node:child_process"
 import kleur from "kleur"
 import { loadRuntimeProjectConfig } from "lib/project-config"
 import { installProjectDependencies } from "lib/shared/install-project-dependencies"
+import type { PcbRenderCliOptions } from "lib/shared/pcb-render-options"
+import type { PcbXRayCliOptions } from "lib/shared/pcb-x-ray-options"
 
-export interface BuildCommandOptions {
+export interface BuildCommandOptions
+  extends PcbXRayCliOptions,
+    PcbRenderCliOptions {
+  layer?: "top" | "bottom"
   ignoreErrors?: boolean
   ignoreWarnings?: boolean
   ignoreNetlistDrc?: boolean
