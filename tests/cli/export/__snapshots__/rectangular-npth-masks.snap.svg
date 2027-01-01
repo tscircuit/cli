@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="240" viewBox="-5 -0.75 10 3">
+    <g transform="translate(0 0)" fill="#16877a"><rect x="-4.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/>
+<rect x="-2.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/>
+<rect x="-0.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/>
+<rect x="1.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/><circle cx="4" cy="0" r="0.3"/></g>
+<g transform="translate(0 1.5)" fill="#16877a"><rect x="-4.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/>
+<rect x="-2.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/>
+<rect x="-0.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/>
+<rect x="1.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/><circle cx="4" cy="0" r="0.3"/></g>
+  </svg>

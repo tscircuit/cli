@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="120" viewBox="-5 -0.75 10 1.5">
+    <rect x="-4.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/>
+<rect x="-2.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/>
+<rect x="-0.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/>
+<rect x="1.5" y="-0.25" width="1" height="0.5" fill="none" stroke="#8494a3" stroke-width="0.025" stroke-dasharray="0.06 0.05"/>
+    <polyline points="-7,-3 7,-3 7,3 -7,3 -7,-3" fill="none" stroke="#155488" stroke-width="0.05"/>
+    <line x1="-4.25" y1="0" x2="-3.75" y2="0" stroke="#e87636" stroke-width="0.5" stroke-linecap="round"/>
+<line x1="-2.25" y1="0" x2="-1.75" y2="0" stroke="#e87636" stroke-width="0.5" stroke-linecap="round"/>
+<line x1="-0.25" y1="0" x2="0.25" y2="0" stroke="#e87636" stroke-width="0.5" stroke-linecap="round"/>
+<line x1="1.75" y1="0" x2="2.25" y2="0" stroke="#e87636" stroke-width="0.5" stroke-linecap="round"/>
+<line x1="4" y1="0" x2="4" y2="0" stroke="#e87636" stroke-width="0.6" stroke-linecap="round"/>
+  </svg>
