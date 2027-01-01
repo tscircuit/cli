@@ -11,11 +11,13 @@ import * as path from "node:path"
 import { startFakeCircuithubServer } from "./start-fake-circuithub-server"
 import type { FakeCircuithubOptions } from "tests/fake-circuithub/db"
 
+type CliCommand = string | readonly string[]
+
 export interface CliTestFixture {
   circuithub?: Awaited<ReturnType<typeof startFakeCircuithubServer>>
   tmpDir: string
   runCommand: (
-    command: string,
+    command: CliCommand,
   ) => Promise<{ stdout: string; stderr: string; exitCode: number }>
   startCommand: (command: string) => Bun.Subprocess
   registryServer: any
@@ -104,8 +106,8 @@ export async function getCliTestFixture(
     cliConfig.set("sessionId", "session-123")
   }
 
-  const getCommandOptions = (command: string) => {
-    const args = command.split(" ")
+  const getCommandOptions = (command: CliCommand) => {
+    const args = typeof command === "string" ? command.split(" ") : [...command]
     if (args[0] !== "tsci") {
       throw new Error(
         `Expected command to start with \"tsci\", got: ${command}`,
@@ -149,7 +151,7 @@ export async function getCliTestFixture(
   }
 
   // Create command runner
-  const runCommand = async (command: string) => {
+  const runCommand = async (command: CliCommand) => {
     let stdout = ""
     let stderr = ""
 
