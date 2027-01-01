@@ -32,7 +32,7 @@ const isPlacementDiagnostic = (issue: CircuitJsonIssue) =>
 const getIssueType = (issue: CircuitJsonIssue) =>
   issue.error_type ?? issue.warning_type ?? issue.type ?? "unknown_issue"
 
-const getScopedComponentIds = (
+const getComponentScope = (
   circuitJson: AnyCircuitElement[],
   refdes: string,
 ) => {
@@ -62,24 +62,27 @@ const getScopedComponentIds = (
     }
   }
 
-  return { sourceComponentIds, pcbComponentIds }
+  // Match pin references like R1.pin1 without picking up R10 or XR1.
+  const escapedRefdes = refdes.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+  const refdesPattern = new RegExp("(?:^|\\W)" + escapedRefdes + "(?!\\w)")
+  return { sourceComponentIds, pcbComponentIds, refdesPattern }
 }
 
 const isIssueRelatedToRefdes = (
   issue: CircuitJsonIssue,
   refdes: string,
-  scopedIds: ReturnType<typeof getScopedComponentIds>,
+  scope: ReturnType<typeof getComponentScope>,
 ) => {
   if (
     typeof issue.source_component_id === "string" &&
-    scopedIds.sourceComponentIds.has(issue.source_component_id)
+    scope.sourceComponentIds.has(issue.source_component_id)
   ) {
     return true
   }
 
   if (
     typeof issue.pcb_component_id === "string" &&
-    scopedIds.pcbComponentIds.has(issue.pcb_component_id)
+    scope.pcbComponentIds.has(issue.pcb_component_id)
   ) {
     return true
   }
@@ -95,7 +98,9 @@ const isIssueRelatedToRefdes = (
     return true
   }
 
-  return typeof issue.message === "string" && issue.message.includes(refdes)
+  return (
+    typeof issue.message === "string" && scope.refdesPattern.test(issue.message)
+  )
 }
 
 const getPlacementDiagnostics = (
@@ -107,12 +112,12 @@ const getPlacementDiagnostics = (
   let warnings = diagnostics.warnings.filter(isPlacementDiagnostic)
 
   if (refdes) {
-    const scopedIds = getScopedComponentIds(circuitJson, refdes)
+    const scope = getComponentScope(circuitJson, refdes)
     errors = errors.filter((issue) =>
-      isIssueRelatedToRefdes(issue, refdes, scopedIds),
+      isIssueRelatedToRefdes(issue, refdes, scope),
     )
     warnings = warnings.filter((issue) =>
-      isIssueRelatedToRefdes(issue, refdes, scopedIds),
+      isIssueRelatedToRefdes(issue, refdes, scope),
     )
   }
 
