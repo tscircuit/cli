@@ -163,3 +163,28 @@ test("check placement exit status only considers the requested refdes", async ()
   expect(failingScope.stdout).toContain("pcb_footprint_overlap_error")
   expect(failingScope.stdout).toContain("R1 overlaps R2")
 }, 20_000)
+
+test("check placement for R1 ignores R10 board-edge errors", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+  const circuitPath = await writeCircuit(
+    tmpDir,
+    "board-edge.tsx",
+    `
+export default () => (
+  <board width="10mm" height="10mm" routingDisabled>
+    <resistor resistance="1k" footprint="0402" name="R10" pcbX={5.2} pcbY={0} />
+    <resistor resistance="1k" footprint="0402" name="R1" pcbX={0} pcbY={0} />
+  </board>
+)
+`,
+  )
+
+  const clean = await runCommand(`tsci check placement ${circuitPath} R1`)
+  const outside = await runCommand(`tsci check placement ${circuitPath} R10`)
+
+  expect(clean.exitCode).toBe(0)
+  expect(clean.stdout).toContain("Errors: 0")
+  expect(outside.exitCode).toBe(1)
+  expect(outside.stdout).toContain("SMT pad R10.pin1")
+  expect(outside.stdout).toContain("Component R10 extends outside")
+}, 20_000)
