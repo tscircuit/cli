@@ -34,9 +34,12 @@ test("tsci check routing-difficulty prints only routing-analysis output", async 
     })
     const expected = (await analyzeRouting(circuitJson)).getString().trim()
 
-    const { stdout, stderr, exitCode } = await runCommand(
-      `tsci check routing-difficulty ${circuitPath}`,
-    )
+    const { stdout, stderr, exitCode } = await runCommand([
+      "tsci",
+      "check",
+      "routing-difficulty",
+      circuitPath,
+    ])
 
     expect(exitCode).toBe(0)
     expect(stderr).toBe("")

@@ -91,12 +91,36 @@ test("check placement exits zero for clean placement", async () => {
   expect(stdout).toContain("Errors: 0")
 })
 
+test("check placement keeps a path with spaces separate from the refdes", async () => {
+  const { tmpDir, runCommand } = await getCliTestFixture()
+  const circuitPath = await writeCircuit(
+    tmpDir,
+    "scoped placement.tsx",
+    scopedPlacementCircuitCode,
+  )
+
+  const { stdout, exitCode } = await runCommand([
+    "tsci",
+    "check",
+    "placement",
+    circuitPath,
+    "R3",
+  ])
+
+  expect(exitCode).toBe(0)
+  expect(stdout).toContain("R3")
+  expect(stdout).toContain("Errors: 0")
+})
+
 test("check placement exits nonzero for pad and courtyard overlap", async () => {
   const { runCommand } = await getCliTestFixture()
 
-  const { stdout, exitCode } = await runCommand(
-    `tsci check placement ${overlappingResistorsFixturePath}`,
-  )
+  const { stdout, exitCode } = await runCommand([
+    "tsci",
+    "check",
+    "placement",
+    overlappingResistorsFixturePath,
+  ])
 
   expect(exitCode).not.toBe(0)
   expect(stdout).toContain("placement summary: 1 pad overlap")
