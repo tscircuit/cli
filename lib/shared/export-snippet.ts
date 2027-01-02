@@ -248,6 +248,8 @@ export const exportSnippet = async ({
   }
 
   let outputContent: string | Buffer
+  // Child `.kicad_sch` files emitted beside the root for hierarchical designs.
+  let schematicChildFiles: { filename: string; content: string }[] = []
 
   switch (format) {
     case "explosion-mp4": {
@@ -414,7 +416,14 @@ export const exportSnippet = async ({
     case "kicad_sch": {
       const converter = new CircuitJsonToKicadSchConverter(circuitJson)
       converter.runUntilFinished()
-      outputContent = converter.getOutputString()
+      // Like the kicad_zip path, emit every sheet in the hierarchy: the root
+      // at the output path and each child sheet beside it. The requested root
+      // name is reserved so a child sheet cannot be renamed onto it.
+      const [rootSchematic, ...childSchematics] = converter.getOutputFiles({
+        schematicFilename: path.basename(outputDestination),
+      })
+      outputContent = rootSchematic.content
+      schematicChildFiles = childSchematics
       break
     }
     case "kicad_pcb": {
@@ -534,6 +543,17 @@ export const exportSnippet = async ({
       outputContent = JSON.stringify(circuitJson, null, 2)
   }
   if (writeFile) {
+    // Write child sheets first so the root, which links to them, is only
+    // written once the whole hierarchy is on disk.
+    const outputDirectory = path.dirname(outputDestination)
+    for (const { filename, content } of schematicChildFiles) {
+      try {
+        await writeFileAsync(path.join(outputDirectory, filename), content)
+      } catch (err) {
+        onError(`Error writing file: ${err}`)
+        return onExit(1)
+      }
+    }
     await writeFileAsync(outputDestination, outputContent).catch((err) => {
       onError(`Error writing file: ${err}`)
       return onExit(1)
