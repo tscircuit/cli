@@ -412,9 +412,26 @@ export const exportSnippet = async ({
       break
     }
     case "kicad_sch": {
-      const converter = new CircuitJsonToKicadSchConverter(circuitJson)
-      converter.runUntilFinished()
-      outputContent = converter.getOutputString()
+      const schConverter = new CircuitJsonToKicadSchConverter(circuitJson)
+      schConverter.runUntilFinished()
+      const schematicFilename = path.basename(outputDestination)
+      const [rootSchematic, ...childSchematics] = schConverter.getOutputFiles({
+        schematicFilename,
+      })
+      outputContent = rootSchematic!.content
+
+      if (writeFile) {
+        const outputDir = path.dirname(outputDestination)
+        for (const child of childSchematics) {
+          const childPath = path.join(outputDir, child.filename)
+          try {
+            await writeFileAsync(childPath, child.content)
+          } catch (err) {
+            onError(`Error writing file: ${err}`)
+            return onExit(1)
+          }
+        }
+      }
       break
     }
     case "kicad_pcb": {
