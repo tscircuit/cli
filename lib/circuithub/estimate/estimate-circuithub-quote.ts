@@ -1,8 +1,8 @@
+import { CIRCUITHUB_ESTIMATE_CALIBRATION } from "./circuithub-estimate-calibration"
 import type {
   CircuithubEstimateInput,
   CircuithubEstimatePart,
 } from "./circuithub-estimate-input"
-import { CIRCUITHUB_ESTIMATE_CALIBRATION } from "./circuithub-estimate-calibration"
 import { estimateCircuithubPartPrice } from "./circuithub-part-prices"
 
 export { CIRCUITHUB_ESTIMATE_CALIBRATION }
@@ -148,15 +148,15 @@ const packageIdentity = (part: CircuithubEstimatePart) => {
 
 /**
  * Parts on the same side make one BOM line when they share a part number, or,
- * without one, the same type, value and package: a 0402 and a 1206 10k
- * resistor are two lines.
+ * without one, the same type, value, rating and package. A missing rating
+ * must not match an explicit one.
  */
 const groupBomLines = (parts: CircuithubEstimatePart[]) => {
   const lines = new Map<string, CircuithubEstimatePart[]>()
   for (const part of parts) {
     const identity =
       part.manufacturerPartNumber ??
-      `${part.ftype}:${part.value ?? part.ref}:${packageIdentity(part)}`
+      `${part.ftype}:${part.value ?? part.ref}:${part.rating ?? ""}:${packageIdentity(part)}`
     const key = `${identity}|${part.side}`
     lines.set(key, [...(lines.get(key) ?? []), part])
   }

@@ -20,8 +20,10 @@ export interface CircuithubEstimatePart {
    * packages match.
    */
   package?: string
-  /** Ohms for resistors, farads for capacitors. */
+  /** Ohms for resistors, farads for capacitors, henries for inductors. */
   value?: number
+  /** Maximum volts for a capacitor or amps for an inductor, when specified. */
+  rating?: number
   side: "top" | "bottom"
   /** Surface-mount pads plus plated holes. */
   padCount: number
@@ -86,6 +88,19 @@ const sourceValue = (source: SourceComponent): number | undefined => {
   }
   if ("capacitance" in source && typeof source.capacitance === "number") {
     return source.capacitance
+  }
+  if ("inductance" in source && typeof source.inductance === "number") {
+    return source.inductance
+  }
+  return undefined
+}
+
+const sourceRating = (source: SourceComponent): number | undefined => {
+  if (source.ftype === "simple_capacitor" && "max_voltage_rating" in source) {
+    return source.max_voltage_rating
+  }
+  if (source.ftype === "simple_inductor" && "max_current_rating" in source) {
+    return source.max_current_rating
   }
   return undefined
 }
@@ -156,6 +171,7 @@ export const getCircuithubEstimateInput = (
       manufacturerPartNumber: mpn,
       package: packageByComponent.get(component.pcb_component_id),
       value: sourceValue(source),
+      rating: sourceRating(source),
       side: component.layer === "bottom" ? "bottom" : "top",
       padCount: pads.length + holes.length,
       widthMm: component.width,
