@@ -81,9 +81,12 @@ test("check placement exits zero for clean placement", async () => {
     cleanPlacementCircuitCode,
   )
 
-  const { stdout, stderr, exitCode } = await runCommand(
-    `tsci check placement ${circuitPath}`,
-  )
+  const { stdout, stderr, exitCode } = await runCommand([
+    "tsci",
+    "check",
+    "placement",
+    circuitPath,
+  ])
 
   expect(exitCode).toBe(0)
   expect(stderr).toBe("")
@@ -94,9 +97,12 @@ test("check placement exits zero for clean placement", async () => {
 test("check placement exits nonzero for pad and courtyard overlap", async () => {
   const { runCommand } = await getCliTestFixture()
 
-  const { stdout, exitCode } = await runCommand(
-    `tsci check placement ${overlappingResistorsFixturePath}`,
-  )
+  const { stdout, exitCode } = await runCommand([
+    "tsci",
+    "check",
+    "placement",
+    overlappingResistorsFixturePath,
+  ])
 
   expect(exitCode).not.toBe(0)
   expect(stdout).toContain("placement summary: 1 pad overlap")
@@ -109,9 +115,12 @@ test("check placement exits nonzero for connector intrusion", async () => {
   const circuitPath = path.join(tmpDir, "connector-intrusion.circuit.json")
   await writeFile(circuitPath, JSON.stringify(connectorIntrusionCircuitJson))
 
-  const { stdout, exitCode } = await runCommand(
-    `tsci check placement ${circuitPath}`,
-  )
+  const { stdout, exitCode } = await runCommand([
+    "tsci",
+    "check",
+    "placement",
+    circuitPath,
+  ])
 
   expect(exitCode).not.toBe(0)
   expect(stdout).toContain("connector-body intrusion")
@@ -133,9 +142,12 @@ test("check placement exits zero for warning-only diagnostics", async () => {
     ]),
   )
 
-  const { stdout, stderr, exitCode } = await runCommand(
-    `tsci check placement ${circuitPath}`,
-  )
+  const { stdout, stderr, exitCode } = await runCommand([
+    "tsci",
+    "check",
+    "placement",
+    circuitPath,
+  ])
 
   expect(exitCode).toBe(0)
   expect(stderr).toBe("")
@@ -151,10 +163,20 @@ test("check placement exit status only considers the requested refdes", async ()
     scopedPlacementCircuitCode,
   )
 
-  const cleanScope = await runCommand(`tsci check placement ${circuitPath} R3`)
-  const failingScope = await runCommand(
-    `tsci check placement ${circuitPath} R1`,
-  )
+  const cleanScope = await runCommand([
+    "tsci",
+    "check",
+    "placement",
+    circuitPath,
+    "R3",
+  ])
+  const failingScope = await runCommand([
+    "tsci",
+    "check",
+    "placement",
+    circuitPath,
+    "R1",
+  ])
 
   expect(cleanScope.exitCode).toBe(0)
   expect(cleanScope.stdout).toContain("R3")
