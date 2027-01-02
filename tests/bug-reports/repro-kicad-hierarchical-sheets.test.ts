@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { copyFile, readFile, readdir, writeFile } from "node:fs/promises"
+import { copyFile, mkdir, readFile, readdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import JSZip from "jszip"
 import { getCliTestFixture } from "../fixtures/get-cli-test-fixture"
@@ -33,6 +33,59 @@ async function createReproduction() {
   await writeFile(path.join(tmpDir, "package.json"), "{}")
   return { tmpDir, runCommand }
 }
+
+test.each([
+  {
+    rootPath: "index.kicad_sch",
+    outputOption: "",
+    powerFile: "power.kicad_sch",
+  },
+  {
+    rootPath: "exports/power.kicad_sch",
+    outputOption: " -o exports/power.kicad_sch",
+    powerFile: "power_2.kicad_sch",
+  },
+])(
+  "kicad_sch writes all linked child schematics beside $rootPath",
+  async ({ rootPath, outputOption, powerFile }) => {
+    const { tmpDir, runCommand } = await createReproduction()
+    const rootFile = path.join(tmpDir, rootPath)
+    const outputDir = path.dirname(rootFile)
+    await mkdir(outputDir, { recursive: true })
+
+    const result = await runCommand(
+      `tsci export index.tsx -f kicad_sch${outputOption}`,
+    )
+    expect(result.exitCode).toBe(0)
+
+    const rootSchematic = await readFile(rootFile, "utf8")
+    const childFiles = [powerFile, "control.kicad_sch"].sort()
+    const sheetReferences = Array.from(
+      rootSchematic.matchAll(/\(property "Sheetfile" "([^"]+)"/g),
+      (match) => match[1],
+    )
+    expect(sheetReferences.sort()).toEqual(childFiles)
+    const outputFiles = (await readdir(outputDir))
+      .filter((filename) => filename.endsWith(".kicad_sch"))
+      .sort()
+    expect(outputFiles).toEqual([...childFiles, path.basename(rootFile)].sort())
+
+    expectSheetComponent({
+      schematic: await readFile(path.join(outputDir, powerFile), "utf8"),
+      expectedReference: "R1",
+      excludedReference: "C1",
+    })
+    expectSheetComponent({
+      schematic: await readFile(
+        path.join(outputDir, "control.kicad_sch"),
+        "utf8",
+      ),
+      expectedReference: "C1",
+      excludedReference: "R1",
+    })
+  },
+  60_000,
+)
 
 test("kicad_zip includes every hierarchical child schematic", async () => {
   const { tmpDir, runCommand } = await createReproduction()
