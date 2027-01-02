@@ -6,6 +6,8 @@ import type {
   PcbHole,
   PcbPlatedHole,
   PcbSmtPad,
+  SourceSimpleCapacitor,
+  SourceSimpleInductor,
   SourceSimplePinHeader,
   SourceSimpleResistor,
 } from "circuit-json"
@@ -75,9 +77,9 @@ export const resistor = (
   name: string,
   {
     resistance = 10_000,
-    side = "top",
+    side,
     footprint = "res0402",
-    size = { width: 1.56, height: 0.64 },
+    size,
     manufacturerPartNumber,
   }: {
     resistance?: number
@@ -97,6 +99,22 @@ export const resistor = (
       ? { manufacturer_part_number: manufacturerPartNumber }
       : {}),
   }
+  return twoPadChip(source, { side, footprint, size })
+}
+
+export const twoPadChip = (
+  source: SourceSimpleCapacitor | SourceSimpleInductor | SourceSimpleResistor,
+  {
+    footprint,
+    side = "top",
+    size = { width: 1.56, height: 0.64 },
+  }: {
+    footprint: string | null
+    side?: Side
+    size?: { width: number; height: number }
+  },
+): AnyCircuitElement[] => {
+  const { name } = source
   return [
     source,
     pcbComponent(name, { side, ...size }),

@@ -5,6 +5,7 @@ import { estimateCircuithubQuote } from "lib/circuithub/estimate/estimate-circui
 import {
   board,
   resistor,
+  twoPadChip,
 } from "tests/fixtures/circuithub-estimate-circuit-json"
 
 const bomLines = (circuitJson: AnyCircuitElement[]) => {
@@ -55,4 +56,60 @@ test("resistors with the same value and no part number are one BOM line only in 
       }),
     ]),
   ).toBe(1)
+})
+
+test("equal capacitance does not make different voltage ratings interchangeable", () => {
+  const capacitor = (name: string, volts?: number, mpn?: string) =>
+    twoPadChip(
+      {
+        type: "source_component",
+        source_component_id: `source_${name}`,
+        name,
+        ftype: "simple_capacitor",
+        capacitance: 1e-7,
+        max_voltage_rating: volts,
+        manufacturer_part_number: mpn,
+      },
+      { footprint: "cap0402" },
+    )
+
+  const pair = [board(), ...capacitor("C1", 10), ...capacitor("C2", 50)]
+  expect(bomLines(pair)).toBe(2)
+  expect(bomLines([...pair, ...capacitor("C3", 50)])).toBe(2)
+  expect(bomLines([...pair, ...capacitor("C3")])).toBe(3)
+
+  // A known part number takes precedence even if one symbol omits the rating.
+  expect(
+    bomLines([
+      board(),
+      ...capacitor("C1", 50, "A"),
+      ...capacitor("C2", undefined, "A"),
+      ...capacitor("C3", 50, "B"),
+    ]),
+  ).toBe(2)
+})
+
+test("inductors without a part number group by inductance and current rating", () => {
+  const inductor = (name: string, henries: number, amps?: number) =>
+    twoPadChip(
+      {
+        type: "source_component",
+        source_component_id: `source_${name}`,
+        name,
+        ftype: "simple_inductor",
+        inductance: henries,
+        max_current_rating: amps,
+      },
+      { footprint: "ind0402" },
+    )
+
+  const pair = [
+    board(),
+    ...inductor("L1", 1e-6, 0.2),
+    ...inductor("L2", 1e-6, 0.2),
+  ]
+  expect(bomLines(pair)).toBe(1)
+  expect(bomLines([...pair, ...inductor("L3", 4.7e-6, 0.2)])).toBe(2)
+  expect(bomLines([...pair, ...inductor("L3", 1e-6, 0.4)])).toBe(2)
+  expect(bomLines([...pair, ...inductor("L3", 1e-6)])).toBe(2)
 })
