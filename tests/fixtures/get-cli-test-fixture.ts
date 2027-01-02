@@ -15,9 +15,9 @@ export interface CliTestFixture {
   circuithub?: Awaited<ReturnType<typeof startFakeCircuithubServer>>
   tmpDir: string
   runCommand: (
-    command: string,
+    command: string | string[],
   ) => Promise<{ stdout: string; stderr: string; exitCode: number }>
-  startCommand: (command: string) => Bun.Subprocess
+  startCommand: (command: string | string[]) => Bun.Subprocess
   registryServer: any
   registryDb: DbClient
   registryApiUrl: string
@@ -104,8 +104,8 @@ export async function getCliTestFixture(
     cliConfig.set("sessionId", "session-123")
   }
 
-  const getCommandOptions = (command: string) => {
-    const args = command.split(" ")
+  const getCommandOptions = (command: string | string[]) => {
+    const args = typeof command === "string" ? command.split(" ") : [...command]
     if (args[0] !== "tsci") {
       throw new Error(
         `Expected command to start with \"tsci\", got: ${command}`,
@@ -138,7 +138,7 @@ export async function getCliTestFixture(
   }
 
   const runningCommands: Bun.Subprocess[] = []
-  const startCommand = (command: string) => {
+  const startCommand = (command: string | string[]) => {
     const task = Bun.spawn({
       ...getCommandOptions(command),
       stdout: "inherit",
@@ -149,7 +149,7 @@ export async function getCliTestFixture(
   }
 
   // Create command runner
-  const runCommand = async (command: string) => {
+  const runCommand = async (command: string | string[]) => {
     let stdout = ""
     let stderr = ""
 

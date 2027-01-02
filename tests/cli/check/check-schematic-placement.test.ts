@@ -111,9 +111,12 @@ test("tsci check schematic-placement prints schematic placement analysis", async
 
     const expected = await checkSchematicPlacement(circuitPath)
 
-    const { stdout, stderr, exitCode } = await runCommand(
-      `tsci check schematic-placement ${circuitPath}`,
-    )
+    const { stdout, stderr, exitCode } = await runCommand([
+      "tsci",
+      "check",
+      "schematic-placement",
+      circuitPath,
+    ])
 
     expect(exitCode).toBe(0)
     expect(stderr).toBe("")
@@ -131,9 +134,12 @@ test("tsci check schematic-placement reports a better vertical pin alignment", a
   const circuitPath = path.join(tmpDir, "misaligned-pins.circuit.json")
   await writeFile(circuitPath, JSON.stringify(misalignedPinPairsCircuitJson))
 
-  const { stdout, stderr, exitCode } = await runCommand(
-    `tsci check schematic-placement ${circuitPath}`,
-  )
+  const { stdout, stderr, exitCode } = await runCommand([
+    "tsci",
+    "check",
+    "schematic-placement",
+    circuitPath,
+  ])
 
   expect(exitCode).toBe(0)
   expect(stderr).toBe("")

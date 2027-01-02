@@ -47,9 +47,13 @@ test("tsci check trace-length prints trace-length XML for a routed pin target", 
       targetPinOrNet: "R1.pin1",
     }).toString()
 
-    const { stdout, stderr, exitCode } = await runCommand(
-      `tsci check trace-length R1.pin1 ${circuitPath}`,
-    )
+    const { stdout, stderr, exitCode } = await runCommand([
+      "tsci",
+      "check",
+      "trace-length",
+      "R1.pin1",
+      circuitPath,
+    ])
 
     expect(exitCode).toBe(0)
     expect(stderr).toBe("")
@@ -77,9 +81,13 @@ test("tsci check trace-length accepts prebuilt circuit json and preserves inferr
     })
     await writeFile(circuitJsonPath, JSON.stringify(circuitJson, null, 2))
 
-    const { stdout, stderr, exitCode } = await runCommand(
-      `tsci check trace-length RESET_N ${circuitJsonPath}`,
-    )
+    const { stdout, stderr, exitCode } = await runCommand([
+      "tsci",
+      "check",
+      "trace-length",
+      "RESET_N",
+      circuitJsonPath,
+    ])
 
     expect(exitCode).toBe(0)
     expect(stderr).toBe("")
